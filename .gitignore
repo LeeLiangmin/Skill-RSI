@@ -1,0 +1,6 @@
+SkillEvaluator/
+rustbot/
+results/
+__pycache__/
+*.pyc
+.venv/

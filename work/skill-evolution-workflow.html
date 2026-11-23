@@ -1,0 +1,131 @@
+<div id="skill-evo-wf" role="group" aria-label="Skill 自进化工作流">
+<style>
+#skill-evo-wf .lane{display:flex;flex-direction:column;gap:calc(var(--font-size-base)*0.5);margin-top:calc(var(--font-size-base)*1)}
+#skill-evo-wf .lane:first-child{margin-top:0}
+#skill-evo-wf .lane-head{display:flex;align-items:baseline;gap:calc(var(--font-size-base)*0.5);flex-wrap:wrap}
+#skill-evo-wf .steps{display:flex;flex-wrap:wrap;align-items:center;gap:calc(var(--font-size-base)*0.35)}
+#skill-evo-wf .steps .arrow{display:inline-flex;color:var(--muted-foreground)}
+#skill-evo-wf .step{display:inline-flex;align-items:center;gap:6px}
+#skill-evo-wf .step .idx{display:inline-flex;align-items:center;justify-content:center;width:1.5em;height:1.5em;border-radius:999px;background:color-mix(in srgb,var(--viz-series-1) 18%,transparent);font-weight:500}
+#skill-evo-wf .step.gate .idx{background:color-mix(in srgb,var(--viz-series-3) 22%,transparent)}
+#skill-evo-wf .step.human .idx{background:color-mix(in srgb,var(--viz-series-2) 22%,transparent)}
+#skill-evo-wf .loop{display:flex;align-items:center;gap:6px;color:var(--muted-foreground);flex-wrap:wrap}
+#skill-evo-wf .detail{margin-top:calc(var(--font-size-base)*1)}
+#skill-evo-wf .detail dl{display:grid;grid-template-columns:max-content 1fr;gap:calc(var(--font-size-base)*0.25) calc(var(--font-size-base)*0.75);margin:calc(var(--font-size-base)*0.5) 0 0}
+#skill-evo-wf .detail dt{color:var(--muted-foreground)}
+#skill-evo-wf .detail dd{margin:0}
+#skill-evo-wf .legend{display:flex;gap:calc(var(--font-size-base)*1);flex-wrap:wrap;margin-top:calc(var(--font-size-base)*0.75);color:var(--muted-foreground)}
+#skill-evo-wf .legend span{display:inline-flex;align-items:center;gap:6px}
+#skill-evo-wf .legend i{width:0.9em;height:0.9em;border-radius:999px;display:inline-block}
+@media (max-width:480px){#skill-evo-wf .detail dl{grid-template-columns:1fr}}
+</style>
+
+<h2>Skill 自进化工作流</h2>
+
+<div class="lane">
+  <div class="lane-head"><h3>阶段 0 · 准备（一次性）</h3><span class="text-small text-muted">定方向、建测量尺</span></div>
+  <div class="steps" role="group" aria-label="准备阶段步骤">
+    <button type="button" class="btn step human" data-step="p0" aria-pressed="true"><span class="idx">0</span>定目标 agent 与保留策略</button>
+    <span class="arrow" aria-hidden="true"><i data-lucide="arrow-right"></i></span>
+    <button type="button" class="btn step" data-step="p1" aria-pressed="false"><span class="idx">1</span>Tier 1 + Tier 2 扫描</button>
+    <span class="arrow" aria-hidden="true"><i data-lucide="arrow-right"></i></span>
+    <button type="button" class="btn step" data-step="p2" aria-pressed="false"><span class="idx">2</span>写行为契约 + 场景集</button>
+    <span class="arrow" aria-hidden="true"><i data-lucide="arrow-right"></i></span>
+    <button type="button" class="btn step gate" data-step="p3" aria-pressed="false"><span class="idx">3</span>原版通过契约？</button>
+  </div>
+</div>
+
+<div class="lane">
+  <div class="lane-head"><h3>内环 · 每轮 / 每个 skill（便宜、确定性）</h3><span class="text-small text-muted">先改模板，再改个体</span></div>
+  <div class="steps" role="group" aria-label="内环步骤">
+    <button type="button" class="btn step" data-step="a" aria-pressed="false"><span class="idx">A</span>LLM 生成候选</button>
+    <span class="arrow" aria-hidden="true"><i data-lucide="arrow-right"></i></span>
+    <button type="button" class="btn step" data-step="b" aria-pressed="false"><span class="idx">B</span>应用单个候选</button>
+    <span class="arrow" aria-hidden="true"><i data-lucide="arrow-right"></i></span>
+    <button type="button" class="btn step" data-step="c" aria-pressed="false"><span class="idx">C</span>无头跑契约测试</button>
+    <span class="arrow" aria-hidden="true"><i data-lucide="arrow-right"></i></span>
+    <button type="button" class="btn step gate" data-step="d" aria-pressed="false"><span class="idx">D</span>契约全过？</button>
+    <span class="arrow" aria-hidden="true"><i data-lucide="arrow-right"></i></span>
+    <button type="button" class="btn step" data-step="e" aria-pressed="false"><span class="idx">E</span>叠加 + 整体复测</button>
+    <span class="arrow" aria-hidden="true"><i data-lucide="arrow-right"></i></span>
+    <button type="button" class="btn step" data-step="f" aria-pressed="false"><span class="idx">F</span>轮次产出</button>
+  </div>
+  <div class="loop text-small"><i data-lucide="corner-left-up" aria-hidden="true"></i>D 失败 → 回滚该候选，记录拦截的契约 → 回到 B 取下一个候选；候选用尽 → F</div>
+</div>
+
+<div class="lane">
+  <div class="lane-head"><h3>外环 · 低频抽检（贵、有结论性）</h3><span class="text-small text-muted">只比整体，不比逐段</span></div>
+  <div class="steps" role="group" aria-label="外环步骤">
+    <button type="button" class="btn step" data-step="g" aria-pressed="false"><span class="idx">G</span>Tier 3：原版 vs 裁剪版</button>
+    <span class="arrow" aria-hidden="true"><i data-lucide="arrow-right"></i></span>
+    <button type="button" class="btn step gate" data-step="h" aria-pressed="false"><span class="idx">H</span>无整体退化？</button>
+    <span class="arrow" aria-hidden="true"><i data-lucide="arrow-right"></i></span>
+    <button type="button" class="btn step human" data-step="i" aria-pressed="false"><span class="idx">I</span>人工审阅 diff 并合并</button>
+    <span class="arrow" aria-hidden="true"><i data-lucide="arrow-right"></i></span>
+    <button type="button" class="btn step" data-step="j" aria-pressed="false"><span class="idx">J</span>模型升级触发重跑</button>
+  </div>
+  <div class="loop text-small"><i data-lucide="corner-left-up" aria-hidden="true"></i>H 有退化 → 用回归用例补契约，回到内环 A；J → 回到阶段 0 的步骤 1</div>
+</div>
+
+<div class="legend text-small">
+  <span><i style="background:color-mix(in srgb,var(--viz-series-1) 18%,transparent)"></i>自动步骤</span>
+  <span><i style="background:color-mix(in srgb,var(--viz-series-3) 22%,transparent)"></i>判定门</span>
+  <span><i style="background:color-mix(in srgb,var(--viz-series-2) 22%,transparent)"></i>人工决策</span>
+</div>
+
+<div class="detail card" id="skill-evo-wf-detail" aria-live="polite">
+  <div id="skill-evo-wf-detail-title"></div>
+  <dl id="skill-evo-wf-detail-body"></dl>
+</div>
+
+<script>
+(function(){
+  var root=document.getElementById('skill-evo-wf');
+  if(!root) return;
+  var steps={
+    p0:{t:'0 · 定目标 agent 与保留策略',rows:[['决策者','人工'],['输入','rustbot 服务的 agent 列表（Claude Code / Codex / OpenCode / CodeAgent）、产品要求'],['输出','1~2 个目标 agent + 模型；哪些交互（如"确认后暂停"）必须保留的清单'],['为何在先','对一个模型裁剪可能让另一个退化；"暂停等确认"最容易被 LLM 判成多余，不能交给评测决定']]},
+    p1:{t:'1 · Tier 1 + Tier 2 扫描',rows:[['工具','skillevaluator tier1 / tier2（无需 Docker，Tier 2 只需 embedding key）'],['输入','19 个 skill 目录'],['输出','合规问题清单；跨 skill 重叠报告 → 定位模板级冗余（18/19 共用同一骨架）'],['用途','决定"先改模板"的切入点，不是裁剪判据']]},
+    p2:{t:'2 · 写行为契约 + 场景集',rows:[['输入','每个 skill 的"核心原则"，逐条转成可断言检查'],['契约示例','确认前未写源码；调用了 scripts/generate-report.py；未手写 cargo clippy --message-format=json；工具缺失时终止'],['场景集','每个 skill 5~10 个 prompt，含模拟用户回复（如"开始检查"）；复用 rustbot/tests 下的 fixture crate'],['副产品','写不出测试的原则 = 不可验证或只给人看，本身就是裁剪候选']]},
+    p3:{t:'3 · 原版通过契约？',rows:[['判定','原版 skill 在目标 agent 上跑全部场景，契约应全过'],['通过','契约可信，进入内环'],['不通过','先修契约或修原版；此时不做裁剪，否则无法归因']]},
+    a:{t:'A · LLM 生成候选',rows:[['输入','SKILL.md + references/ 按段切分；步骤 1 的重叠报告；步骤 0 的保留清单'],['输出','每段一条判定 CUT / REWRITE / KEEP + 理由；每个候选只改一处'],['顺序','先对共同模板骨架出候选，在 2~3 个代表 skill 验证后批量套用；再做个体段落'],['成本','仅 LLM 文本调用，无 agent 运行']]},
+    b:{t:'B · 应用单个候选',rows:[['操作','在 rustbot 的工作分支上应用一个候选，生成变体'],['要求','SKILL.md 保持为实际文件（不用符号链接，多个 agent 会跳过）'],['记录','候选 id、diff、预计 token 节省']]},
+    c:{t:'C · 无头跑契约测试',rows:[['工具','codex exec / claude -p 跑场景集，采集工具调用序列 + 文件 diff + 最终输出'],['断言','确定性检查 trace，不用 LLM judge；每个场景跑 2~3 次取一致性'],['环境','Windows 本机即可，无需 Docker'],['成本','比 Tier 3 低 1~2 个数量级']]},
+    d:{t:'D · 契约全过？',rows:[['通过','候选进入候选分支，累积'],['失败','回滚该候选；记录"哪条契约拦住了它"，这就是该段内容的价值证据'],['判据','删一段的条件 = 没有任何契约依赖它，且删后契约全过']]},
+    e:{t:'E · 叠加 + 整体复测',rows:[['操作','把本轮所有通过的候选叠加，再整体跑一遍契约测试'],['目的','捕捉候选之间的相互作用（单删都行，合并删就不行）'],['失败','二分回退，定位冲突候选']]},
+    f:{t:'F · 轮次产出',rows:[['产出','合并 diff、契约测试结果、token 节省量、被拦截候选及原因'],['去向','阶段一人工看几轮候选质量再放开自动提交；后续可直接进入外环']]},
+    g:{t:'G · Tier 3：原版 vs 最终裁剪版',rows:[['工具','skillevaluator tier3 evaluate --compare-to --reuse-baseline'],['范围','2~3 个试点：rust-panic-scan（最小）、rust-clippy（最典型）、rust-artifact-size（最大）'],['环境','WSL2 + Docker；evals 由 LLM 生成 + 人工审核'],['不做','逐段消融——信号淹没在 ±0.10 噪声里']]},
+    h:{t:'H · 无整体退化？',rows:[['判据','Skill Lift 置信区间 + McNemar；裁剪版相对原版无显著回归'],['通过','进入人工审阅'],['退化','把回归用例转成新契约，回到内环 A 重新筛候选']]},
+    i:{t:'I · 人工审阅 diff 并合并',rows:[['决策者','人工'],['看什么','diff 是否改变了产品意图；被拦截候选的理由是否合理'],['动作','合并到 rustbot 分支，记录本轮基线']]},
+    j:{t:'J · 模型升级触发重跑',rows:[['触发','目标 agent 换模型'],['动作','重新跑 Tier 1/2 扫描与契约基线（步骤 1~3），再进入内环'],['原因','旧基线与新模型不可复用']]}
+  };
+  var title=document.getElementById('skill-evo-wf-detail-title');
+  var body=document.getElementById('skill-evo-wf-detail-body');
+  var buttons=root.querySelectorAll('.step');
+  function render(key){
+    var s=steps[key]; if(!s) return;
+    title.textContent=s.t;
+    body.innerHTML='';
+    s.rows.forEach(function(r){
+      var dt=document.createElement('dt'); dt.textContent=r[0];
+      var dd=document.createElement('dd'); dd.textContent=r[1];
+      body.appendChild(dt); body.appendChild(dd);
+    });
+    buttons.forEach(function(b){ b.setAttribute('aria-pressed', b.dataset.step===key ? 'true':'false'); });
+  }
+  buttons.forEach(function(b){
+    b.addEventListener('click',function(){
+      render(b.dataset.step);
+      if(window.openai&&window.openai.setWidgetState){
+        window.openai.setWidgetState({modelContent:{selectedStep:b.dataset.step},privateContent:null}).catch(function(){});
+      }
+    });
+  });
+  var initial='p0';
+  try{ var st=window.openai&&window.openai.widgetState; if(st&&st.modelContent&&steps[st.modelContent.selectedStep]) initial=st.modelContent.selectedStep; }catch(e){}
+  window.addEventListener('openai:set_globals',function(ev){
+    try{ var g=ev.detail&&ev.detail.globals&&ev.detail.globals.widgetState; if(g&&g.modelContent&&steps[g.modelContent.selectedStep]) render(g.modelContent.selectedStep); }catch(e){}
+  });
+  render(initial);
+})();
+</script>
+</div>
