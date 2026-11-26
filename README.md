@@ -1,6 +1,6 @@
 # skill-prune-harness
 
-对 rustbot 的 `engineer-pack` 和 `expert-pack` 中的 skill 做自动评测、裁剪与重写的工具链。目标是在模型能力提升后，让每个 skill 的新版本能力不低于原版，且不比原版长。评测使用 NVIDIA 的 SkillEvaluator，候选版本是否采用由人工决定。
+专用于 rustbot 的 skill 裁剪与改进工具链，面向 `engineer-pack` 和 `expert-pack`。目标、长度与运行成本约束见[需求](docs/product/01-需求.md)；评测与实施方案仍在设计中。
 
 当前处于产品设计阶段，尚无实现。
 
@@ -23,4 +23,7 @@
 
 ## 资料索引
 
+- [Agent Skill 精简与重写研究综述](research/skill-improvement-research.md) 综述指令删减、按需加载、反馈驱动重写和测量门控裁剪对任务质量与运行成本的影响，归纳裁剪与消融的方法论，并列出相关论文和工具的开源情况。
+- `docs/product/02-评测与改进方案.md`：评测与改进的实施设计草案，包含任务集、候选循环、验收判据、接入方式和阶段完成条件。
+- [rust-test 试点结构设计](docs/product/04-rust-test-试点结构设计.md)：组件分工、开发与验收的数据边界，以及从运行证据到人工决定的流程。配套的[试点验证清单](docs/product/rust-test-试点验证清单.md)用于检查设计，尚未执行。
 - `research/skill-pruning-validation.md`：SkillEvaluator 三层评测与裁剪验证方法的调研底稿，将被 `docs/product/` 中的文档取代。
