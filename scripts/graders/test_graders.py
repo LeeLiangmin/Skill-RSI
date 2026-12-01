@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import random
 import sys
 import tempfile
 import unittest
@@ -29,6 +30,13 @@ from judge_artifacts import (  # noqa: E402
     judge_holdout_pair,
     parse_judge_json,
     reconcile_pairwise_orders,
+)
+from evolve_gepa import (  # noqa: E402
+    CandidateNode,
+    compute_pareto_frontier,
+    find_complementary_merge_pair,
+    run_gepa_evolution,
+    select_minibatch,
 )
 from summarize_run import analyze_trial_tool_efficiency, summarize_job  # noqa: E402
 
@@ -403,6 +411,143 @@ mod tests {
             self.assertIn("产物质量分（双盲 A/B，基准 50） | 50.0 | 75.0 | +25.0", md)
             self.assertIn("冻结胜 1 / 平 1 / 原版胜 0", md)
             self.assertIn("不一致（记平局）", md)
+
+    def test_gepa_evolution_static_gate_minibatch_and_pareto_merge(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            orig_dir = root / "orig"
+            orig_dir.mkdir()
+            orig_md = "---\nname: demo-skill\ndescription: demo\n---\n# Demo\nANCHOR_A\n" + ("冗余说明。" * 40) + "\n"
+            (orig_dir / "SKILL.md").write_text(orig_md, encoding="utf-8")
+
+            suite = root / "dev_exec"
+            for t in ("t1", "t2", "t3"):
+                (suite / t).mkdir(parents=True)
+                (suite / t / "task.toml").write_text("name = 'x'\n", encoding="utf-8")
+                (suite / t / "instruction.md").write_text(f"执行 {t}", encoding="utf-8")
+
+            # Seed gets t1=1, t2=0, t3=0
+            # Round 1: static gate reject (missing ANCHOR_A) -> 0 eval calls
+            # Round 2: fixes t2 & shorter -> minibatch pass -> full dev gets t1=1, t2=1, t3=0
+            # Round 3: fixes t3 & shorter -> minibatch pass -> full dev gets t1=1, t2=1, t3=1
+            reflect_responses = iter([
+                ({"diagnosis": "bad", "changes_summary": "dropped anchor", "skill_md": "---\nname: demo-skill\n---\nshort"}, {"prompt_tokens": 10, "completion_tokens": 10}),
+                ({"diagnosis": "fix t2", "changes_summary": "add t2 rule", "skill_md": "---\nname: demo-skill\n---\nANCHOR_A\nFIX_T2\n"}, {"prompt_tokens": 10, "completion_tokens": 10}),
+                ({"diagnosis": "fix t3", "changes_summary": "add t3 rule", "skill_md": "---\nname: demo-skill\n---\nANCHOR_A\nFIX_T2\nFIX_T3\n"}, {"prompt_tokens": 10, "completion_tokens": 10}),
+            ])
+
+            def fake_reflect(_url: str, _key: str, _model: str, _sys: str, _usr: str) -> tuple[dict, dict]:
+                return next(reflect_responses)
+
+            def fake_eval(
+                _skill: str,
+                _pack: str,
+                _suite: Path,
+                cand_dir: Path | None,
+                job_name: str,
+                jobs_dir: Path,
+                include_tasks: list[str] | None,
+                _conc: int,
+            ) -> dict:
+                txt = (cand_dir / "SKILL.md").read_text(encoding="utf-8") if cand_dir else orig_md
+                tasks_to_run = include_tasks or ["t1", "t2", "t3"]
+                tasks_map = {}
+                passed_n = 0
+                for t in tasks_to_run:
+                    ok = (t == "t1") or (t == "t2" and "FIX_T2" in txt) or (t == "t3" and "FIX_T3" in txt)
+                    if ok:
+                        passed_n += 1
+                    tasks_map[t] = {
+                        "attempts": 1,
+                        "passed": 1 if ok else 0,
+                        "pass_rate": 1.0 if ok else 0.0,
+                        "trials": [{"passed": ok, "contracts": {"c1": 1.0 if ok else 0.0}}],
+                    }
+                sdir = jobs_dir / job_name
+                sdir.mkdir(parents=True, exist_ok=True)
+                sp = sdir / "summary.json"
+                doc = {
+                    "overall_pass_rate": round(passed_n / len(tasks_to_run), 4),
+                    "avg_cost_usd": 0.002,
+                    "tool_efficiency": {"score": 100.0},
+                    "tasks": tasks_map,
+                }
+                sp.write_text(json.dumps(doc), encoding="utf-8")
+                doc["_summary_path"] = sp
+                return doc
+
+            trace = run_gepa_evolution(
+                skill_name="demo-skill",
+                skill_pack="engineer-pack",
+                orig_dir=orig_dir,
+                dev_exec_suite=suite,
+                required_anchors=["ANCHOR_A"],
+                work_dir=root / "work",
+                out_cand_dir=root / "out_cand",
+                run_id="gepa-test",
+                reflect_model="deepseek-reasoner",
+                base_url="http://mock",
+                api_key="mock",
+                max_rounds=3,
+                minibatch_size=2,
+                eval_fn=fake_eval,
+                reflect_fn=fake_reflect,
+            )
+            self.assertEqual(trace["history"][0]["status"], "rejected_static_gate")
+            self.assertEqual(trace["winner"]["overall_pass_rate"], 1.0)
+            self.assertLess(trace["winner"]["total_chars"], trace["seed"]["total_chars"])
+            self.assertTrue((root / "out_cand" / "SKILL.md").is_file())
+            self.assertTrue((root / "work" / "evolution_trace.json").is_file())
+
+            # Test Pareto frontier & complementary merge detection
+            n1 = CandidateNode("a", root, None, total_chars=100, task_scores={"t1": 1.0, "t2": 0.0}, overall_pass_rate=0.5)
+            n2 = CandidateNode("b", root, None, total_chars=100, task_scores={"t1": 0.0, "t2": 1.0}, overall_pass_rate=0.5)
+            front = compute_pareto_frontier([n1, n2], ["t1", "t2"])
+            self.assertEqual({n.cand_id for n in front}, {"a", "b"})
+            pair = find_complementary_merge_pair(front, ["t1", "t2"])
+            self.assertIsNotNone(pair)
+            self.assertEqual(select_minibatch(n1, ["t1", "t2"], 1, random.Random(1)), ["t2"])
+
+            # Test seeding GEPA from linear `cand-1` (inherits compressed references/ + enforces template Step check)
+            (orig_dir / "references").mkdir()
+            (orig_dir / "references" / "guide.md").write_text("原版长参考。" * 50, encoding="utf-8")
+            cand1_dir = root / "cand-1"
+            (cand1_dir / "references").mkdir(parents=True)
+            (cand1_dir / "templates").mkdir(parents=True)
+            (cand1_dir / "SKILL.md").write_text("---\nname: demo-skill\n---\n## Step 7y\nANCHOR_A\nFIX_T2\n", encoding="utf-8")
+            (cand1_dir / "references" / "guide.md").write_text("精简参考。\n", encoding="utf-8")
+            (cand1_dir / "templates" / "worker.md").write_text("参见 Step 7y 执行。\n", encoding="utf-8")
+
+            seed_reflect = iter([
+                # Round 1 breaks template reference Step 7y -> caught by static gate
+                ({"diagnosis": "dropped step", "changes_summary": "bad", "skill_md": "---\nname: demo-skill\n---\nANCHOR_A\nFIX_T2\nFIX_T3\n"}, {"prompt_tokens": 10, "completion_tokens": 10}),
+                # Round 2 preserves Step 7y & fixes t3
+                ({"diagnosis": "fix t3 on cand-1", "changes_summary": "keep Step 7y + add FIX_T3", "skill_md": "---\nname: demo-skill\n---\n## Step 7y\nANCHOR_A\nFIX_T2\nFIX_T3\n"}, {"prompt_tokens": 10, "completion_tokens": 10}),
+            ])
+
+            trace_seeded = run_gepa_evolution(
+                skill_name="demo-skill",
+                skill_pack="engineer-pack",
+                orig_dir=orig_dir,
+                seed_cand_dir=cand1_dir,
+                dev_exec_suite=suite,
+                required_anchors=["ANCHOR_A"],
+                work_dir=root / "work_seeded",
+                out_cand_dir=root / "out_seeded",
+                run_id="cand-gepa",
+                reflect_model="deepseek-reasoner",
+                base_url="http://mock",
+                api_key="mock",
+                max_rounds=2,
+                minibatch_size=2,
+                eval_fn=fake_eval,
+                reflect_fn=lambda *_a: next(seed_reflect),
+            )
+            self.assertEqual(trace_seeded["seed"]["cand_id"], "seed-cand-1")
+            self.assertEqual(trace_seeded["history"][0]["status"], "rejected_static_gate")
+            self.assertIn("Step ['7y']", trace_seeded["history"][0]["reason"])
+            self.assertEqual(trace_seeded["winner"]["overall_pass_rate"], 1.0)
+            self.assertEqual((root / "out_seeded" / "references" / "guide.md").read_text(encoding="utf-8"), "精简参考。\n")
 
 
 if __name__ == "__main__":

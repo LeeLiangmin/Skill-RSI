@@ -7,6 +7,7 @@ standardized lifecycle commands:
   - preflight
   - sync
   - run
+  - evolve
   - freeze
   - accept
   - judge
@@ -378,6 +379,78 @@ def cmd_accept(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_evolve(args: argparse.Namespace) -> int:
+    """Run optional GEPA reflective evolution on dev/execution inside RustPilot and pull winning candidate."""
+    pack, local_orig_dir = resolve_upstream_skill_dir(args.skill)
+    seed_cand_name = ""
+    if args.seed_candidate:
+        seed_cand_local = resolve_local_candidate_path(args.skill, args.seed_candidate)
+        seed_cand_name = seed_cand_local.name
+        if seed_cand_name == args.run_id:
+            raise ValueError(f"--run-id ({args.run_id}) 不能与输入种子候选名 ({seed_cand_name}) 相同")
+
+    cmd_sync(argparse.Namespace(skill=args.skill, all_releases=False))
+
+    run_id = args.run_id
+    r_orig = f"{REMOTE_ROOT}/staged/orig-{args.skill}"
+    r_suite = f"{REMOTE_ROOT}/datasets/{args.skill}/dev/execution"
+    r_manifest = f"{REMOTE_ROOT}/datasets/{args.skill}/manifest.json"
+    r_work = f"{REMOTE_ROOT}/runs/{args.skill}/{run_id}"
+    r_out_cand = f"{REMOTE_ROOT}/candidates/{args.skill}/{run_id}"
+
+    # Push upstream original skill into staged/ for static-gate baseline comparison
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w") as tar:
+        _add_normalized_tree_to_tar(tar, local_orig_dir, f"staged/orig-{args.skill}")
+    subprocess.run(
+        [
+            "wsl.exe",
+            "-d",
+            WSL_DISTRO,
+            "-u",
+            "root",
+            "--exec",
+            "/usr/bin/bash",
+            "-lc",
+            f"rm -rf {r_orig} && mkdir -p {REMOTE_ROOT}/staged && tar -xf - -C {REMOTE_ROOT}",
+        ],
+        input=buf.getvalue(),
+        check=True,
+    )
+
+    extra_flags: list[str] = []
+    if seed_cand_name:
+        extra_flags.append(f"--seed-cand-dir {REMOTE_ROOT}/candidates/{args.skill}/{seed_cand_name}")
+    if args.reuse_seed_job:
+        extra_flags.append(f"--seed-summary {REMOTE_ROOT}/runs/{args.skill}/{args.reuse_seed_job}/summary.json")
+
+    wsl_run(
+        f"set -a && source /root/.pilot-secrets/deepseek.env && set +a\n"
+        f"PYTHONPATH={REMOTE_ROOT}/scripts /srv/pilot/venv/bin/python {REMOTE_ROOT}/scripts/evolve_gepa.py "
+        f"--skill {args.skill} "
+        f"--skill-pack {pack} "
+        f"--orig-dir {r_orig} "
+        f"--dev-exec-suite {r_suite} "
+        f"--manifest {r_manifest} "
+        f"--work-dir {r_work} "
+        f"--out-cand-dir {r_out_cand} "
+        f"--run-id {run_id} "
+        f"--reflect-model {args.reflect_model} "
+        f"--max-rounds {args.max_rounds} "
+        f"--minibatch-size {args.minibatch_size} "
+        f"--concurrent {args.concurrent} "
+        + " ".join(extra_flags)
+    )
+
+    local_cand = REPO_ROOT / "candidates" / args.skill / run_id
+    local_work = REPO_ROOT / "runs" / args.skill / run_id
+    wsl_pull_dir(r_out_cand, local_cand)
+    wsl_pull_file(f"{r_work}/evolution_trace.json", local_work / "evolution_trace.json")
+    wsl_pull_file(f"{r_work}/winner.SKILL.md.diff", local_work / "winner.SKILL.md.diff")
+    print(f"[EVOLVE_PULLED] 已拉回 GEPA 胜出候选至 {local_cand}，演化记录至 {local_work}")
+    return 0
+
+
 def cmd_judge(args: argparse.Namespace) -> int:
     """Run optional blind pairwise A/B LLM judge on holdout execution artifacts inside RustPilot."""
     cmd_sync(argparse.Namespace(skill=args.skill, all_releases=False))
@@ -549,6 +622,17 @@ def build_parser() -> argparse.ArgumentParser:
     sp_rn.add_argument("--max-steps", type=int, default=6)
     sp_rn.add_argument("--include-task", action="append", default=[])
     sp_rn.set_defaults(func=cmd_run)
+
+    sp_ev = sub.add_parser("evolve", help="（可选）以 cand-1（或原版）为种子在 dev/ 上运行 GEPA 反思式帕累托演化")
+    sp_ev.add_argument("--skill", required=True)
+    sp_ev.add_argument("--seed-candidate", default="cand-1", help="初始种子候选目录名（默认 cand-1；传空字符串则直接从原版演化）")
+    sp_ev.add_argument("--run-id", default="cand-gepa")
+    sp_ev.add_argument("--reflect-model", default="deepseek-reasoner")
+    sp_ev.add_argument("--max-rounds", type=int, default=4)
+    sp_ev.add_argument("--minibatch-size", type=int, default=2)
+    sp_ev.add_argument("--concurrent", type=int, default=4)
+    sp_ev.add_argument("--reuse-seed-job", default="", help="可选：复用种子已有的 dev 运行目录名（如 dev-execution-cand-1-v1）")
+    sp_ev.set_defaults(func=cmd_evolve)
 
     sp_ac = sub.add_parser("accept", help="自动运行留出集 4 组对比测试并拉回 6 项准入判定结果")
     sp_ac.add_argument("--skill", required=True)
