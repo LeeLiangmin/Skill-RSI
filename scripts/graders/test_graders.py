@@ -41,7 +41,16 @@ from evolve_gepa import (  # noqa: E402
 )
 from harness_core.agents import resolve_harbor_agent_invocation  # noqa: E402
 from harness_core.config import TargetSpec, load_pack_config  # noqa: E402
-from harness_core.pack_scaffold import init_pack_workspace  # noqa: E402
+from harness_core.pack_scaffold import init_pack_workspace, init_skill_scaffold  # noqa: E402
+from harness_core.workflow import (  # noqa: E402
+    deliver_release_patch,
+    infer_skill_status,
+    lock_skill_dataset,
+    record_decision,
+    render_dev_diagnosis,
+    rotate_holdout_to_dev,
+    verify_holdout_lock,
+)
 from summarize_run import analyze_trial_tool_efficiency, summarize_job  # noqa: E402
 
 
@@ -435,9 +444,9 @@ mod tests {
             # Round 2: fixes t2 & shorter -> minibatch pass -> full dev gets t1=1, t2=1, t3=0
             # Round 3: fixes t3 & shorter -> minibatch pass -> full dev gets t1=1, t2=1, t3=1
             reflect_responses = iter([
-                ({"diagnosis": "bad", "changes_summary": "dropped anchor", "skill_md": "---\nname: demo-skill\n---\nshort"}, {"prompt_tokens": 10, "completion_tokens": 10}),
-                ({"diagnosis": "fix t2", "changes_summary": "add t2 rule", "skill_md": "---\nname: demo-skill\n---\nANCHOR_A\nFIX_T2\n"}, {"prompt_tokens": 10, "completion_tokens": 10}),
-                ({"diagnosis": "fix t3", "changes_summary": "add t3 rule", "skill_md": "---\nname: demo-skill\n---\nANCHOR_A\nFIX_T2\nFIX_T3\n"}, {"prompt_tokens": 10, "completion_tokens": 10}),
+                ({"diagnosis": "bad", "changes_summary": "dropped anchor", "skill_md": "---\nname: demo-skill\ndescription: demo\n---\nshort"}, {"prompt_tokens": 10, "completion_tokens": 10}),
+                ({"diagnosis": "fix t2", "changes_summary": "add t2 rule", "skill_md": "---\nname: demo-skill\ndescription: demo\n---\nANCHOR_A\nFIX_T2\n"}, {"prompt_tokens": 10, "completion_tokens": 10}),
+                ({"diagnosis": "fix t3", "changes_summary": "add t3 rule", "skill_md": "---\nname: demo-skill\ndescription: demo\n---\nANCHOR_A\nFIX_T2\nFIX_T3\n"}, {"prompt_tokens": 10, "completion_tokens": 10}),
             ])
 
             def fake_reflect(_url: str, _key: str, _model: str, _sys: str, _usr: str) -> tuple[dict, dict]:
@@ -591,6 +600,202 @@ mod tests {
             self.assertEqual(sorted(discovered.keys()), ["sql-tune", "web-audit"])
             self.assertEqual(loaded.target.preset, "codex")
             self.assertEqual(loaded.target.model, "openai/codex-mini-latest")
+            self.assertEqual(loaded.meta_llm.judge_model, "deepseek-reasoner")
+
+    def test_subject_meta_llm_decoupling_and_cli_agent_override(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ext = root / "skills"
+            (ext / "py-lint").mkdir(parents=True)
+            (ext / "py-lint" / "SKILL.md").write_text("---\nname: py-lint\n---\n# Lint\n", encoding="utf-8")
+
+            pack_dir = init_pack_workspace(
+                name="multi-target",
+                upstream_roots=[str(ext)],
+                agent="opencode",
+                model="deepseek-compat/deepseek-flash",
+                out_dir=root / "packs" / "multi-target",
+            )
+            # Overriding --agent to claude_code must clear opencode's default_api_base/env
+            overridden = load_pack_config(
+                str(pack_dir / "pack.toml"),
+                override_agent="claude_code",
+                override_model="anthropic/claude-sonnet-4-5",
+            )
+            inv = resolve_harbor_agent_invocation(overridden.target, track="execution")
+            self.assertEqual(inv["agent_spec"], "claude_code")
+            self.assertEqual(inv["api_base_env"], "ANTHROPIC_BASE_URL")
+            self.assertEqual(inv["api_key_env"], "ANTHROPIC_API_KEY")
+            self.assertEqual(inv["default_api_base"], "")
+            # Meta-LLM stays decoupled on deepseek-reasoner / OPENAI_*
+            self.assertEqual(overridden.meta_llm.judge_model, "deepseek-reasoner")
+            self.assertEqual(overridden.meta_llm.api_key_env, "OPENAI_API_KEY")
+
+    def test_skill_init_scaffold_passes_preflight_zero_rust_hardcode(self) -> None:
+        import subprocess
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ext = root / "skills"
+            (ext / "py-audit").mkdir(parents=True)
+            (ext / "py-audit" / "SKILL.md").write_text(
+                "---\nname: py-audit\ndescription: Audit python packages.\n---\n# Py Audit\n## Step 1\n",
+                encoding="utf-8",
+            )
+            pack_dir = init_pack_workspace(
+                name="py-pack",
+                upstream_roots=[str(ext)],
+                out_dir=root / "packs" / "py-pack",
+            )
+            pack = load_pack_config(str(pack_dir / "pack.toml"))
+            ds_dir = init_skill_scaffold(pack, "py-audit", skill_type="workflow", profile="lite")
+
+            self.assertTrue((ds_dir / "clauses.md").is_file())
+            self.assertTrue((ds_dir / "manifest.json").is_file())
+            # Zero Rust hardcoding in generated trigger/execution fixtures
+            dev_trig = (ds_dir / "dev" / "trigger" / "evals.json").read_text(encoding="utf-8")
+            self.assertNotIn("Cargo.toml", dev_trig)
+
+            preflight_py = Path(__file__).resolve().parents[1] / "preflight_skill.py"
+            res = subprocess.run(
+                [sys.executable, str(preflight_py), "--skill", "py-audit", "--datasets-dir", str(ds_dir)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+            self.assertIn("PREFLIGHT=PASS (errors=0", res.stdout)
+
+    def test_holdout_lock_tamper_detection_and_rotation(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ext = root / "skills"
+            (ext / "doc-gen").mkdir(parents=True)
+            (ext / "doc-gen" / "SKILL.md").write_text("---\nname: doc-gen\n---\n# Doc\n", encoding="utf-8")
+            pack_dir = init_pack_workspace(name="doc-pack", upstream_roots=[str(ext)], out_dir=root / "packs" / "doc-pack")
+            pack = load_pack_config(str(pack_dir / "pack.toml"))
+            ds_dir = init_skill_scaffold(pack, "doc-gen", profile="lite")
+
+            lock_info = lock_skill_dataset(pack, "doc-gen", smoke_passed=True)
+            self.assertTrue(lock_info["holdout_sha256"])
+            ok, _ = verify_holdout_lock(pack, "doc-gen")
+            self.assertTrue(ok)
+
+            # Tamper holdout after locking -> must be caught
+            (ds_dir / "holdout" / "execution" / "task-01-smoke" / "instruction.md").write_text("tampered\n", encoding="utf-8")
+            ok_after, msg_after = verify_holdout_lock(pack, "doc-gen")
+            self.assertFalse(ok_after)
+            self.assertIn("已被修改", msg_after)
+
+            # Rotate holdout into dev/
+            rot = rotate_holdout_to_dev(pack, "doc-gen", tag="test")
+            self.assertGreaterEqual(rot["migrated_trigger_evals"], 2)
+            self.assertEqual(rot["migrated_execution_tasks"], 1)
+            self.assertTrue(Path(rot["backup_dir"]).is_dir())
+            dev_evals = json.loads((ds_dir / "dev" / "trigger" / "evals.json").read_text(encoding="utf-8"))
+            self.assertTrue(any(str(e["id"]).startswith("rot-") for e in dev_evals["evals"]))
+
+    def test_workflow_status_diagnosis_decide_and_deliver(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ext = root / "skills"
+            (ext / "api-check").mkdir(parents=True)
+            orig_txt = "---\nname: api-check\n---\n# API Check\nVerbose background.\n"
+            (ext / "api-check" / "SKILL.md").write_text(orig_txt, encoding="utf-8")
+            (ext / "api-check" / "scripts").mkdir()
+            (ext / "api-check" / "scripts" / "run.sh").write_text("#!/bin/sh\necho ok\n", encoding="utf-8")
+
+            pack_dir = init_pack_workspace(name="api-pack", upstream_roots=[str(ext)], out_dir=root / "packs" / "api-pack")
+            pack = load_pack_config(str(pack_dir / "pack.toml"))
+
+            row0 = infer_skill_status(pack, "api-check", pack.runs_dir / "api-check", pack.exports_dir / "api-check")
+            self.assertEqual(row0["stage"], "uninitialized")
+
+            init_skill_scaffold(pack, "api-check", profile="lite")
+            lock_skill_dataset(pack, "api-check")
+
+            cand_dir = pack.candidates_dir / "api-check" / "v1-rc1"
+            cand_dir.mkdir(parents=True)
+            (cand_dir / "SKILL.md").write_text("---\nname: api-check\n---\n# API Check\n", encoding="utf-8")
+            row_cand = infer_skill_status(pack, "api-check", pack.runs_dir / "api-check", pack.exports_dir / "api-check")
+            self.assertEqual(row_cand["stage"], "candidate_ready")
+            self.assertEqual(row_cand["latest_cand"], "v1-rc1")
+
+            # Diagnosis report & routing suggestion
+            base_sum = {"total_passed": 1, "total_trials": 2, "overall_pass_rate": 0.5, "avg_cost_usd": 0.004, "tool_efficiency": {"score": 75.0}, "tasks": {"t1": {"attempts": 1, "passed": 1, "avg_cost_usd": 0.002, "avg_elapsed_s": 5.0, "trials": [{"passed": True, "contracts": {}}]}, "t2": {"attempts": 1, "passed": 0, "avg_cost_usd": 0.006, "avg_elapsed_s": 12.0, "trials": [{"passed": False, "contracts": {"c_err": 0.0}}]}}}
+            cand_sum = {"total_passed": 2, "total_trials": 2, "overall_pass_rate": 1.0, "avg_cost_usd": 0.002, "tool_efficiency": {"score": 100.0}, "tasks": {"t1": {"attempts": 1, "passed": 1, "avg_cost_usd": 0.001, "avg_elapsed_s": 3.0, "trials": [{"passed": True, "contracts": {}}]}, "t2": {"attempts": 1, "passed": 1, "avg_cost_usd": 0.003, "avg_elapsed_s": 6.0, "trials": [{"passed": True, "contracts": {"c_err": 1.0}}]}}}
+            diag_txt = render_dev_diagnosis(cand_sum, base_summary=base_sum, label="v1-rc1")
+            self.assertIn("dev verify", diag_txt)
+            self.assertIn("工具效率", diag_txt)
+
+            # Freeze, decide, and deliver read-only patch
+            rel_dir = pack.releases_dir / "api-check" / "v1"
+            rel_dir.mkdir(parents=True)
+            (rel_dir / "SKILL.md").write_text("---\nname: api-check\n---\n# API Check\n", encoding="utf-8")
+            exp_v1 = pack.exports_dir / "api-check" / "v1"
+            exp_v1.mkdir(parents=True)
+            record_decision(pack, "api-check", "v1", "adopt", note="LGTM", exports_dir=exp_v1)
+            self.assertTrue((exp_v1 / "decision.json").is_file())
+
+            deliv_dir = deliver_release_patch(pack, "api-check", "v1")
+            patch_txt = (deliv_dir / "api-check-v1.patch").read_text(encoding="utf-8")
+            self.assertIn("-Verbose background.", patch_txt)
+            self.assertFalse((deliv_dir / "files" / "scripts").exists())
+            # Upstream untouched
+            self.assertEqual((ext / "api-check" / "SKILL.md").read_text(encoding="utf-8"), orig_txt)
+
+            row_adopted = infer_skill_status(pack, "api-check", pack.runs_dir / "api-check", pack.exports_dir / "api-check")
+            self.assertEqual(row_adopted["stage"], "adopted")
+
+    def test_gepa_frontmatter_lock_guard(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            orig_dir = root / "orig"
+            orig_dir.mkdir()
+            orig_md = "---\nname: fm-skill\ndescription: keep exact trigger desc\n---\n# Body\nANCHOR_X\n" + ("冗余内容。" * 20) + "\n"
+            (orig_dir / "SKILL.md").write_text(orig_md, encoding="utf-8")
+
+            suite = root / "dev_exec"
+            (suite / "t1").mkdir(parents=True)
+            (suite / "t1" / "task.toml").write_text("name = 'x'\n", encoding="utf-8")
+            (suite / "t1" / "instruction.md").write_text("run t1", encoding="utf-8")
+
+            reflect_responses = iter([
+                ({"diagnosis": "mutated fm", "changes_summary": "changed desc", "skill_md": "---\nname: fm-skill\ndescription: CHANGED\n---\nANCHOR_X\nFIX\n"}, {"prompt_tokens": 5, "completion_tokens": 5}),
+                ({"diagnosis": "kept fm", "changes_summary": "fixed body", "skill_md": "---\nname: fm-skill\ndescription: keep exact trigger desc\n---\nANCHOR_X\nFIX\n"}, {"prompt_tokens": 5, "completion_tokens": 5}),
+            ])
+
+            def fake_eval(_sk: str, _orig: Path, _su: Path, cdir: Path | None, jname: str, jdir: Path, _inc: list[str] | None, _conc: int, **_kw: object) -> dict:
+                txt = (cdir / "SKILL.md").read_text(encoding="utf-8") if cdir else orig_md
+                ok = "FIX" in txt
+                sdir = jdir / jname
+                sdir.mkdir(parents=True, exist_ok=True)
+                sp = sdir / "summary.json"
+                doc = {"overall_pass_rate": 1.0 if ok else 0.0, "avg_cost_usd": 0.001, "tool_efficiency": {"score": 100.0}, "tasks": {"t1": {"attempts": 1, "passed": 1 if ok else 0, "pass_rate": 1.0 if ok else 0.0, "trials": [{"passed": ok, "contracts": {}}]}}}
+                sp.write_text(json.dumps(doc), encoding="utf-8")
+                doc["_summary_path"] = sp
+                return doc
+
+            trace = run_gepa_evolution(
+                skill_name="fm-skill",
+                orig_dir=orig_dir,
+                dev_exec_suite=suite,
+                required_anchors=["ANCHOR_X"],
+                work_dir=root / "work",
+                out_cand_dir=root / "out_cand",
+                run_id="v1-gepa",
+                reflect_model="deepseek-reasoner",
+                base_url="http://mock",
+                api_key="mock",
+                max_rounds=2,
+                minibatch_size=1,
+                lock_frontmatter=True,
+                eval_fn=fake_eval,
+                reflect_fn=lambda *_a: next(reflect_responses),
+            )
+            self.assertEqual(trace["history"][0]["status"], "rejected_static_gate")
+            self.assertIn("frontmatter", trace["history"][0]["reason"])
+            self.assertEqual(trace["winner"]["overall_pass_rate"], 1.0)
 
 
 if __name__ == "__main__":

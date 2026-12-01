@@ -318,13 +318,23 @@ def main() -> int:
     parser.add_argument("--model", default="deepseek-reasoner", help="Judge model name (default: deepseek-reasoner)")
     parser.add_argument("--max-attempts", type=int, default=3)
     parser.add_argument("--price-file", type=Path, default=None)
+    parser.add_argument("--api-base-env", default="OPENAI_BASE_URL")
+    parser.add_argument("--api-key-env", default="OPENAI_API_KEY")
+    parser.add_argument("--default-api-base", default="https://api.deepseek.com/v1")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
 
-    base_url = os.environ.get("OPENAI_BASE_URL", "").strip()
-    api_key = os.environ.get("OPENAI_API_KEY", "").strip()
+    base_url = (
+        os.environ.get(args.api_base_env, "").strip()
+        or os.environ.get("OPENAI_BASE_URL", "").strip()
+        or args.default_api_base
+    )
+    api_key = (
+        os.environ.get(args.api_key_env, "").strip()
+        or os.environ.get("OPENAI_API_KEY", "").strip()
+    )
     if not base_url or not api_key:
-        print("错误：缺少 OPENAI_BASE_URL 或 OPENAI_API_KEY 环境变量。", file=sys.stderr)
+        print(f"错误：缺少 {args.api_base_env} / {args.api_key_env} 环境变量。", file=sys.stderr)
         return 2
 
     price_book = None

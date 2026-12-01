@@ -5,6 +5,7 @@ set -euo pipefail
 EVALS_FILE=""
 JOB_NAME=""
 UPSTREAM_SKILLS_ROOT=""
+PACK_TOML=""
 SKILL_DIR=""
 EXTRA_SKILLS_DIR=""
 BASE_IMAGE="skill-harness/base-agent:latest"
@@ -30,6 +31,7 @@ while [[ $# -gt 0 ]]; do
     --evals) EVALS_FILE="$2"; shift 2 ;;
     --job-name) JOB_NAME="$2"; shift 2 ;;
     --upstream-skills-root) UPSTREAM_SKILLS_ROOT="$2"; shift 2 ;;
+    --pack-toml) PACK_TOML="$2"; shift 2 ;;
     --skill-dir) SKILL_DIR="$2"; shift 2 ;;
     --extra-skills-dir) EXTRA_SKILLS_DIR="$2"; shift 2 ;;
     --base-image) BASE_IMAGE="$2"; shift 2 ;;
@@ -91,46 +93,57 @@ fi
 STAGED_ROOT="$(dirname "$JOBS_DIR")/_staged"
 STAGED_DIR="${STAGED_ROOT}/${JOB_NAME}"
 IMG_CTX="${STAGED_ROOT}/${JOB_NAME}-imgctx"
-IMAGE_TAG="skill-harness/trigger-${JOB_NAME,,}:latest"
 rm -rf "$STAGED_DIR" "$IMG_CTX"
 mkdir -p "$STAGED_DIR" "$IMG_CTX"
 
 "$VENV_DIR/bin/python" - \
-  "$EVALS_FILE" "$STAGED_DIR" "$IMG_CTX" "$IMAGE_TAG" "$UPSTREAM_SKILLS_ROOT" \
+  "$EVALS_FILE" "$IMG_CTX" "$UPSTREAM_SKILLS_ROOT" "${PACK_TOML}" \
   "${SKILL_DIR}" "${EXTRA_SKILLS_DIR}" "${BASE_IMAGE}" "${CONTAINER_RO_ROOT}" "${PRESERVE_RO_SUBDIRS}" "${CONTAINER_UID}" <<'PY'
 import json
 import shutil
 import sys
 from pathlib import Path
 
+try:
+    import tomllib
+except ModuleNotFoundError:  # pragma: no cover
+    tomllib = None  # type: ignore[assignment]
+
 evals_path = Path(sys.argv[1])
-staged_dir = Path(sys.argv[2])
-img_ctx = Path(sys.argv[3])
-image_tag = sys.argv[4]
-up_root = Path(sys.argv[5])
-skill_dir = Path(sys.argv[6]) if sys.argv[6] else None
-extra_skills_dir = Path(sys.argv[7]) if sys.argv[7] else None
-base_image = sys.argv[8]
-ro_root = sys.argv[9].strip()
-preserve_csv = [x.strip() for x in sys.argv[10].split(",") if x.strip()]
-uid = int(sys.argv[11])
+img_ctx = Path(sys.argv[2])
+up_root = Path(sys.argv[3])
+pack_toml_path = Path(sys.argv[4]) if sys.argv[4] else None
+skill_dir = Path(sys.argv[5]) if sys.argv[5] else None
+extra_skills_dir = Path(sys.argv[6]) if sys.argv[6] else None
+base_image = sys.argv[7]
+ro_root = sys.argv[8].strip()
+preserve_csv = [x.strip() for x in sys.argv[9].split(",") if x.strip()]
+uid = int(sys.argv[10])
 
 data = json.loads(evals_path.read_text(encoding="utf-8"))
 target_skill = data.get("skill_name") or ""
 
-# Generic minimal neutral workspace (allows custom `trigger_workspace` override in evals.json)
+pack_ws_files = {}
+if pack_toml_path and pack_toml_path.is_file() and tomllib is not None:
+    try:
+        pt_doc = tomllib.loads(pack_toml_path.read_text(encoding="utf-8"))
+        raw_ws = (pt_doc.get("trigger") or {}).get("workspace_files") or {}
+        if isinstance(raw_ws, dict):
+            pack_ws_files = {str(k): str(v) for k, v in raw_ws.items()}
+    except Exception:
+        pack_ws_files = {}
+
+# Workspace priority: evals.json workspace_files > pack.toml [trigger.workspace_files] > neutral README.md
 ws = img_ctx / "workspace"
 ws.mkdir(parents=True, exist_ok=True)
 custom_ws = data.get("workspace_files")
-if isinstance(custom_ws, dict) and custom_ws:
-    for rel, content in custom_ws.items():
+chosen_ws = custom_ws if (isinstance(custom_ws, dict) and custom_ws) else pack_ws_files
+if chosen_ws:
+    for rel, content in chosen_ws.items():
         fp = ws / rel
         fp.parent.mkdir(parents=True, exist_ok=True)
         fp.write_text(str(content), encoding="utf-8")
 else:
-    (ws / "src").mkdir(parents=True, exist_ok=True)
-    (ws / "Cargo.toml").write_text('[package]\nname = "sample-project"\nversion = "0.1.0"\nedition = "2021"\n', encoding="utf-8")
-    (ws / "src" / "lib.rs").write_text("pub fn add(a: i32, b: i32) -> i32 { a + b }\n", encoding="utf-8")
     (ws / "README.md").write_text("# Sample Workspace\n", encoding="utf-8")
 
 # Assemble all sibling skills from upstream_skills_root
@@ -191,6 +204,47 @@ dockerfile = (
     "WORKDIR /workspace\n"
 )
 (img_ctx / "Dockerfile").write_text(dockerfile, encoding="utf-8")
+PY
+
+BASE_IMG_ID="$(docker image inspect --format '{{.Id}}' "$BASE_IMAGE")"
+TRIG_HASH="$("$VENV_DIR/bin/python" - "$BASE_IMG_ID" "$IMG_CTX" <<'PY'
+import hashlib, sys
+from pathlib import Path
+
+h = hashlib.sha256()
+h.update(sys.argv[1].encode("utf-8"))
+ctx = Path(sys.argv[2])
+for p in sorted(ctx.rglob("*")):
+    rel = p.relative_to(ctx).as_posix()
+    if p.is_file():
+        h.update(f"F:{rel}:".encode("utf-8"))
+        h.update(p.read_bytes())
+    elif p.is_dir():
+        h.update(f"D:{rel}\n".encode("utf-8"))
+print(h.hexdigest()[:12])
+PY
+)"
+IMAGE_TAG="skill-harness/trigger-shared-${TRIG_HASH}:latest"
+
+T_TRIG_BUILD="$(date +%s)"
+if docker image inspect "$IMAGE_TAG" >/dev/null 2>&1; then
+  echo "=== [预构建 1/1] 复用共享触发集镜像 (${IMAGE_TAG}, 耗时 0s) ==="
+else
+  echo "=== [预构建 1/1] 构建共享触发集镜像 (${IMAGE_TAG}) ==="
+  docker build -q -t "$IMAGE_TAG" "$IMG_CTX" >/dev/null
+  echo "=== 共享触发集镜像构建完成: 耗时 $(($(date +%s) - T_TRIG_BUILD))s ==="
+fi
+
+"$VENV_DIR/bin/python" - "$EVALS_FILE" "$STAGED_DIR" "$IMAGE_TAG" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+evals_path = Path(sys.argv[1])
+staged_dir = Path(sys.argv[2])
+image_tag = sys.argv[3]
+data = json.loads(evals_path.read_text(encoding="utf-8"))
+target_skill = data.get("skill_name") or ""
 
 TEST_SH = """\
 #!/usr/bin/env bash
@@ -312,8 +366,6 @@ timeout_sec = 30.0
     tsh.chmod(0o755)
 PY
 
-echo "=== 构建共享触发集镜像: ${IMAGE_TAG} ==="
-docker build -q -t "$IMAGE_TAG" "$IMG_CTX"
 chmod -R a+rX "$STAGED_DIR"
 
 mkdir -p "$JOBS_DIR"

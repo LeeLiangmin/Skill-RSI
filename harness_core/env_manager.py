@@ -5,6 +5,7 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
+from .agents import resolve_harbor_agent_invocation
 from .config import HostConfig, PackConfig, REPO_ROOT
 from .executor import BaseExecutor, make_executor
 
@@ -29,6 +30,30 @@ def run_env_doctor(pack: PackConfig) -> int:
         print(f"  [OK] WSL 发行版可达: {hc.wsl_distro}")
 
     ex = make_executor(hc)
+    inv = resolve_harbor_agent_invocation(pack.target)
+    cli_bin = str(inv.get("cli_binary") or "").strip()
+    meta_secrets = pack.meta_llm.secrets_env_file.strip()
+    meta_probe = ""
+    if meta_secrets and meta_secrets != hc.secrets_env_file:
+        meta_probe = f"""
+if [ -f {meta_secrets!r} ]; then
+  MPERM=$(stat -c '%a' {meta_secrets!r} 2>/dev/null || echo unknown)
+  echo "META_SECRETS_OK={meta_secrets} (perm=$MPERM)"
+else
+  echo "META_SECRETS_MISSING={meta_secrets}"
+fi"""
+
+    cli_probe = ""
+    if cli_bin:
+        cli_probe = f"""
+if command -v docker >/dev/null 2>&1 && docker image inspect {pack.base_image!r} >/dev/null 2>&1; then
+  if docker run --rm --entrypoint "" {pack.base_image!r} sh -c "command -v {cli_bin}" >/dev/null 2>&1; then
+    echo "AGENT_CLI_OK={cli_bin} (in {pack.base_image})"
+  else
+    echo "AGENT_CLI_MISSING={cli_bin} (in {pack.base_image})"
+  fi
+fi"""
+
     probe_script = f"""
 set +e
 echo "KERNEL=$(uname -sr)"
@@ -52,13 +77,13 @@ if [ -f {hc.secrets_env_file!r} ]; then
   echo "SECRETS_OK={hc.secrets_env_file} (perm=$PERM)"
 else
   echo "SECRETS_MISSING={hc.secrets_env_file}"
-fi
+fi{meta_probe}
 if command -v docker >/dev/null 2>&1 && docker image inspect {pack.base_image!r} >/dev/null 2>&1; then
   IMG_ID=$(docker image inspect --format '{{{{.Id}}}}' {pack.base_image!r})
   echo "IMAGE_OK={pack.base_image} ($IMG_ID)"
 else
   echo "IMAGE_MISSING={pack.base_image}"
-fi
+fi{cli_probe}
 """
     res = ex.run_bash(probe_script, check=False, capture=True)
     out = (res.stdout or b"").decode("utf-8", errors="replace")
@@ -69,7 +94,12 @@ fi
         if not line:
             continue
         if line.endswith("_MISSING") or "_MISSING=" in line:
-            if line.startswith("SECRETS_MISSING") or line.startswith("IMAGE_MISSING"):
+            if (
+                line.startswith("SECRETS_MISSING")
+                or line.startswith("META_SECRETS_MISSING")
+                or line.startswith("IMAGE_MISSING")
+                or line.startswith("AGENT_CLI_MISSING")
+            ):
                 warnings += 1
                 print(f"  [WARN] {line}")
             else:
@@ -135,8 +165,17 @@ chmod 700 "$SECRETS_DIR"
 if [ ! -f {hc.secrets_env_file!r} ]; then
   cat > {hc.secrets_env_file!r} <<'EOF'
 # Fill in your model API credentials (chmod 600, never committed)
-OPENAI_BASE_URL={pack.target.default_api_base}
+# OpenAI-compatible (DeepSeek / OpenCode / Codex / Qwen)
+OPENAI_BASE_URL={pack.target.default_api_base or "https://api.deepseek.com/v1"}
 OPENAI_API_KEY=
+
+# Optional: Claude Code / Anthropic
+# ANTHROPIC_BASE_URL=https://api.anthropic.com
+# ANTHROPIC_API_KEY=
+
+# Optional: Gemini CLI
+# GEMINI_API_BASE_URL=
+# GEMINI_API_KEY=
 EOF
   chmod 600 {hc.secrets_env_file!r}
   echo "[SETUP] 已生成密钥模板文件（请填入 API Key）: {hc.secrets_env_file}"
@@ -145,6 +184,53 @@ echo "[SETUP_DONE] root={hc.remote_root} venv={hc.venv_dir}"
 """
     ex.run_bash(setup_script, check=True)
     return run_env_doctor(pack)
+
+
+def run_env_prune(pack: PackConfig, dry_run: bool = False) -> int:
+    """Clean ephemeral shared evaluation Docker images and remote `_staged` directories."""
+    hc = pack.host
+    ex = make_executor(hc)
+    action = "DRY_RUN" if dry_run else "PRUNE"
+    print(f"=== Environment Prune ({action}, backend={hc.resolved_backend()}, root={hc.remote_root}) ===")
+
+    script = f"""
+set +e
+IMGS="$(docker images --format '{{{{.Repository}}}}:{{{{.Tag}}}}' 2>/dev/null | grep -E '^skill-harness/(exec-shared-|trigger-shared-|trigger-)' | sort -u || true)"
+IMG_CNT=0
+if [ -n "$IMGS" ]; then
+  while IFS= read -r img; do
+    [ -z "$img" ] && continue
+    IMG_CNT=$((IMG_CNT + 1))
+    if [ "{1 if dry_run else 0}" -eq 1 ]; then
+      echo "  [WOULD_REMOVE_IMAGE] $img"
+    else
+      if docker rmi "$img" >/dev/null 2>&1; then
+        echo "  [REMOVED_IMAGE] $img"
+      else
+        echo "  [SKIP_IN_USE_IMAGE] $img"
+      fi
+    fi
+  done <<< "$IMGS"
+fi
+
+STAGED_DIRS="$(ls -d {hc.remote_root!r}/staged/* {hc.remote_root!r}/packs/*/_staged* {hc.remote_root!r}/packs/*/runs/_staged* {hc.remote_root!r}/packs/*/runs/*/_staged* 2>/dev/null | sort -u || true)"
+DIR_CNT=0
+if [ -n "$STAGED_DIRS" ]; then
+  while IFS= read -r d; do
+    [ -z "$d" ] && continue
+    DIR_CNT=$((DIR_CNT + 1))
+    if [ "{1 if dry_run else 0}" -eq 1 ]; then
+      echo "  [WOULD_REMOVE_DIR] $d"
+    else
+      rm -rf "$d"
+      echo "  [REMOVED_DIR] $d"
+    fi
+  done <<< "$STAGED_DIRS"
+fi
+echo "PRUNE_SUMMARY images=$IMG_CNT dirs=$DIR_CNT mode={action}"
+"""
+    ex.run_bash(script, check=True)
+    return 0
 
 
 def build_layered_images(

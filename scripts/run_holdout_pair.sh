@@ -5,6 +5,7 @@ set -euo pipefail
 
 SKILL_NAME=""
 UPSTREAM_SKILLS_ROOT=""
+PACK_TOML=""
 SKILL_DIR=""
 TAG="v1"
 BASE_IMAGE="skill-harness/base-agent:latest"
@@ -36,6 +37,7 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --skill-name) SKILL_NAME="$2"; shift 2 ;;
     --upstream-skills-root) UPSTREAM_SKILLS_ROOT="$2"; shift 2 ;;
+    --pack-toml) PACK_TOML="$2"; shift 2 ;;
     --skill-dir) SKILL_DIR="$2"; shift 2 ;;
     --tag) TAG="$2"; shift 2 ;;
     --base-image) BASE_IMAGE="$2"; shift 2 ;;
@@ -96,6 +98,9 @@ COMMON_ARGS=(
   --container-uid "$CONTAINER_UID"
   --jobs-dir "$JOBS_DIR"
 )
+if [ -n "$PACK_TOML" ]; then
+  COMMON_ARGS+=(--pack-toml "$PACK_TOML")
+fi
 for ak in "${AGENT_AKS[@]}"; do
   COMMON_ARGS+=(--ak "$ak")
 done

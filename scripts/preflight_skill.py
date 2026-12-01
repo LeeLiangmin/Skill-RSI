@@ -161,17 +161,44 @@ def main() -> int:
     if args.datasets_dir:
         ds = Path(args.datasets_dir)
         manifest_path = ds / "manifest.json"
+        eval_profile = "standard"
         if manifest_path.is_file():
             try:
                 manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
                 anchors = list(manifest.get("required_anchors") or [])
-                notes.append(f"manifest.json: type={manifest.get('skill_type', 'unknown')} anchors={len(anchors)}")
+                eval_profile = str(manifest.get("eval_profile") or "standard").strip().lower()
+                notes.append(
+                    f"manifest.json: type={manifest.get('skill_type', 'unknown')} profile={eval_profile} anchors={len(anchors)}"
+                )
             except Exception as exc:
                 errors.append(f"manifest.json 解析失败: {exc}")
 
         for split in ("dev", "holdout"):
             check_trigger_file(ds / split / "trigger" / "evals.json", args.skill, errors, notes)
             check_execution_dir(ds / split / "execution", errors, notes, global_hashes)
+
+        profile_min = {
+            "standard": {"dev_trig": 8, "dev_exec": 6, "holdout_trig": 10, "holdout_exec": 8},
+            "lite": {"dev_trig": 4, "dev_exec": 3, "holdout_trig": 6, "holdout_exec": 4},
+        }.get(eval_profile)
+        if profile_min:
+            for split, trig_min, exec_min in (
+                ("dev", profile_min["dev_trig"], profile_min["dev_exec"]),
+                ("holdout", profile_min["holdout_trig"], profile_min["holdout_exec"]),
+            ):
+                trig_p = ds / split / "trigger" / "evals.json"
+                if trig_p.is_file():
+                    try:
+                        n_trig = len(json.loads(trig_p.read_text(encoding="utf-8")).get("evals") or [])
+                        if n_trig < trig_min:
+                            warnings.append(f"{split}/trigger 仅 {n_trig} 题（{eval_profile} 档建议 >= {trig_min} 题）")
+                    except Exception:
+                        pass
+                ex_p = ds / split / "execution"
+                if ex_p.is_dir():
+                    n_ex = sum(1 for p in ex_p.iterdir() if p.is_dir() and (p / "task.toml").is_file())
+                    if n_ex < exec_min:
+                        warnings.append(f"{split}/execution 仅 {n_ex} 题（{eval_profile} 档建议 >= {exec_min} 题）")
 
     if args.candidate:
         base_p = Path(args.baseline) if args.baseline else None

@@ -44,7 +44,7 @@ REFLECT_SYSTEM_PROMPT = """你是资深 Agent Skill 优化专家，正在执行 
 3. 一小批开发集（dev）任务的真实执行反馈：包含失败的确定性检查项、Agent 实际回复摘要、以及工具效率低效调用明细。
 
 你的目标是在 **严格满足字符数上限且保留全部必留词条** 的前提下：
-- 精准修复暴露出的失败检查项（如未遵循模式边界、未转义 rustdoc 泛型尖括号、越界修改代码等）；
+- 精准修复暴露出的失败检查项（如未遵循模式边界、违反格式或转义规范、越界修改代码等）；
 - 消除导致多余工具调用（如 `--help`、重复读文件）的过度流程表述；
 - 合并重复段落、精简冗长措辞，尽量在不损失能力的前提下缩短篇幅；
 - 保留 YAML frontmatter（`---` 块）中的 `name` 与准确的 `description`。
@@ -89,6 +89,15 @@ def _read_skill_md(skill_dir: Path) -> str:
     return (skill_dir / "SKILL.md").read_text(encoding="utf-8").replace("\r\n", "\n")
 
 
+def extract_frontmatter(md_text: str) -> str | None:
+    """Return raw YAML frontmatter block content (excluding delimiters), or None if absent."""
+    norm = md_text.replace("\r\n", "\n")
+    m = re.match(r"^---\n(.*?)\n---(?:\n|$)", norm, re.DOTALL)
+    if not m:
+        return None
+    return m.group(1).strip()
+
+
 def _materialize_candidate(base_dir: Path, dst_dir: Path, new_skill_md: str) -> None:
     if dst_dir.exists():
         shutil.rmtree(dst_dir)
@@ -112,8 +121,9 @@ def validate_candidate_static_gate(
     cand_dir: Path,
     orig_dir: Path,
     required_anchors: list[str],
+    locked_frontmatter: str | None = None,
 ) -> tuple[bool, int, int, list[str], str]:
-    """Run in-process Spec S-2 static gate check (incl. broken template Step headings)."""
+    """Run in-process Spec S-4 static gate check (incl. broken template Step headings & optional frontmatter lock)."""
     base_stats = measure_skill_text(orig_dir)
     cand_stats = measure_skill_text(cand_dir)
     base_chars = int(base_stats["total_chars"])
@@ -128,6 +138,10 @@ def validate_candidate_static_gate(
     skill_md = _read_skill_md(cand_dir)
     if not skill_md.startswith("---\n"):
         reasons.append("SKILL.md 缺少 YAML frontmatter 开头 `---`")
+    elif locked_frontmatter is not None:
+        cand_fm = extract_frontmatter(skill_md)
+        if cand_fm is None or cand_fm != locked_frontmatter:
+            reasons.append("frontmatter 与锁定基线不一致（已开启 --lock-frontmatter 保护触发边界）")
     tpl_dir = cand_dir / "templates"
     if tpl_dir.is_dir():
         refs: set[str] = set()
@@ -465,6 +479,7 @@ def run_gepa_evolution(
     concurrent: int = 4,
     seed: int = 42,
     seed_summary_path: Path | None = None,
+    lock_frontmatter: bool = True,
     eval_kwargs: dict[str, Any] | None = None,
     eval_fn: Any = evaluate_execution_subset,
     reflect_fn: Any = call_reflector_llm,
@@ -483,14 +498,17 @@ def run_gepa_evolution(
     base_stats = measure_skill_text(orig_dir)
     base_chars = int(base_stats["total_chars"])
 
-    # Step 1: Seed node (linear candidate e.g. cand-1 if provided, else upstream original)
+    # Step 1: Seed node (linear candidate e.g. v1-rc1 if provided, else upstream original)
     seed_src_dir = seed_cand_dir if (seed_cand_dir is not None and seed_cand_dir.is_dir()) else orig_dir
     is_custom_seed = seed_src_dir != orig_dir
     seed_label = f"seed-{seed_src_dir.name}" if is_custom_seed else "seed-original"
     seed_dir = cands_dir / seed_label
     _materialize_candidate(seed_src_dir, seed_dir, _read_skill_md(seed_src_dir))
 
-    sg_seed_ok, seed_chars, _, _, sg_seed_reason = validate_candidate_static_gate(seed_dir, orig_dir, required_anchors)
+    locked_fm = extract_frontmatter(_read_skill_md(seed_dir)) if lock_frontmatter else None
+    sg_seed_ok, seed_chars, _, _, sg_seed_reason = validate_candidate_static_gate(
+        seed_dir, orig_dir, required_anchors, locked_frontmatter=locked_fm
+    )
     if not sg_seed_ok:
         raise RuntimeError(f"初始种子候选 ({seed_src_dir}) 未通过静态门：{sg_seed_reason}")
 
@@ -575,10 +593,11 @@ def run_gepa_evolution(
             other_chars = parent_ref.total_chars - len(_read_skill_md(parent_ref.skill_dir))
             soft_cap_total = min(int(base_chars * 0.85), max(seed_chars, int(base_chars * 0.55)))
             target_chars_hint = max(1200, soft_cap_total - other_chars)
+            fm_guard = "、保留原有 YAML frontmatter 块（严禁改动 name 与 description）" if locked_fm else ""
             user_prompt = (
                 f"技能名称：{skill_name}\n"
                 f"当前父代：{parent_ref.cand_id}（全量 dev 通过率 {parent_ref.overall_pass_rate:.1%}，总字符数 {parent_ref.total_chars}，原版上限 {base_chars}）\n"
-                f"硬性限制：改写后总字符数不得超过 {base_chars}（当前配套非 SKILL.md 文件占 {other_chars} 字符，建议 SKILL.md 控制在 {target_chars_hint} 字符以内，保留已有的按需加载条件并精准修好错题）；\n"
+                f"硬性限制：改写后总字符数不得超过 {base_chars}（当前配套非 SKILL.md 文件占 {other_chars} 字符，建议 SKILL.md 控制在 {target_chars_hint} 字符以内，保留已有的按需加载条件{fm_guard}并精准修好错题）；\n"
                 f"必留词条（必须全部出现在文本中）：{json.dumps(required_anchors, ensure_ascii=False)}\n\n"
                 f"=== 既往失败教训（避免重复犯错） ===\n{prior_fail_txt}\n\n"
                 f"=== 当前父代 SKILL.md ===\n{_read_skill_md(parent_ref.skill_dir)}\n\n"
@@ -599,7 +618,9 @@ def run_gepa_evolution(
             continue
 
         _materialize_candidate(parent_ref.skill_dir, cand_dir, ref_out["skill_md"])
-        sg_ok, c_chars, _, missing, sg_reason = validate_candidate_static_gate(cand_dir, orig_dir, required_anchors)
+        sg_ok, c_chars, _, missing, sg_reason = validate_candidate_static_gate(
+            cand_dir, orig_dir, required_anchors, locked_frontmatter=locked_fm
+        )
         if not sg_ok:
             failed_hypotheses.append(f"{cand_id} 未过静态门：{sg_reason}")
             history_log.append({
@@ -788,18 +809,22 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Run GEPA reflective evolution on a skill's dev execution suite.")
     parser.add_argument("--skill", required=True)
     parser.add_argument("--orig-dir", type=Path, required=True)
-    parser.add_argument("--seed-cand-dir", type=Path, default=None, help="Optional linear candidate dir (e.g. cand-1) as evolution seed.")
+    parser.add_argument("--seed-cand-dir", type=Path, default=None, help="Optional linear candidate dir (e.g. v1-rc1) as evolution seed.")
     parser.add_argument("--dev-exec-suite", type=Path, required=True)
     parser.add_argument("--manifest", type=Path, required=True)
     parser.add_argument("--work-dir", type=Path, required=True)
     parser.add_argument("--out-cand-dir", type=Path, required=True)
-    parser.add_argument("--run-id", default="cand-gepa")
+    parser.add_argument("--run-id", default="v1-gepa")
     parser.add_argument("--reflect-model", default="deepseek-reasoner")
     parser.add_argument("--max-rounds", type=int, default=4)
     parser.add_argument("--minibatch-size", type=int, default=2)
     parser.add_argument("--concurrent", type=int, default=4)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--seed-summary", type=Path, default=None, help="Optional existing dev seed summary.json to reuse.")
+    parser.add_argument("--no-lock-frontmatter", action="store_true", help="Disable YAML frontmatter immutability guard during evolution.")
+    parser.add_argument("--meta-api-base-env", default="OPENAI_BASE_URL")
+    parser.add_argument("--meta-api-key-env", default="OPENAI_API_KEY")
+    parser.add_argument("--meta-default-api-base", default="https://api.deepseek.com/v1")
     parser.add_argument("--base-image", default="skill-harness/base-agent:latest")
     parser.add_argument("--container-ro-root", default="")
     parser.add_argument("--preserve-ro-subdirs", default="")
@@ -815,10 +840,18 @@ def main() -> int:
     parser.add_argument("--container-uid", type=int, default=1000)
     args = parser.parse_args()
 
-    base_url = os.environ.get("OPENAI_BASE_URL") or os.environ.get(args.api_base_env) or args.default_api_base
-    api_key = os.environ.get("OPENAI_API_KEY") or os.environ.get(args.api_key_env) or ""
+    base_url = (
+        os.environ.get(args.meta_api_base_env)
+        or os.environ.get("OPENAI_BASE_URL")
+        or args.meta_default_api_base
+    )
+    api_key = (
+        os.environ.get(args.meta_api_key_env)
+        or os.environ.get("OPENAI_API_KEY")
+        or ""
+    )
     if not base_url or not api_key:
-        print("错误：缺少反思模型 API_BASE_URL 或 API_KEY 环境变量。", file=sys.stderr)
+        print(f"错误：缺少反思模型 {args.meta_api_base_env} / {args.meta_api_key_env} 环境变量。", file=sys.stderr)
         return 2
 
     manifest = json.loads(args.manifest.read_text(encoding="utf-8-sig"))
@@ -840,6 +873,7 @@ def main() -> int:
         concurrent=args.concurrent,
         seed=args.seed,
         seed_summary_path=args.seed_summary,
+        lock_frontmatter=not args.no_lock_frontmatter,
         eval_kwargs={
             "base_image": args.base_image,
             "container_ro_root": args.container_ro_root,

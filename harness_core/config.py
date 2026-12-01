@@ -38,13 +38,25 @@ class HostConfig:
 
 
 @dataclass
+class MetaLLMSpec:
+    """Configuration for offline/meta LLM roles (GEPA reflector & blind A/B judge)."""
+
+    reflect_model: str = "deepseek-reasoner"
+    judge_model: str = "deepseek-reasoner"
+    api_base_env: str = "OPENAI_BASE_URL"
+    api_key_env: str = "OPENAI_API_KEY"
+    default_api_base: str = "https://api.deepseek.com/v1"
+    secrets_env_file: str = ""
+
+
+@dataclass
 class TargetSpec:
     preset: str = "opencode"  # opencode | claude_code | codex | gemini_cli | qwen_code | custom
     harbor_agent: str = ""
     model: str = "deepseek-compat/deepseek-flash"
-    api_base_env: str = "OPENAI_BASE_URL"
-    api_key_env: str = "OPENAI_API_KEY"
-    default_api_base: str = "https://api.deepseek.com/v1"
+    api_base_env: str = ""
+    api_key_env: str = ""
+    default_api_base: str = ""
     agent_kwargs: dict[str, Any] = field(default_factory=dict)
     early_stop_capable: bool = True
     judge_model: str = "deepseek-reasoner"
@@ -54,6 +66,9 @@ class TargetSpec:
     def fingerprint(self) -> str:
         ag = self.preset if self.preset != "custom" else (self.harbor_agent or "custom")
         return slugify_fingerprint(ag, self.model)
+
+
+SubjectSpec = TargetSpec
 
 
 @dataclass
@@ -72,6 +87,9 @@ class PackConfig:
     preserve_readonly_subdirs: list[str]
     target: TargetSpec
     host: HostConfig
+    meta_llm: MetaLLMSpec = field(default_factory=MetaLLMSpec)
+    eval_profile: str = "standard"
+    default_trigger_workspace: dict[str, str] = field(default_factory=dict)
 
     @property
     def datasets_dir(self) -> Path:
@@ -92,6 +110,14 @@ class PackConfig:
     @property
     def exports_dir(self) -> Path:
         return self.pack_dir / "exports"
+
+    @property
+    def state_dir(self) -> Path:
+        return self.pack_dir / "state"
+
+    @property
+    def deliveries_dir(self) -> Path:
+        return self.pack_dir / "deliveries"
 
     def discover_upstream_skills(self) -> dict[str, Path]:
         """Discover all `<skill_name>: <skill_dir>` across configured upstream_roots."""
@@ -197,6 +223,9 @@ def load_pack_config(
     pk = raw.get("pack") or {}
     name = str(pk.get("name") or pack_dir.name)
     desc = str(pk.get("description") or "")
+    eval_profile = str(pk.get("eval_profile") or "standard").strip().lower()
+    if eval_profile not in {"standard", "lite"}:
+        raise ValueError(f"pack.toml 中 eval_profile 无效: {eval_profile!r}（仅支持 'standard' 或 'lite'）")
 
     up = raw.get("upstream") or {}
     raw_roots = up.get("roots") or []
@@ -223,18 +252,44 @@ def load_pack_config(
     container_ro = str(im.get("container_readonly_root") or "")
     preserve_ro = [str(x) for x in (im.get("preserve_readonly_subdirs") or [])]
 
-    tg = raw.get("target") or {}
+    trig_cfg = raw.get("trigger") or {}
+    default_trig_ws = {str(k): str(v) for k, v in (trig_cfg.get("workspace_files") or {}).items()}
+
+    tg = raw.get("subject") or raw.get("target") or {}
+    raw_preset = str(tg.get("preset") or "opencode")
+    effective_preset = str(override_agent or raw_preset)
+    agent_overridden = bool(override_agent and override_agent != raw_preset)
+
+    if agent_overridden:
+        subj_api_base_env = ""
+        subj_api_key_env = ""
+        subj_default_api_base = str(override_api_base or "")
+    else:
+        subj_api_base_env = str(tg.get("api_base_env") or "")
+        subj_api_key_env = str(tg.get("api_key_env") or "")
+        subj_default_api_base = str(override_api_base or tg.get("default_api_base") or "")
+
+    ml = raw.get("meta_llm") or {}
+    meta_llm = MetaLLMSpec(
+        reflect_model=str(ml.get("reflect_model") or tg.get("reflect_model") or "deepseek-reasoner"),
+        judge_model=str(ml.get("judge_model") or tg.get("judge_model") or "deepseek-reasoner"),
+        api_base_env=str(ml.get("api_base_env") or tg.get("api_base_env") or "OPENAI_BASE_URL"),
+        api_key_env=str(ml.get("api_key_env") or tg.get("api_key_env") or "OPENAI_API_KEY"),
+        default_api_base=str(ml.get("default_api_base") or tg.get("default_api_base") or "https://api.deepseek.com/v1"),
+        secrets_env_file=str(ml.get("secrets_env_file") or ""),
+    )
+
     target = TargetSpec(
-        preset=str(override_agent or tg.get("preset") or "opencode"),
+        preset=effective_preset,
         harbor_agent=str(tg.get("harbor_agent") or ""),
         model=str(override_model or tg.get("model") or "deepseek-compat/deepseek-flash"),
-        api_base_env=str(tg.get("api_base_env") or "OPENAI_BASE_URL"),
-        api_key_env=str(tg.get("api_key_env") or "OPENAI_API_KEY"),
-        default_api_base=str(override_api_base or tg.get("default_api_base") or "https://api.deepseek.com/v1"),
+        api_base_env=subj_api_base_env,
+        api_key_env=subj_api_key_env,
+        default_api_base=subj_default_api_base,
         agent_kwargs=dict(tg.get("agent_kwargs") or {}),
         early_stop_capable=bool(tg.get("early_stop_capable", True)),
-        judge_model=str(tg.get("judge_model") or "deepseek-reasoner"),
-        reflect_model=str(tg.get("reflect_model") or "deepseek-reasoner"),
+        judge_model=meta_llm.judge_model,
+        reflect_model=meta_llm.reflect_model,
     )
 
     return PackConfig(
@@ -252,4 +307,7 @@ def load_pack_config(
         preserve_readonly_subdirs=preserve_ro,
         target=target,
         host=hc,
+        meta_llm=meta_llm,
+        eval_profile=eval_profile,
+        default_trigger_workspace=default_trig_ws,
     )

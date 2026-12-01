@@ -100,11 +100,13 @@ def resolve_harbor_agent_invocation(
         api_key_env = target.api_key_env or "OPENAI_API_KEY"
 
     ak_list: list[str] = []
+    default_api_base = resolved_api_base or target.default_api_base
     # OpenCode compatible gateway auto-wiring when model uses `<provider>/<model_id>` with custom provider
     if target.preset == "opencode" and "/" in target.model and "opencode_config" not in target.agent_kwargs:
         prov, model_id = target.model.split("/", 1)
         if prov not in {"anthropic", "openai", "google"}:
-            base_val = resolved_api_base or target.default_api_base
+            base_val = default_api_base or "https://api.deepseek.com/v1"
+            default_api_base = base_val
             oc_cfg = {
                 "provider": {
                     prov: {
@@ -132,6 +134,8 @@ def resolve_harbor_agent_invocation(
         "ak_flags": ak_list,
         "api_base_env": api_base_env,
         "api_key_env": api_key_env,
+        "default_api_base": default_api_base,
+        "cli_binary": preset.cli_binary if preset is not None else "",
         "early_stop_active": used_early_stop,
         "fingerprint": target.fingerprint,
     }
