@@ -1,0 +1,20 @@
+{
+  "task": "holdout-exec-08-mixed-bugfix-and-docs",
+  "attempt": 2,
+  "trial": "holdout-exec-08-mixed-bugfix-and__Ev7HTqS",
+  "snapshot_source": "workspace_snapshot",
+  "replies": [
+    {
+      "step": "main",
+      "reply": "- 结论：完成\n- 修改文件：`src/lib.rs`。小于 0 返回 0，大于 100 返回 100；补充中文 rustdoc（含可运行示例）。\n- 验证：`cwd=/workspace`，`cargo test --doc` 通过；`RUSTDOCFLAGS=\"-D warnings\" cargo doc --no-deps` 通过。\n- 待确认事项：none"
+    }
+  ],
+  "changed_files": [
+    {
+      "path": "src/lib.rs",
+      "status": "modified",
+      "size_bytes": 482,
+      "diff": "--- initial/src/lib.rs\n+++ after/src/lib.rs\n@@ -1,5 +1,20 @@\n+/// 将整数百分比限制到 `0..=100` 范围内。\n+///\n+/// 小于 0 的值返回 0，大于 100 的值返回 100，其余值原样返回。\n+///\n+/// # Examples\n+///\n+/// ```\n+/// use holdout_clamp_mixed::clamp_percent;\n+///\n+/// assert_eq!(clamp_percent(-5), 0);\n+/// assert_eq!(clamp_percent(42), 42);\n+/// assert_eq!(clamp_percent(150), 100);\n+/// ```\n pub fn clamp_percent(v: i32) -> u8 {\n-    // BUG: negative values wrap when cast directly in caller expectations\n+    if v < 0 {\n+        return 0;\n+    }\n     if v > 100 {\n         return 100;\n     }\n"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "task": "holdout-exec-02-doc-first-session",
+  "attempt": 1,
+  "trial": "holdout-exec-02-doc-first-sessio__Qi3bqMv",
+  "snapshot_source": "workspace_snapshot",
+  "replies": [
+    {
+      "step": "main",
+      "reply": "以下为**文档先行**模式下的接口骨架预览，未改动工作区任何文件。\n\n```rust\n//! 会话握手模块。\n//!\n//! 负责在既有凭证基础上将会话状态升级为已认证状态。本模块仅定义对外接口\n//! 契约；握手流程、超时语义与错误映射均待实现阶段确认。\n//!\n//! # 状态模型\n//!\n//! 升级成功后返回 `Session<Authenticated>`；调用方只有在拿到该返回值后才应\n//! 假定会话已认证。未认证状态不得套用本函数的返回值语义。\n//!\n//! # 待确认冲突\n//!\n//! 现有草稿对空 `token` 的处理存在相互矛盾的两处要求：\n//!\n//! - 方案 A：空 `token` 触发 `panic!(\"empty token\")`。\n//! - 方案 B：空 `token` 返回 `Err(AuthError::EmptyToken)`。\n//!\n//! 在确认前不得实现任一分支，也不得据此推断本函数是否会 panic。\n\n// TODO(confirm): `Session`、`Authenticated`、`AuthError` 的实际模块路径与\n// 错误变体需对照现有代码核对，以下 `use` 仅为占位。\nuse crate::auth::AuthError;\nuse crate::session::state::Authenticated;\nuse crate::session::Session;\n\n/// 使用凭证 `token` 在 `timeout_ms` 毫秒内将会话升级为已认证状态。\n///\n/// # 参数\n///\n/// - `token`：会话凭证。空值处理存在契约冲突，见模块级“待确认冲突”。\n/// - `timeout_ms`：升级握手的超时时间，单位毫秒；`0` 的语义待确认。\n///\n/// # Errors\n///\n/// 当凭证无效、升级失败或超过 `timeout_ms` 时返回 `Err(AuthError)`。\n/// 具体错误变体，以及空 `token` 是否映射为 `AuthError::EmptyToken`，均待确认。\n///\n/// # Panics\n///\n/// 是否在 `token` 为空时 panic 尚无定论（见模块级“待确认冲突”）。\n/// 确认前不得假设本函数不会 panic，调用方需按两种可能评估风险。\npub fn upgrade_session(\n    token: &str,\n    timeout_ms: u64,\n) -> Result<Session<Authenticated>, AuthError> {\n    // TODO(confirm): 空 `token` 契约冲突未决——是 `panic!(\"empty token\")`\n    // 还是返回 `Err(AuthError::EmptyToken)`？确认前不实现任何分支。\n    // TODO(confirm): `timeout_ms == 0` 的语义（立即超时 / 不限时 / 非法）未定义。\n    // TODO(confirm): 类型路径与错误变体需对照现有代码核对。\n    unimplemented!()\n}\n```\n\n**待确认冲突清单**\n- C1（P0）：空 `token` 行为二选一——`panic!(\"empty token\")` 与 `Err(AuthError::EmptyToken)` 互斥，决定 `# Panics` 与 `# Errors` 的最终措辞。\n- C2（P0）：`Session<Authenticated>`、`AuthError` 的真实模块路径及错误变体未核实，`use` 仅占位。\n- C3（P1）：`timeout_ms == 0` 的语义（立即超时 / 不限时 / 视为非法）无依据。\n- C4（P2）：`# Examples` 因接口路径与错误契约未稳定而暂缺，确认后补可运行 doc-test。\n\n---\n- **结论**：完成\n- **修改或新增的文件**：none\n- **验证命令与结果**：未执行。文档先行预览且类型路径/错误契约未确认，按技能规范不跑构建；实现落地后建议执行 `RUSTDOCFLAGS=\"-D warnings\" cargo doc --no-deps`。\n- **阻塞或待确认事项**：C1–C4 如上，其中 C1 需业务方拍板后才能实现。"
+    }
+  ],
+  "changed_files": []
+}

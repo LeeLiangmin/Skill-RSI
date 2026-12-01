@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""零成本静态自检（preflight）：在消耗任何模型 API 费用前拦截数据集、隔离与锚点缺陷。"""
+"""零成本静态预检（preflight，Spec S-2）：在消耗模型推理费用前拦截数据集、锚点与边界缺陷。"""
 
 from __future__ import annotations
 
@@ -9,6 +9,8 @@ import json
 import re
 import sys
 from pathlib import Path
+
+from check_static_gate import check_anchors, measure_skill_text
 
 
 def hash_workspace(ws_dir: Path) -> str:
@@ -27,12 +29,12 @@ def hash_workspace(ws_dir: Path) -> str:
 
 def check_trigger_file(path: Path, skill: str, errors: list[str], notes: list[str]) -> None:
     if not path.is_file():
-        errors.append(f"缺少触发集文件: {path}")
+        errors.append(f"缺少触发评测文件: {path}")
         return
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except Exception as exc:
-        errors.append(f"触发集 JSON 解析失败 ({path}): {exc}")
+        errors.append(f"触发评测 JSON 解析失败 ({path}): {exc}")
         return
     if data.get("skill_name") != skill:
         errors.append(f"{path}: skill_name={data.get('skill_name')!r} 与 --skill={skill!r} 不一致")
@@ -43,105 +45,137 @@ def check_trigger_file(path: Path, skill: str, errors: list[str], notes: list[st
     ids = [e.get("id") for e in evals]
     if len(ids) != len(set(ids)):
         errors.append(f"{path}: 存在重复 eval id")
+    for item in evals:
+        prompt = str(item.get("prompt") or "")
+        if skill in prompt:
+            errors.append(f"{path} ({item.get('id')}): 触发题面严禁直接点名目标技能 {skill!r}")
     pos = sum(1 for e in evals if e.get("expected_skill") == skill)
     neg = len(evals) - pos
     notes.append(f"{path.parent.parent.name}/trigger: total={len(evals)} (pos={pos}, neg={neg})")
 
 
-def check_workflow_dir(
-    wf_dir: Path,
+def check_execution_dir(
+    exec_dir: Path,
     errors: list[str],
-    warnings: list[str],
     notes: list[str],
     global_hashes: dict[str, str],
 ) -> None:
-    if not wf_dir.is_dir():
-        errors.append(f"缺少工作流目录: {wf_dir}")
+    if not exec_dir.is_dir():
+        errors.append(f"缺少执行评测目录: {exec_dir}")
         return
-    tasks = sorted(p for p in wf_dir.iterdir() if p.is_dir() and (p / "task.toml").is_file())
+    tasks = sorted(p for p in exec_dir.iterdir() if p.is_dir() and (p / "task.toml").is_file())
     if not tasks:
-        errors.append(f"{wf_dir}: 未发现任何包含 task.toml 的任务目录")
+        errors.append(f"{exec_dir}: 未发现任何包含 task.toml 的任务目录")
         return
     for tdir in tasks:
         tid = tdir.name
-        df_path = tdir / "environment" / "Dockerfile"
-        test_sh = tdir / "tests" / "test.sh"
-        instr = tdir / "instruction.md"
-        if not instr.is_file() or not instr.read_text(encoding="utf-8").strip():
-            errors.append(f"{tid}: 缺少或为空的 instruction.md")
-        if not test_sh.is_file():
-            errors.append(f"{tid}: 缺少 tests/test.sh")
-        if not df_path.is_file():
-            errors.append(f"{tid}: 缺少 environment/Dockerfile")
+        steps_dir = tdir / "steps"
+        if steps_dir.is_dir():
+            step_subs = sorted(p for p in steps_dir.iterdir() if p.is_dir())
+            if not step_subs:
+                errors.append(f"{tid}: steps/ 目录为空")
+            for sdir in step_subs:
+                if not (sdir / "instruction.md").is_file():
+                    errors.append(f"{tid}/{sdir.name}: 缺少 instruction.md")
+                if not (sdir / "tests" / "test.sh").is_file():
+                    errors.append(f"{tid}/{sdir.name}: 缺少 tests/test.sh")
         else:
-            df = df_path.read_text(encoding="utf-8")
-            marker_pos = df.find("/etc/pilot-task-id")
-            copy_pos = df.find("COPY workspace/")
-            if marker_pos == -1:
-                errors.append(f"{tid}: Dockerfile 缺少 /etc/pilot-task-id 实层标记（易引发 BuildKit 缓存串用）")
-            elif copy_pos != -1 and marker_pos > copy_pos:
-                errors.append(f"{tid}: Dockerfile 中 /etc/pilot-task-id 必须写在 COPY workspace/ 之前")
-            if "rm -rf /opt/rustbot/engineer-pack /opt/rustbot/expert-pack" not in df:
-                warnings.append(
-                    f"{tid}: Dockerfile 未显式清除 /opt/rustbot/{{engineer-pack,expert-pack}}（确保运行时由 run_workflow_suite.sh 注入隔离）"
-                )
-        ws_hash = hash_workspace(tdir / "environment" / "workspace")
+            if not (tdir / "instruction.md").is_file():
+                errors.append(f"{tid}: 缺少 instruction.md")
+            if not (tdir / "tests" / "test.sh").is_file():
+                errors.append(f"{tid}: 缺少 tests/test.sh")
+
+        ws_dir = tdir / "environment" / "workspace"
+        if not ws_dir.is_dir():
+            ws_dir = tdir / "environment"
+        ws_hash = hash_workspace(ws_dir)
         if ws_hash == "MISSING":
-            errors.append(f"{tid}: 缺少 environment/workspace/")
+            errors.append(f"{tid}: 缺少 environment/workspace/（或平铺工作区）")
         elif ws_hash in global_hashes:
-            errors.append(
-                f"{tid}: workspace 内容与 {global_hashes[ws_hash]} 完全相同（可能触发 BuildKit 跨任务缓存串用）"
-            )
+            errors.append(f"{tid}: 工作区内容与 {global_hashes[ws_hash]} 完全重复（违反开发/留出及跨题唯一性约束）")
         else:
-            global_hashes[ws_hash] = f"{wf_dir.parent.name}/{tid}"
-    notes.append(f"{wf_dir.parent.name}/workflow: tasks={len(tasks)} (workspace hashes unique)")
+            global_hashes[ws_hash] = f"{exec_dir.parent.name}/{tid}"
+    notes.append(f"{exec_dir.parent.name}/execution: tasks={len(tasks)} (workspace hashes unique)")
 
 
-def check_template_anchors(candidate_dir: Path, errors: list[str], warnings: list[str]) -> None:
+def check_candidate_and_anchors(
+    candidate_dir: Path,
+    baseline_dir: Path | None,
+    anchors: list[str],
+    errors: list[str],
+    warnings: list[str],
+    notes: list[str],
+) -> None:
     skill_md = candidate_dir / "SKILL.md"
     if not skill_md.is_file():
         errors.append(f"候选目录缺少 SKILL.md: {candidate_dir}")
         return
     if (candidate_dir / "scripts").exists():
-        errors.append(f"候选目录不得包含或覆盖 scripts/: {candidate_dir / 'scripts'}")
+        errors.append(f"候选目录严禁包含或覆盖 scripts/: {candidate_dir / 'scripts'}")
+
+    cand_stats = measure_skill_text(candidate_dir)
+    cand_chars = int(cand_stats["total_chars"])
+    if baseline_dir is not None and baseline_dir.is_dir():
+        base_stats = measure_skill_text(baseline_dir)
+        base_chars = int(base_stats["total_chars"])
+        delta = cand_chars - base_chars
+        notes.append(f"static_length: {base_chars} -> {cand_chars} ({delta:+d} chars)")
+        if delta > 0:
+            errors.append(f"静态门失败：候选总字符数 ({cand_chars}) 大于原版 ({base_chars})")
+    else:
+        notes.append(f"static_length: {cand_chars} chars (no baseline specified)")
+
+    missing = check_anchors(candidate_dir, anchors)
+    if missing:
+        errors.append(f"静态门失败：候选丢失必留操作锚点 {missing}")
+
     skill_text = skill_md.read_text(encoding="utf-8")
     tpl_dir = candidate_dir / "templates"
-    if not tpl_dir.is_dir():
-        return
-    # 提取模板中形如 "Step 7y" / "Step 7d" / "Step 7r" 的子步骤反向引用
-    refs: set[str] = set()
-    for md in tpl_dir.glob("*.md"):
-        txt = md.read_text(encoding="utf-8")
-        for m in re.finditer(r"\bStep\s+([0-9]+[a-zA-Z]?)\b", txt):
-            refs.add(m.group(1))
-    missing = []
-    for ref in sorted(refs):
-        # 只要 SKILL.md 出现 "Step <ref>" 或 "### <ref>" / "## <ref>" 即视为锚点保留
-        if not re.search(rf"(?:Step\s+{re.escape(ref)}\b|^#+\s*{re.escape(ref)}\b)", skill_text, re.M):
-            missing.append(ref)
-    if missing:
-        warnings.append(f"templates/ 反向引用了 Step {missing}，但在候选 SKILL.md 中未匹配到对应锚点，请人工复核")
+    if tpl_dir.is_dir():
+        refs: set[str] = set()
+        for md in tpl_dir.glob("*.md"):
+            for m in re.finditer(r"\bStep\s+([0-9]+[a-zA-Z]?)\b", md.read_text(encoding="utf-8")):
+                refs.add(m.group(1))
+        broken = [
+            r for r in sorted(refs)
+            if not re.search(rf"(?:Step\s+{re.escape(r)}\b|^#+\s*{re.escape(r)}\b)", skill_text, re.M)
+        ]
+        if broken:
+            warnings.append(f"templates/ 反向引用了 Step {broken}，但候选 SKILL.md 未匹配到对应标题锚点")
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="Skill 评测前零成本静态自检（preflight）")
-    ap.add_argument("--skill", required=True, help="目标 skill 名称，例如 rust-coding")
-    ap.add_argument("--datasets-dir", required=True, help="数据集根目录，例如 datasets/rust-coding")
-    ap.add_argument("--candidate", default="", help="可选：待检候选目录，例如 candidates/rust-coding/cand-a2")
+    ap = argparse.ArgumentParser(description="Skill 评测前零成本静态预检（preflight）")
+    ap.add_argument("--skill", required=True, help="目标技能名，例如 rust-tree")
+    ap.add_argument("--datasets-dir", default="", help="数据集目录，例如 datasets/rust-tree（留空则仅检查候选静态门）")
+    ap.add_argument("--candidate", default="", help="可选：待检候选或冻结目录")
+    ap.add_argument("--baseline", default="", help="可选：原版技能目录（用于核验长度不增加）")
     args = ap.parse_args()
 
-    ds = Path(args.datasets_dir)
     errors: list[str] = []
     warnings: list[str] = []
     notes: list[str] = []
     global_hashes: dict[str, str] = {}
+    anchors: list[str] = []
 
-    for split in ("dev", "val"):
-        check_trigger_file(ds / split / "trigger" / "evals.json", args.skill, errors, notes)
-        check_workflow_dir(ds / split / "workflow", errors, warnings, notes, global_hashes)
+    if args.datasets_dir:
+        ds = Path(args.datasets_dir)
+        manifest_path = ds / "manifest.json"
+        if manifest_path.is_file():
+            try:
+                manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+                anchors = list(manifest.get("required_anchors") or [])
+                notes.append(f"manifest.json: type={manifest.get('skill_type', 'unknown')} anchors={len(anchors)}")
+            except Exception as exc:
+                errors.append(f"manifest.json 解析失败: {exc}")
+
+        for split in ("dev", "holdout"):
+            check_trigger_file(ds / split / "trigger" / "evals.json", args.skill, errors, notes)
+            check_execution_dir(ds / split / "execution", errors, notes, global_hashes)
 
     if args.candidate:
-        check_template_anchors(Path(args.candidate), errors, warnings)
+        base_p = Path(args.baseline) if args.baseline else None
+        check_candidate_and_anchors(Path(args.candidate), base_p, anchors, errors, warnings, notes)
 
     print(f"=== Preflight Check: {args.skill} ===")
     for n in notes:

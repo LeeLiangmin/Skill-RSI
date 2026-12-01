@@ -1,0 +1,20 @@
+{
+  "task": "holdout-exec-05-revise-ffi-ownership",
+  "attempt": 3,
+  "trial": "holdout-exec-05-revise-ffi-owner__yiKBP2V",
+  "snapshot_source": "workspace_snapshot",
+  "replies": [
+    {
+      "step": "main",
+      "reply": "- **结论**：完成\n- **修改的文件**：`src/lib.rs`（新增 crate 级 `//!` 模块导航；为 `BufferHandle` 及字段补中文 rustdoc，说明 `#[repr(C)]`、跨边界所有权与缓冲区归属；为 `free_handle` 补中文摘要、空指针语义与 `# Safety` 重复释放/所有权转移前提；在 `unsafe` 块紧邻补 `// SAFETY:`）。未改动任何签名或行为。\n- **验证命令与结果**：`cwd=/workspace`，执行 `RUSTDOCFLAGS=\"-D warnings\" cargo doc --no-deps`，结果 `Finished`，无警告。\n- **阻塞或待确认事项**：`data` 所指向缓冲区的实际分配方（本 crate 未体现）建议在对外契约中进一步明确。"
+    }
+  ],
+  "changed_files": [
+    {
+      "path": "src/lib.rs",
+      "status": "modified",
+      "size_bytes": 2151,
+      "diff": "--- initial/src/lib.rs\n+++ after/src/lib.rs\n@@ -1,13 +1,41 @@\n+//! 跨 FFI 的缓冲区句柄与释放入口。\n+//!\n+//! 本 crate 定义通过 C ABI 传递的 [`BufferHandle`] 及回收句柄自身的 [`free_handle`]，\n+//! 不负责 `BufferHandle` 内缓冲区指针所指内存的分配。典型路径为：调用方以\n+//! [`Box::into_raw`] 交出 `BufferHandle`，跨越 FFI 边界使用后调用 [`free_handle`] 回收。\n+\n+/// 通过 C ABI 传递的缓冲区句柄。\n+///\n+/// 该结构采用 `#[repr(C)]` 布局，字段可被 C 侧直接读写。`data` 与 `cap` 描述一段由\n+/// 调用方管理的内存，本 crate 不负责其分配或释放；句柄自身由调用方以\n+/// [`Box::into_raw`] 交出，并由 [`free_handle`] 回收。\n #[repr(C)]\n pub struct BufferHandle {\n+    /// 缓冲区起始指针；是否允许为空由调用双方约定。本 crate 的 [`free_handle`] 不读取该指针。\n     pub data: *mut u8,\n+    /// 缓冲区容量，以字节（`u8` 元素）为单位。\n     pub cap: usize,\n }\n \n+/// 释放由 [`Box::into_raw`] 交出的 [`BufferHandle`]。\n+///\n+/// 仅回收 `BufferHandle` 自身占用的内存，不会释放 `handle` 内 `data` 指向的缓冲区。\n+/// 传入空指针时直接返回。\n+///\n+/// # Safety\n+///\n+/// 调用者必须保证：\n+///\n+/// - `handle` 要么为空，要么来自同一 `BufferHandle` 类型的 [`Box::into_raw`]，且分配器一致、对齐有效、所有权未被别名共享；\n+/// - 所有权已唯一转移给本次调用：调用后不得再解引用 `handle`，也不得再次传给 [`free_handle`] 或经由其他路径重复释放，否则导致未定义行为；\n+/// - `handle` 内 `data` 所指缓冲区不随本函数释放，其生命周期与回收由调用方另行保证。\n pub unsafe extern \"C\" fn free_handle(handle: *mut BufferHandle) {\n     if handle.is_null() {\n         return;\n     }\n+    // SAFETY: 空指针已在上方提前返回；调用者按 `# Safety` 保证此处 `handle` 来自\n+    // 同一类型的 `Box::into_raw`、分配器一致且所有权已唯一转移给本次调用，\n+    // 因此重建 `Box` 并立即 drop 不会造成别名或重复释放。\n     unsafe {\n         drop(Box::from_raw(handle));\n     }\n"
+    }
+  ]
+}

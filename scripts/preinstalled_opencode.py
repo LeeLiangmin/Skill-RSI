@@ -4,18 +4,57 @@ from __future__ import annotations
 
 import os
 import shlex
-from typing import TYPE_CHECKING, override
+from typing import TYPE_CHECKING, Any, override
 
 from harbor.agents.installed.base import NonZeroAgentExitCodeError, with_prompt_template
+from harbor.agents.installed.opencode import OpenCode
 from harbor.models.agent.context import AgentContext
-from skillevaluator.tier3.harbor.installed_agents import SkillEvaluatorOpenCode
 
 if TYPE_CHECKING:
     from harbor.environments.base import BaseEnvironment
+    from harbor.models.trajectories import Trajectory
+
+_CA_BUNDLE_PREDICATE = "[ -s /etc/ssl/certs/ca-certificates.crt ] || [ -s /etc/pki/tls/certs/ca-bundle.crt ]"
+_MUSL_PREDICATE = "ldd --version 2>&1 | grep -qi musl || [ -f /etc/alpine-release ]"
 
 
-class PreinstalledOpenCode(SkillEvaluatorOpenCode):
-    """Skip nvm + npm reinstall when opencode is already available in the task image."""
+class PreinstalledOpenCode(OpenCode):
+    """Directly extend Harbor's OpenCode: skip redundant installs and preserve bash exit codes in ATIF."""
+
+    def _convert_events_to_trajectory(self, events: list[dict[str, Any]]) -> Trajectory | None:
+        normalized = []
+        for event in events:
+            part = event.get("part")
+            if event.get("type") == "tool_use" and isinstance(part, dict) and part.get("tool") == "bash":
+                state = part.get("state")
+                if isinstance(state, dict) and state.get("status") in {"completed", "error"}:
+                    metadata = state.get("metadata")
+                    exit_code = metadata.get("exit") if isinstance(metadata, dict) else None
+                    if type(exit_code) is int:
+                        output = f"Exit code: {exit_code}\n{state.get('output') or ''}"
+                        event = {**event, "part": {**part, "state": {**state, "output": output}}}
+            normalized.append(event)
+        return super()._convert_events_to_trajectory(normalized)
+
+    async def ensure_system_dependencies(
+        self,
+        environment: BaseEnvironment,
+        dependencies: tuple[str, ...],
+    ) -> None:
+        if {"nodejs", "npm"}.intersection(dependencies):
+            probe = await environment.exec(
+                command=(
+                    f"if {_MUSL_PREDICATE}; then printf '%s' system; "
+                    f"elif {_CA_BUNDLE_PREDICATE}; then printf '%s' bundled; "
+                    "else printf '%s' bundled-without-ca; fi"
+                ),
+                user="root",
+            )
+            branch = (probe.stdout or "").strip()
+            if probe.return_code == 0 and branch in {"bundled", "bundled-without-ca"}:
+                bundled = tuple(d for d in dependencies if d not in {"nodejs", "npm"})
+                dependencies = (*bundled, "ca_certificates") if branch == "bundled-without-ca" else bundled
+        await super().ensure_system_dependencies(environment, dependencies)
 
     async def install(self, environment: BaseEnvironment) -> None:
         result = await self.exec_as_agent(

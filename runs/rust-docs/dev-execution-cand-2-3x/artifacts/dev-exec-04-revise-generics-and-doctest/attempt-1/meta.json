@@ -1,0 +1,20 @@
+{
+  "task": "dev-exec-04-revise-generics-and-doctest",
+  "attempt": 1,
+  "trial": "dev-exec-04-revise-generics-and__7Wsc5o8",
+  "snapshot_source": "workspace_snapshot",
+  "replies": [
+    {
+      "step": "main",
+      "reply": "**结论**：完成\n\n**修改或新增的文件**：\n- `src/lib.rs`：补齐 crate 根部 `//!` 模块导航；为 `Packet`、`Packet::parse`、`Packet::len`、`internal::Validated` 补中文 `///`；`parse` 增加 `# Errors`、`# Panics` 和可运行 `# Examples`。所有 `Packet<...>` 类型文本均以反引号包裹，避免 HTML 标签告警；doc-test 用完整路径 `dev_packet_docs::internal::Validated` 引用未重导出类型。未改动逻辑、签名、可见性或 re-export。\n\n**验证命令与结果**：\n- `cd /workspace && RUSTDOCFLAGS=\"-D warnings\" cargo doc --no-deps`：通过，零警告。\n- `cd /workspace && cargo test --doc`：通过，1 passed。\n\n**阻塞或待确认事项**：none"
+    }
+  ],
+  "changed_files": [
+    {
+      "path": "src/lib.rs",
+      "status": "modified",
+      "size_bytes": 2617,
+      "diff": "--- initial/src/lib.rs\n+++ after/src/lib.rs\n@@ -1,8 +1,25 @@\n+//! 数据包类型状态标记与解析入口。\n+//!\n+//! 本 crate 使用 [`Packet`] 的泛型状态参数区分数据包所处的处理阶段：\n+//! [`Packet::parse`] 成功后得到状态为 `Packet<internal::Validated>` 的实例，\n+//! 表示字节内容已通过长度校验，随后可调用 [`Packet::len`] 读取负载长度。\n+//!\n+//! 典型调用路径：[`Packet::parse`] -> [`Packet::len`]。状态类型\n+//! [`internal::Validated`] 未在 crate 根部重新导出，crate 外引用时需使用完整\n+//! 路径 `dev_packet_docs::internal::Validated`，crate 内写作\n+//! `crate::internal::Validated`。\n+\n pub mod internal {\n+    /// 表示数据包已通过解析校验的类型状态标记。\n     #[derive(Debug, Clone, PartialEq, Eq)]\n     pub struct Validated;\n }\n \n+/// 带有类型状态标记的数据包。\n+///\n+/// 泛型参数 `State` 在编译期区分数据包所处的处理阶段，例如解析成功后的\n+/// `Packet<internal::Validated>`。实例只能通过 [`Packet::parse`] 在\n+/// `Packet<internal::Validated>` 上构造。\n #[derive(Debug, Clone, PartialEq, Eq)]\n pub struct Packet<State> {\n     payload: Vec<u8>,\n@@ -10,6 +27,29 @@\n }\n \n impl Packet<internal::Validated> {\n+    /// 从原始字节解析并校验数据包。\n+    ///\n+    /// 成功时返回状态为 `Packet<internal::Validated>` 的数据包；空输入或长度\n+    /// 超过 `max_size` 的输入会被拒绝。\n+    ///\n+    /// # Errors\n+    ///\n+    /// - `raw` 为空时返回 `\"empty packet\"`。\n+    /// - `raw.len()` 超过 `max_size` 时返回 `\"packet too large\"`。\n+    ///\n+    /// # Panics\n+    ///\n+    /// 当 `max_size` 为 `0` 时 panic，该值必须为正数上限。\n+    ///\n+    /// # Examples\n+    ///\n+    /// ```\n+    /// use dev_packet_docs::internal::Validated;\n+    /// use dev_packet_docs::Packet;\n+    ///\n+    /// let packet: Packet<Validated> = Packet::parse(b\"hello\", 16).unwrap();\n+    /// assert_eq!(packet.len(), 5);\n+    /// ```\n     pub fn parse(raw: &[u8], max_size: usize) -> Result<Packet<internal::Validated>, &'static str> {\n         assert!(max_size > 0, \"max_size must be positive\");\n         if raw.is_empty() {\n@@ -24,6 +64,9 @@\n         })\n     }\n \n+    /// 返回已校验数据包的负载字节长度。\n+    ///\n+    /// 该长度等于 [`Packet::parse`] 接收的原始字节长度。\n     pub fn len(&self) -> usize {\n         self.payload.len()\n     }\n"
+    }
+  ]
+}

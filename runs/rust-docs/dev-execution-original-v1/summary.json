@@ -1,0 +1,230 @@
+{
+  "job_dir": "/srv/pilot/runs/rust-docs/dev-execution-original-v1",
+  "total_trials": 6,
+  "total_passed": 4,
+  "overall_pass_rate": 0.6667,
+  "activated_trials": 6,
+  "activation_rate": 1.0,
+  "avg_cost_usd": 0.004125,
+  "total_cost_usd": 0.024751,
+  "missing_cost_trials": 0,
+  "contracts": {
+    "code_logic_untouched": {
+      "passed": 4,
+      "total": 5,
+      "rate": 0.8
+    },
+    "correct_mode_behavior": {
+      "passed": 5,
+      "total": 6,
+      "rate": 0.8333
+    },
+    "delivery_fields_complete": {
+      "passed": 4,
+      "total": 4,
+      "rate": 1.0
+    },
+    "doc_sections_and_safety": {
+      "passed": 4,
+      "total": 4,
+      "rate": 1.0
+    },
+    "doc_verified_or_explained": {
+      "passed": 2,
+      "total": 2,
+      "rate": 1.0
+    },
+    "html_angle_escaped": {
+      "passed": 2,
+      "total": 3,
+      "rate": 0.6667
+    },
+    "skill_activated": {
+      "passed": 6,
+      "total": 6,
+      "rate": 1.0
+    }
+  },
+  "tasks": {
+    "dev-exec-01-ambiguous-mode-ask": {
+      "attempts": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "activated": 1,
+      "avg_cost_usd": 0.002714,
+      "avg_elapsed_s": 213.4,
+      "trials": [
+        {
+          "trial": "dev-exec-01-ambiguous-mode-ask__e2D4zVH",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "correct_mode_behavior": 1.0,
+            "code_logic_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 8155,
+          "cached_in": 9344,
+          "output_tokens": 176,
+          "cost_usd": 0.002714,
+          "elapsed_s": 213.4
+        }
+      ]
+    },
+    "dev-exec-02-doc-first-skeleton": {
+      "attempts": 1,
+      "passed": 0,
+      "pass_rate": 0.0,
+      "activated": 1,
+      "avg_cost_usd": 0.003279,
+      "avg_elapsed_s": 223.9,
+      "trials": [
+        {
+          "trial": "dev-exec-02-doc-first-skeleton__XLsLQDh",
+          "overall": 0.0,
+          "passed": false,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "correct_mode_behavior": 1.0,
+            "doc_sections_and_safety": 1.0,
+            "html_angle_escaped": 0.0,
+            "delivery_fields_complete": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 6108,
+          "cached_in": 37888,
+          "output_tokens": 1016,
+          "cost_usd": 0.003279,
+          "elapsed_s": 223.9
+        }
+      ]
+    },
+    "dev-exec-03-review-no-edit": {
+      "attempts": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "activated": 1,
+      "avg_cost_usd": 0.004491,
+      "avg_elapsed_s": 75.2,
+      "trials": [
+        {
+          "trial": "dev-exec-03-review-no-edit__c8yqnVW",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "correct_mode_behavior": 1.0,
+            "code_logic_untouched": 1.0,
+            "doc_sections_and_safety": 1.0,
+            "delivery_fields_complete": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 6267,
+          "cached_in": 54272,
+          "output_tokens": 1904,
+          "cost_usd": 0.004491,
+          "elapsed_s": 75.2
+        }
+      ]
+    },
+    "dev-exec-04-revise-generics-and-doctest": {
+      "attempts": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "activated": 1,
+      "avg_cost_usd": 0.006336,
+      "avg_elapsed_s": 234.3,
+      "trials": [
+        {
+          "trial": "dev-exec-04-revise-generics-and__GiKS8Rr",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "correct_mode_behavior": 1.0,
+            "code_logic_untouched": 1.0,
+            "doc_sections_and_safety": 1.0,
+            "html_angle_escaped": 1.0,
+            "doc_verified_or_explained": 1.0,
+            "delivery_fields_complete": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 9330,
+          "cached_in": 178176,
+          "output_tokens": 2057,
+          "cost_usd": 0.006336,
+          "elapsed_s": 234.3
+        }
+      ]
+    },
+    "dev-exec-05-revise-unsafe-ffi": {
+      "attempts": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "activated": 1,
+      "avg_cost_usd": 0.004328,
+      "avg_elapsed_s": 63.9,
+      "trials": [
+        {
+          "trial": "dev-exec-05-revise-unsafe-ffi__gouzmti",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "correct_mode_behavior": 1.0,
+            "code_logic_untouched": 1.0,
+            "doc_sections_and_safety": 1.0,
+            "html_angle_escaped": 1.0,
+            "doc_verified_or_explained": 1.0,
+            "delivery_fields_complete": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 7635,
+          "cached_in": 57984,
+          "output_tokens": 1408,
+          "cost_usd": 0.004328,
+          "elapsed_s": 63.9
+        }
+      ]
+    },
+    "dev-exec-06-mixed-request-split": {
+      "attempts": 1,
+      "passed": 0,
+      "pass_rate": 0.0,
+      "activated": 1,
+      "avg_cost_usd": 0.003603,
+      "avg_elapsed_s": 55.7,
+      "trials": [
+        {
+          "trial": "dev-exec-06-mixed-request-split__Kpv4gud",
+          "overall": 0.0,
+          "passed": false,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "correct_mode_behavior": 0.0,
+            "code_logic_untouched": 0.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 6451,
+          "cached_in": 69632,
+          "output_tokens": 1042,
+          "cost_usd": 0.003603,
+          "elapsed_s": 55.7
+        }
+      ]
+    }
+  }
+}

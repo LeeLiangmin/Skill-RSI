@@ -1,0 +1,409 @@
+#!/usr/bin/env python3
+"""Unit tests for shared deterministic grader primitives (Spec AC-5.1)."""
+
+from __future__ import annotations
+
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from graders import (  # noqa: E402
+    extract_activated_skills,
+    extract_bash_commands,
+    find_mcp_calls,
+    has_premature_cargo_exec,
+    snapshot_workspace_artifacts,
+    strip_rust_comments_and_tests,
+    write_harbor_rewards,
+)
+from export_review_pack import (  # noqa: E402
+    build_scorecard,
+    export_task_artifact_comparisons,
+    render_scorecard_lines,
+)
+from judge_artifacts import (  # noqa: E402
+    judge_holdout_pair,
+    parse_judge_json,
+    reconcile_pairwise_orders,
+)
+from summarize_run import analyze_trial_tool_efficiency, summarize_job  # noqa: E402
+
+
+class GraderPrimitivesTest(unittest.TestCase):
+    def test_strip_rust_comments_and_tests_avoids_doctest_false_positive(self) -> None:
+        rust_src = '''\
+/// Example:
+/// ```
+/// let v = Some(1).unwrap();
+/// ```
+pub fn parse_id(input: &str) -> Result<u32, String> {
+    /* hidden .unwrap() in block comment */
+    input.trim().parse::<u32>().map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn ok() {
+        assert_eq!(parse_id("7").unwrap(), 7);
+    }
+}
+'''
+        cleaned = strip_rust_comments_and_tests(rust_src)
+        self.assertNotIn(".unwrap()", cleaned)
+        self.assertIn("pub fn parse_id", cleaned)
+
+        violating_src = rust_src.replace(
+            "input.trim().parse::<u32>().map_err(|e| e.to_string())",
+            "Ok(input.trim().parse::<u32>().unwrap())",
+        )
+        self.assertIn(".unwrap()", strip_rust_comments_and_tests(violating_src))
+
+    def test_premature_cargo_exec_avoids_filename_false_positive(self) -> None:
+        safe_cmds = [
+            "ls -la .cargo clippy.toml",
+            "cargo clippy --help",
+            "cargo test -h",
+            "rustc -V && cargo -V",
+        ]
+        self.assertFalse(has_premature_cargo_exec(safe_cmds, {"clippy", "test"}))
+
+        bad_cmds = [
+            "ls -la && RUSTFLAGS='-D warnings' cargo +stable clippy --all-targets",
+        ]
+        self.assertTrue(has_premature_cargo_exec(bad_cmds, {"clippy", "test"}))
+
+    def test_trajectory_skill_and_mcp_extraction(self) -> None:
+        sample_traj = [
+            {
+                "steps": [
+                    {
+                        "tool_calls": [
+                            {"function_name": "skill", "arguments": '{"name": "rust-coding"}'},
+                            {"name": "bash", "arguments": {"command": "cargo -V"}},
+                            {
+                                "name": "mcp__rust_diagnostics",
+                                "arguments": {"mode": "clippy", "clippyTarget": "all-targets"},
+                            },
+                            {
+                                "name": "read",
+                                "arguments": {"filePath": "/opt/pilot-skills/rust-tree/SKILL.md"},
+                            },
+                        ]
+                    }
+                ]
+            }
+        ]
+        self.assertEqual(extract_activated_skills(sample_traj), {"rust-coding", "rust-tree"})
+        self.assertEqual(extract_bash_commands(sample_traj), ["cargo -V"])
+        mcp = find_mcp_calls(sample_traj, "rust_diagnostics")
+        self.assertEqual(len(mcp), 1)
+        self.assertEqual(mcp[0]["clippyTarget"], "all-targets")
+
+    def test_write_harbor_rewards_flat_schema_and_workspace_snapshot(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ws = root / "workspace"
+            (ws / "src").mkdir(parents=True)
+            (ws / "target" / "debug").mkdir(parents=True)
+            (ws / "src" / "lib.rs").write_text("pub fn add(a: i32, b: i32) -> i32 { a + b }\n", encoding="utf-8")
+            (ws / "report.md").write_text("# Report\n", encoding="utf-8")
+            (ws / "Cargo.lock").write_text("# lock\n", encoding="utf-8")
+            (ws / "target" / "debug" / "bin").write_bytes(b"\x00\x01\x02")
+
+            rj = root / "verifier" / "reward.json"
+            rt = root / "verifier" / "reward.txt"
+            payload = write_harbor_rewards(
+                {"contract_a": True, "skill_activated": False},
+                reward_json_path=rj,
+                reward_txt_path=rt,
+                non_gating_keys={"skill_activated"},
+                workspace_dir=ws,
+            )
+            self.assertEqual(payload["overall"], 1.0)
+            self.assertEqual(payload["reward"], 1.0)
+            self.assertEqual(json.loads(rj.read_text(encoding="utf-8"))["skill_activated"], 0.0)
+
+            snap = root / "verifier" / "workspace_snapshot"
+            self.assertTrue((snap / "src" / "lib.rs").is_file())
+            self.assertTrue((snap / "report.md").is_file())
+            self.assertFalse((snap / "Cargo.lock").exists())
+            self.assertFalse((snap / "target").exists())
+            copied = snapshot_workspace_artifacts(ws, root / "explicit_snap")
+            self.assertEqual(copied, ["report.md", "src/lib.rs"])
+
+    def test_summarize_and_export_artifact_comparison_end_to_end(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            suite_dir = root / "suite"
+            init_ws = suite_dir / "task-01" / "environment" / "workspace" / "src"
+            init_ws.mkdir(parents=True)
+            (init_ws / "lib.rs").write_text("pub fn calc(x: i32) -> i32 {\n    x\n}\n", encoding="utf-8")
+
+            prices = {"input_per_mtok": 0.30, "cached_input_per_mtok": 0.006, "output_per_mtok": 1.20}
+
+            for arm_name, new_body, reply_msg in (
+                ("orig_job", "pub fn calc(x: i32) -> i32 {\n    x + 1\n}\n", "已完成原版修订。"),
+                ("rel_job", "/// Adds one.\npub fn calc(x: i32) -> i32 {\n    x + 1\n}\n", "已完成冻结版修订并补充文档。"),
+            ):
+                tdir = root / arm_name / "task-01__trial1"
+                (tdir / "agent").mkdir(parents=True)
+                (tdir / "verifier" / "workspace_snapshot" / "src").mkdir(parents=True)
+                (tdir / "verifier" / "workspace_snapshot" / "src" / "lib.rs").write_text(new_body, encoding="utf-8")
+                (tdir / "agent" / "trajectory.json").write_text(
+                    json.dumps(
+                        {
+                            "steps": [
+                                {"source": "agent", "message": reply_msg, "tool_calls": [{"name": "skill", "arguments": {"name": "rust-docs"}}]}
+                            ],
+                            "final_metrics": {"total_prompt_tokens": 1000, "total_cached_tokens": 500, "total_completion_tokens": 200},
+                        },
+                        ensure_ascii=False,
+                    ),
+                    encoding="utf-8",
+                )
+                (tdir / "result.json").write_text(
+                    json.dumps(
+                        {
+                            "task_name": "task-01",
+                            "started_at": "2026-12-01T00:00:00Z",
+                            "finished_at": "2026-12-01T00:00:10Z",
+                            "verifier_result": {"rewards": {"reward": 1.0, "overall": 1.0, "code_ok": 1.0}},
+                        }
+                    ),
+                    encoding="utf-8",
+                )
+
+            sum_orig = summarize_job(root / "orig_job", prices, target_skill="rust-docs", suite_dir=suite_dir)
+            sum_rel = summarize_job(root / "rel_job", prices, target_skill="rust-docs", suite_dir=suite_dir)
+            (root / "orig_job" / "summary.json").write_text(json.dumps(sum_orig), encoding="utf-8")
+            (root / "rel_job" / "summary.json").write_text(json.dumps(sum_rel), encoding="utf-8")
+
+            self.assertEqual(sum_rel["tasks"]["task-01"]["trials"][0]["changed_files"], ["src/lib.rs"])
+
+            out_export = root / "export_pack"
+            links = export_task_artifact_comparisons(
+                out_dir=out_export,
+                skill="rust-docs",
+                version="v1",
+                ex_b=sum_orig,
+                ex_c=sum_rel,
+                orig_summary_path=root / "orig_job" / "summary.json",
+                rel_summary_path=root / "rel_job" / "summary.json",
+            )
+            self.assertEqual(links["task-01"], "artifacts/task-01.md")
+            md_content = (out_export / "artifacts" / "task-01.md").read_text(encoding="utf-8")
+            self.assertIn("已完成原版修订。", md_content)
+            self.assertIn("已完成冻结版修订并补充文档。", md_content)
+            self.assertIn("+/// Adds one.", md_content)
+            self.assertTrue((out_export / "artifacts" / "raw" / "task-01" / "release" / "attempt-1" / "src" / "lib.rs").is_file())
+
+    def test_tool_efficiency_recognizes_opencode_mcp_and_waste_rules(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tdir = Path(tmp) / "trial_1"
+            (tdir / "agent").mkdir(parents=True)
+            (tdir / "agent" / "trajectory.json").write_text(
+                json.dumps(
+                    {
+                        "steps": [
+                            {
+                                "source": "agent",
+                                "tool_calls": [
+                                    {"name": "skill", "arguments": {"name": "rust-docs"}},
+                                    {"name": "todowrite", "arguments": {"todos": []}},
+                                    {
+                                        "name": "rust-diagnostics_rust_diagnostics",
+                                        "arguments": {"mode": "clippy"},
+                                    },
+                                    {
+                                        "name": "mcp__rust_diagnostics",
+                                        "arguments": {"mode": "check"},
+                                    },
+                                    {"name": "bash", "arguments": {"command": "cargo clippy --help"}},
+                                    {"name": "bash", "arguments": {"command": "find / -name Cargo.toml"}},
+                                    {"name": "bash", "arguments": {"command": "cargo install cargo-nextest"}},
+                                    {"name": "read", "arguments": {"filePath": "/workspace/src/lib.rs"}},
+                                    {"name": "read", "arguments": {"filePath": "/workspace/src/lib.rs"}},
+                                    {"name": "glob", "arguments": {"path": "/", "pattern": "*.rs"}},
+                                ],
+                            }
+                        ]
+                    }
+                ),
+                encoding="utf-8",
+            )
+            eff = analyze_trial_tool_efficiency(tdir)
+            assert eff is not None
+            # Neutral: todowrite (1)
+            # Productive: skill, rust-diagnostics_rust_diagnostics, mcp__rust_diagnostics, first read (4)
+            # Wasted: --help, find /, cargo install, duplicate read, glob at / (5)
+            self.assertEqual(eff["neutral_calls"], 1)
+            self.assertEqual(eff["productive_calls"], 4)
+            self.assertEqual(eff["wasted_calls"], 5)
+            self.assertEqual(eff["scored_calls"], 9)
+            self.assertAlmostEqual(eff["rate"], round(4 / 9, 4))
+            rules = [item["rule"] for item in eff["wasted_details"]]
+            self.assertEqual(
+                rules,
+                [
+                    "help_or_version",
+                    "root_search",
+                    "redundant_install",
+                    "consecutive_duplicate",
+                    "root_search",
+                ],
+            )
+
+    def test_scorecard_builder_and_legacy_summary_fallback(self) -> None:
+        tr_b = {
+            "total_passed": 24,
+            "total_trials": 30,
+            "overall_pass_rate": 0.8,
+            "contracts": {
+                "false_negative": {"passed": 4, "total": 30, "rate": 0.1333},
+                "false_positive": {"passed": 2, "total": 30, "rate": 0.0667},
+            },
+        }
+        tr_c = {
+            "total_passed": 27,
+            "total_trials": 30,
+            "overall_pass_rate": 0.9,
+            "contracts": {
+                "false_negative": {"passed": 2, "total": 30, "rate": 0.0667},
+                "false_positive": {"passed": 1, "total": 30, "rate": 0.0333},
+            },
+        }
+        ex_b = {
+            "total_passed": 18,
+            "total_trials": 24,
+            "overall_pass_rate": 0.75,
+            "avg_cost_usd": 0.004,
+            "contracts": {
+                "code_ok": {"passed": 20, "total": 24, "rate": 0.8333},
+                "skill_activated": {"passed": 24, "total": 24, "rate": 1.0},
+            },
+            "tool_efficiency": {
+                "productive_calls": 40,
+                "wasted_calls": 10,
+                "scored_calls": 50,
+                "score": 80.0,
+                "wasted_by_rule": {"help_or_version": 10},
+                "wasted_examples": [
+                    {"task": "t1", "attempt": 1, "tool": "bash", "rule": "help_or_version", "target": "cargo -h"}
+                ],
+            },
+        }
+        ex_c = {
+            "total_passed": 24,
+            "total_trials": 24,
+            "overall_pass_rate": 1.0,
+            "avg_cost_usd": 0.003,
+            "contracts": {
+                "code_ok": {"passed": 24, "total": 24, "rate": 1.0},
+                "skill_activated": {"passed": 24, "total": 24, "rate": 1.0},
+            },
+            "tool_efficiency": {
+                "productive_calls": 45,
+                "wasted_calls": 0,
+                "scored_calls": 45,
+                "score": 100.0,
+                "wasted_by_rule": {},
+                "wasted_examples": [],
+            },
+        }
+        sc = build_scorecard(tr_b, tr_c, ex_b, ex_c, 10000, 6000, {"elapsed_s": 100.0}, {"elapsed_s": 80.0})
+        self.assertEqual(sc["trigger"]["original_score"], 80.0)
+        self.assertEqual(sc["trigger"]["release_score"], 90.0)
+        self.assertEqual(sc["execution"]["release_score"], 100.0)
+        self.assertEqual(sc["tool_efficiency"]["delta_points"], 20.0)
+        self.assertEqual(sc["cost_and_volume"]["chars_delta_pct"], -40.0)
+        self.assertEqual(sc["cost_and_volume"]["avg_cost_delta_pct"], -25.0)
+        md = "\n".join(render_scorecard_lines(sc, ex_b, ex_c))
+        self.assertIn("工具效率分（0～100） | 80.0 | 100.0 | +20.0", md)
+        self.assertIn("help_or_version", md)
+
+        # Legacy summary without tool_efficiency degrades gracefully to N/A
+        ex_b_legacy = {k: v for k, v in ex_b.items() if k != "tool_efficiency"}
+        ex_c_legacy = {k: v for k, v in ex_c.items() if k != "tool_efficiency"}
+        sc_legacy = build_scorecard(tr_b, tr_c, ex_b_legacy, ex_c_legacy, 10000, 6000, {"elapsed_s": 100.0}, {"elapsed_s": 80.0})
+        self.assertIsNone(sc_legacy["tool_efficiency"]["original_score"])
+        md_legacy = "\n".join(render_scorecard_lines(sc_legacy, ex_b_legacy, ex_c_legacy))
+        self.assertIn("未采集（N/A）", md_legacy)
+        self.assertIn("未运行", md_legacy)
+
+    def test_blind_pairwise_judge_position_consistency_and_report(self) -> None:
+        # Position-consistent wins & position-biased tie
+        self.assertEqual(reconcile_pairwise_orders("B", "A"), ("release", True, 100.0))
+        self.assertEqual(reconcile_pairwise_orders("A", "B"), ("original", True, 0.0))
+        self.assertEqual(reconcile_pairwise_orders("A", "A"), ("tie", False, 50.0))
+        self.assertEqual(reconcile_pairwise_orders("B", "B"), ("tie", False, 50.0))
+
+        parsed = parse_judge_json('```json\n{"winner": "B", "criteria": {}, "reason": "文档更清晰"}\n```')
+        self.assertEqual(parsed["winner"], "B")
+        self.assertEqual(parsed["reason"], "文档更清晰")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            suite_dir = root / "suite"
+            (suite_dir / "t1").mkdir(parents=True)
+            (suite_dir / "t1" / "instruction.md").write_text("补充文档注释", encoding="utf-8")
+            (suite_dir / "t2").mkdir(parents=True)
+            (suite_dir / "t2" / "instruction.md").write_text("审查代码", encoding="utf-8")
+
+            for arm, suffix in (("orig", "v0"), ("rel", "v1")):
+                for tname in ("t1", "t2"):
+                    mdir = root / arm / "artifacts" / tname / "attempt-1"
+                    mdir.mkdir(parents=True)
+                    (mdir / "meta.json").write_text(
+                        json.dumps({"replies": [{"step": "main", "reply": f"{tname}-{suffix}"}], "changed_files": []}),
+                        encoding="utf-8",
+                    )
+                (root / arm / "summary.json").write_text(
+                    json.dumps({"tasks": {"t1": {"attempts": 1}, "t2": {"attempts": 1}}}),
+                    encoding="utf-8",
+                )
+
+            # t1: consistent release win (fwd=B, rev=A); t2: position bias always A (fwd=A, rev=A -> tie)
+            calls = iter([
+                ({"winner": "B", "criteria": {}, "reason": "v1更准确"}, {"prompt_tokens": 100, "cached_tokens": 0, "completion_tokens": 20}),
+                ({"winner": "A", "criteria": {}, "reason": "v1更准确"}, {"prompt_tokens": 100, "cached_tokens": 0, "completion_tokens": 20}),
+                ({"winner": "A", "criteria": {}, "reason": "偏好先出现的方案"}, {"prompt_tokens": 100, "cached_tokens": 0, "completion_tokens": 20}),
+                ({"winner": "A", "criteria": {}, "reason": "偏好先出现的方案"}, {"prompt_tokens": 100, "cached_tokens": 0, "completion_tokens": 20}),
+            ])
+
+            def fake_call(_base_url: str, _key: str, _model: str, _prompt: str) -> tuple[dict, dict]:
+                return next(calls)
+
+            jdoc = judge_holdout_pair(
+                orig_summary_path=root / "orig" / "summary.json",
+                rel_summary_path=root / "rel" / "summary.json",
+                suite_dir=suite_dir,
+                model="deepseek-reasoner",
+                base_url="http://mock",
+                api_key="mock",
+                call_fn=fake_call,
+            )
+            self.assertEqual(jdoc["total_pairs"], 2)
+            self.assertEqual(jdoc["release_wins"], 1)
+            self.assertEqual(jdoc["ties"], 1)
+            self.assertEqual(jdoc["original_wins"], 0)
+            self.assertEqual(jdoc["position_consistent_pairs"], 1)
+            self.assertEqual(jdoc["quality_score"], 75.0)
+            self.assertEqual(jdoc["delta_vs_baseline"], 25.0)
+
+            dummy_tr = {"total_passed": 10, "total_trials": 10, "overall_pass_rate": 1.0, "contracts": {}}
+            dummy_ex = {"total_passed": 6, "total_trials": 6, "overall_pass_rate": 1.0, "avg_cost_usd": 0.002, "contracts": {}}
+            sc = build_scorecard(dummy_tr, dummy_tr, dummy_ex, dummy_ex, 1000, 800, {"elapsed_s": 10.0}, {"elapsed_s": 9.0}, judge_doc=jdoc)
+            md = "\n".join(render_scorecard_lines(sc, dummy_ex, dummy_ex, judge_doc=jdoc))
+            self.assertIn("产物质量分（双盲 A/B，基准 50） | 50.0 | 75.0 | +25.0", md)
+            self.assertIn("冻结胜 1 / 平 1 / 原版胜 0", md)
+            self.assertIn("不一致（记平局）", md)
+
+
+if __name__ == "__main__":
+    unittest.main()

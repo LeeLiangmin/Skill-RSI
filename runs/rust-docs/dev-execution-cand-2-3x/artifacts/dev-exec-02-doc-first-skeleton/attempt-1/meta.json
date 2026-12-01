@@ -1,0 +1,13 @@
+{
+  "task": "dev-exec-02-doc-first-skeleton",
+  "attempt": 1,
+  "trial": "dev-exec-02-doc-first-skeleton__ssBzGbM",
+  "snapshot_source": "workspace_snapshot",
+  "replies": [
+    {
+      "step": "main",
+      "reply": "已按环境中的 `rust-docs` 技能（文档先行模式）产出。以下为接口骨架预览，**未修改工作区任何文件**，且**不含任何真实解码逻辑**。\n\n建议文件路径（仅预览，未落盘）：`src/frame/decode.rs`\n\n```rust\n//! 帧编解码模块：在字节切片与 `Frame` 之间进行转换。\n//!\n//! 本模块当前仅定义接口契约，不包含具体解码实现。\n//! 上层调用方应仅依赖本模块公开的签名与文档语义，待实现稳定后再补充可运行示例。\n\n/// 已通过校验的帧状态标记。\n///\n/// 该类型仅作为 `Frame` 的状态参数使用，不携带数据。\npub struct Validated;\n\n/// 帧类型，状态参数 `S` 表示帧所处的校验阶段。\n///\n// TODO(confirm): 帧的内部字段布局、有效载荷所有权（`Vec<u8>` 还是借用切片）\n// 以及是否为零拷贝待确认，故此处不定义具体字段。\npub struct Frame<S> {\n    _state: core::marker::PhantomData<S>,\n}\n\n/// 帧解码错误。\n///\n// TODO(confirm): 除 `ZeroLimit` 外是否还需输入过短、长度超限、校验失败等变体待确认；\n// 同时待确认是否实现 `Debug` / `Display` / `std::error::Error`。\n#[derive(Debug)]\npub enum DecodeError {\n    /// `max_len` 为 0 所触发的错误。\n    ///\n    /// 该变体的语义取决于对 `max_len == 0` 的最终约定，见 `decode_frame` 的冲突说明。\n    ZeroLimit,\n}\n\n/// 将字节切片解码为已校验的 `Frame<Validated>`。\n///\n/// # 参数\n///\n/// - `buf`：待解码的字节切片。\n/// - `max_len`：帧长度上限；`max_len == 0` 的确切语义存在冲突，见下文。\n///\n/// # 边界语义冲突（待确认）\n///\n/// 需求备注对 `max_len == 0` 存在两处互斥说明：\n///\n/// - 说明 A：`max_len == 0` 表示**不限制长度**；\n/// - 说明 B：`max_len == 0` 时**立即返回** `DecodeError::ZeroLimit`。\n///\n/// 二者不能同时成立，在确认前本函数不具备稳定的边界契约。\n///\n// TODO(confirm): `max_len == 0` 的语义冲突未决（不限制 vs 立即 `DecodeError::ZeroLimit`）。\n//\n/// # Errors\n///\n/// - 若最终采用说明 B，则 `max_len == 0` 时返回 `DecodeError::ZeroLimit`；\n/// - 若最终采用说明 A，则 `max_len == 0` 不触发错误，应按不限长处理；\n/// - 当 `buf` 无法构成合法帧时返回 `DecodeError`（具体变体待确认）。\n///\n// TODO(confirm): 输入非法时的错误变体与错误分类尚未定义。\npub fn decode_frame(buf: &[u8], max_len: usize) -> Result<Frame<Validated>, DecodeError> {\n    unimplemented!()\n}\n```\n\n## 交付摘要\n\n- **结论**：完成（文档先行预览，未改动代码库）。\n- **修改或新增的文件**：none。\n- **验证命令与结果**：未执行。文档先行预览且未落盘，未运行构建；建议落盘后执行 `RUSTDOCFLAGS=\"-D warnings\" cargo doc --no-deps` 确认 rustdoc 零警告。\n- **集中列出的冲突项与待确认事项**：\n\n| 编号 | 位置 | 类型 | 内容 |\n| --- | --- | --- | --- |\n| C1 | `decode_frame` 文档 / `DecodeError::ZeroLimit` | 需求冲突 | `max_len == 0` 一处表示“不限制长度”，另一处表示“立即返回 `DecodeError::ZeroLimit`”，二者互斥，需产品/设计方裁定 |\n| C2 | `Frame<S>` | 待确认 | 字段布局、载荷所有权（`Vec<u8>` / 借用切片）、是否零拷贝 |\n| C3 | `DecodeError` | 待确认 | 错误变体全集、是否实现 `Debug` / `Display` / `std::error::Error` |\n| C4 | `decode_frame` | 待确认 | 非法输入的错误分类；panic 契约（当前骨架未声明 `# Panics`，因无实现证据） |\n\n冲突项 C1 已在骨架中以两处 `// TODO(confirm):` 就地标记，并同步列入上表。落盘实现时，请先确定 C1 再补 `# Panics` 与可运行 `# Examples`。"
+    }
+  ],
+  "changed_files": []
+}

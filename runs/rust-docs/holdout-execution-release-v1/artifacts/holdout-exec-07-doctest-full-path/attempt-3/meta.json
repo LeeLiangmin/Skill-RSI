@@ -1,0 +1,20 @@
+{
+  "task": "holdout-exec-07-doctest-full-path",
+  "attempt": 3,
+  "trial": "holdout-exec-07-doctest-full-pat__peeyc2S",
+  "snapshot_source": "workspace_snapshot",
+  "replies": [
+    {
+      "step": "main",
+      "reply": "**结论**：完成\n\n**修改文件**：\n- `src/lib.rs`：新增 crate 根部中文 `//!` 模块说明；为 `parse_key` 补充中文 rustdoc（含 `# Errors` 与可运行 `# Examples`）。未改动任何可见性、签名或 `pub use`。\n\n**验证命令与结果**（cwd=`/workspace`）：\n- `RUSTDOCFLAGS=\"-D warnings\" cargo doc --no-deps` → 成功，零警告\n- `cargo test --doc` → 1 passed，0 failed\n\n**说明**：doc-test 中 `KeyId` 未在根部重导出，示例按完整路径 `holdout_key_parser::types::KeyId` 引用（实测 `crate::types::KeyId` 在 doc-test 中无法解析）。**阻塞或待确认事项**：none"
+    }
+  ],
+  "changed_files": [
+    {
+      "path": "src/lib.rs",
+      "status": "modified",
+      "size_bytes": 1323,
+      "diff": "--- initial/src/lib.rs\n+++ after/src/lib.rs\n@@ -1,8 +1,35 @@\n+//! 键字符串解析工具。\n+//!\n+//! 本 crate 目前只提供 [`parse_key`]：将带 `key:` 前缀的字符串解析为\n+//! [`types::KeyId`]。`types::KeyId` 未在 crate 根部重新导出，使用时需通过\n+//! [`types`] 模块访问。\n+\n pub mod types {\n     #[derive(Debug, Clone, PartialEq, Eq)]\n     pub struct KeyId(pub u64);\n }\n \n+/// 将形如 `key:<u64>` 的字符串解析为 [`types::KeyId`]。\n+///\n+/// 输入必须以 `key:` 开头，其后部分须为可解析的十进制 `u64`。该函数不会裁剪\n+/// 前后空白，`key:` 之后出现任何非数字字符都会导致解析失败。\n+///\n+/// # Errors\n+///\n+/// - 当输入不以 `key:` 开头时，返回 `\"missing key: prefix\"`。\n+/// - 当 `key:` 之后的部分不是合法的 `u64` 时，返回 `\"invalid u64\"`。\n+///\n+/// # Examples\n+///\n+/// ```\n+/// use holdout_key_parser::{parse_key, types::KeyId};\n+///\n+/// let key = parse_key(\"key:42\").unwrap();\n+/// assert_eq!(key, KeyId(42));\n+///\n+/// assert_eq!(parse_key(\"42\"), Err(\"missing key: prefix\"));\n+/// assert_eq!(parse_key(\"key:abc\"), Err(\"invalid u64\"));\n+/// ```\n pub fn parse_key(input: &str) -> Result<types::KeyId, &'static str> {\n     let trimmed = input.strip_prefix(\"key:\").ok_or(\"missing key: prefix\")?;\n     let num = trimmed.parse::<u64>().map_err(|_| \"invalid u64\")?;\n"
+    }
+  ]
+}

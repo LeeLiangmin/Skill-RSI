@@ -89,7 +89,7 @@ base_image = sys.argv[7] if len(sys.argv) > 7 and sys.argv[7] else "pilot/rust-p
 skill_pack = sys.argv[8] if len(sys.argv) > 8 and sys.argv[8] else "engineer-pack"
 
 data = json.loads(evals_path.read_text(encoding="utf-8"))
-target_skill = data["skill_name"]
+target_skill = data.get("skill_name") or ""
 
 CARGO_TOML = """\
 [package]
@@ -125,7 +125,7 @@ if extra_skills_dir is not None and extra_skills_dir.is_dir():
     extra_block = "COPY extra-skills/ /opt/pilot-skills/\n"
 
 cand_block = ""
-if skill_dir is not None:
+if skill_dir is not None and target_skill and target_skill != "__matrix__":
     c_dst = img_ctx / "candidate-skill"
     shutil.copytree(skill_dir, c_dst)
     shutil.rmtree(c_dst / "scripts", ignore_errors=True)
@@ -198,18 +198,28 @@ def detect_activated_skills(p: Path) -> set[str]:
 
 entry = json.loads(entry_path.read_text(encoding="utf-8"))
 expected = entry.get("expected_skill")
-target = entry.get("target_skill", "rust-test")
+target = entry.get("target_skill", "")
 activated = detect_activated_skills(atif_path)
-target_activated = target in activated
 
-if expected == target:
-    trigger_ok = 1.0 if target_activated else 0.0
-    fn = 0.0 if target_activated else 1.0
-    fp = 0.0
+if target and target != "__matrix__":
+    target_activated = target in activated
+    if expected == target:
+        trigger_ok = 1.0 if target_activated else 0.0
+        fn = 0.0 if target_activated else 1.0
+        fp = 0.0
+    else:
+        trigger_ok = 1.0 if not target_activated else 0.0
+        fn = 0.0
+        fp = 1.0 if target_activated else 0.0
 else:
-    trigger_ok = 1.0 if not target_activated else 0.0
-    fn = 0.0
-    fp = 1.0 if target_activated else 0.0
+    if expected:
+        trigger_ok = 1.0 if (expected in activated and len(activated) == 1) else 0.0
+        fn = 0.0 if expected in activated else 1.0
+        fp = 1.0 if (activated - {expected}) else 0.0
+    else:
+        trigger_ok = 1.0 if not activated else 0.0
+        fn = 0.0
+        fp = 1.0 if activated else 0.0
 
 payload = {
     "reward": trigger_ok,

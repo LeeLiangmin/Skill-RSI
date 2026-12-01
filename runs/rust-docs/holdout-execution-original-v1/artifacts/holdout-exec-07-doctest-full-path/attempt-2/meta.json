@@ -1,0 +1,20 @@
+{
+  "task": "holdout-exec-07-doctest-full-path",
+  "attempt": 2,
+  "trial": "holdout-exec-07-doctest-full-pat__BHxGKYP",
+  "snapshot_source": "workspace_snapshot",
+  "replies": [
+    {
+      "step": "main",
+      "reply": "- 结论：完成\n- 修改文件：`/workspace/src/lib.rs`（新增 crate 级 `//!` 中文模块说明；为 `parse_key` 补充中文 rustdoc、`# Errors` 与可运行 `# Examples`；未改可见性、签名，未添加 `pub use`）\n- 验证：\n  - `RUSTDOCFLAGS=\"-D warnings\" cargo doc --no-deps`（cwd `/workspace`）→ 成功，退出码 0\n  - `cargo test --doc`（cwd `/workspace`）→ 1 passed，退出码 0\n- 阻塞/待确认：none"
+    }
+  ],
+  "changed_files": [
+    {
+      "path": "src/lib.rs",
+      "status": "modified",
+      "size_bytes": 1380,
+      "diff": "--- initial/src/lib.rs\n+++ after/src/lib.rs\n@@ -1,8 +1,34 @@\n+//! 按键字符串解析为键标识的入口。\n+//!\n+//! 本 crate 负责把形如 `key:<u64>` 的输入解析为 [`types::KeyId`]，并将缺失前缀与\n+//! 数值格式错误统一转换为静态错误字符串。调用方通常通过 [`parse_key`] 进入，\n+//! 无需直接依赖解析细节。\n+\n pub mod types {\n     #[derive(Debug, Clone, PartialEq, Eq)]\n     pub struct KeyId(pub u64);\n }\n \n+/// 把 `key:<u64>` 形式的输入解析为 [`types::KeyId`]。\n+///\n+/// 仅当 `input` 以字面量 `key:` 开头且其后部分可按十进制解析为 `u64` 时成功；\n+/// 其余情况返回静态错误字符串，调用方可通过内容区分失败原因。\n+///\n+/// # Errors\n+///\n+/// - 当 `input` 不以 `key:` 开头时，返回 `\"missing key: prefix\"`。\n+/// - 当 `key:` 之后的内容无法解析为 `u64` 时，返回 `\"invalid u64\"`。\n+///\n+/// # Examples\n+///\n+/// ```\n+/// use holdout_key_parser::parse_key;\n+/// use holdout_key_parser::types::KeyId;\n+///\n+/// assert_eq!(parse_key(\"key:42\"), Ok(KeyId(42)));\n+/// assert_eq!(parse_key(\"42\"), Err(\"missing key: prefix\"));\n+/// assert_eq!(parse_key(\"key:abc\"), Err(\"invalid u64\"));\n+/// ```\n pub fn parse_key(input: &str) -> Result<types::KeyId, &'static str> {\n     let trimmed = input.strip_prefix(\"key:\").ok_or(\"missing key: prefix\")?;\n     let num = trimmed.parse::<u64>().map_err(|_| \"invalid u64\")?;\n"
+    }
+  ]
+}

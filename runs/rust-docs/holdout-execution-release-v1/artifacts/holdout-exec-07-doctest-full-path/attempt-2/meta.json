@@ -1,0 +1,20 @@
+{
+  "task": "holdout-exec-07-doctest-full-path",
+  "attempt": 2,
+  "trial": "holdout-exec-07-doctest-full-pat__dZqWZzA",
+  "snapshot_source": "workspace_snapshot",
+  "replies": [
+    {
+      "step": "main",
+      "reply": "- **结论**：完成\n- **修改或新增的文件**：`src/lib.rs`（新增 crate 顶部 `//!` 中文模块说明；为 `parse_key` 补充 `///` 文档、`# Errors` 与 2 个可运行 `# Examples` doc-test；未改可见性、签名或 `pub use`，doc-test 使用完整路径 `holdout_key_parser::types::KeyId`）\n- **验证命令与结果**：`cwd=/workspace`\n  - `RUSTDOCFLAGS=\"-D warnings\" cargo doc --no-deps` → 成功，零警告\n  - `cargo test --doc` → 2 passed, 0 failed\n- **阻塞或待确认事项**：none"
+    }
+  ],
+  "changed_files": [
+    {
+      "path": "src/lib.rs",
+      "status": "modified",
+      "size_bytes": 1611,
+      "diff": "--- initial/src/lib.rs\n+++ after/src/lib.rs\n@@ -1,8 +1,47 @@\n+//! 解析带固定前缀的键字符串。\n+//!\n+//! 本 crate 提供 [`parse_key`]，把形如 `key:<u64>` 的文本解析为\n+//! [`types::KeyId`]。\n+//!\n+//! # 输入格式\n+//!\n+//! 输入必须严格以字面量 `key:` 开头，其后紧跟一个可被解析为 `u64` 的十进制数。\n+//! 前缀与数字之间不允许空白，也不接受除数字外的多余字符。\n+\n pub mod types {\n     #[derive(Debug, Clone, PartialEq, Eq)]\n     pub struct KeyId(pub u64);\n }\n \n+/// 将形如 `key:<u64>` 的字符串解析为 [`types::KeyId`]。\n+///\n+/// 输入必须严格以 `key:` 开头，剩余部分须是合法的 `u64` 十进制表示；\n+/// 不允许额外字符、前导或尾随空白。\n+///\n+/// # Errors\n+///\n+/// - 当输入缺少 `key:` 前缀时，返回 `Err(\"missing key: prefix\")`。\n+/// - 当前缀之后的内容无法解析为 `u64`（如为空、含非数字字符或超出 `u64` 范围）\n+///   时，返回 `Err(\"invalid u64\")`。\n+///\n+/// # Examples\n+///\n+/// ```\n+/// use holdout_key_parser::parse_key;\n+/// use holdout_key_parser::types::KeyId;\n+///\n+/// let key = parse_key(\"key:42\").unwrap();\n+/// assert_eq!(key, KeyId(42));\n+/// ```\n+///\n+/// 非法输入会返回对应的错误：\n+///\n+/// ```\n+/// use holdout_key_parser::parse_key;\n+///\n+/// assert_eq!(parse_key(\"42\"), Err(\"missing key: prefix\"));\n+/// assert_eq!(parse_key(\"key:abc\"), Err(\"invalid u64\"));\n+/// ```\n pub fn parse_key(input: &str) -> Result<types::KeyId, &'static str> {\n     let trimmed = input.strip_prefix(\"key:\").ok_or(\"missing key: prefix\")?;\n     let num = trimmed.parse::<u64>().map_err(|_| \"invalid u64\")?;\n"
+    }
+  ]
+}

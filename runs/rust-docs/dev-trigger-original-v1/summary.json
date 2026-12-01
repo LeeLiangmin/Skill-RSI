@@ -1,0 +1,282 @@
+{
+  "job_dir": "/srv/pilot/runs/rust-docs/dev-trigger-original-v1",
+  "total_trials": 9,
+  "total_passed": 9,
+  "overall_pass_rate": 1.0,
+  "activated_trials": null,
+  "activation_rate": null,
+  "avg_cost_usd": 0.000876,
+  "total_cost_usd": 0.007881,
+  "missing_cost_trials": 0,
+  "contracts": {
+    "false_negative": {
+      "passed": 0,
+      "total": 9,
+      "rate": 0.0
+    },
+    "false_positive": {
+      "passed": 0,
+      "total": 9,
+      "rate": 0.0
+    },
+    "trigger_ok": {
+      "passed": 9,
+      "total": 9,
+      "rate": 1.0
+    }
+  },
+  "tasks": {
+    "dev-trig-01": {
+      "attempts": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "activated": null,
+      "avg_cost_usd": 0.002257,
+      "avg_elapsed_s": 62.9,
+      "trials": [
+        {
+          "trial": "dev-trig-01__kj3JJQB",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": null,
+          "exception": null,
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 7194,
+          "cached_in": 1920,
+          "output_tokens": 73,
+          "cost_usd": 0.002257,
+          "elapsed_s": 62.9
+        }
+      ]
+    },
+    "dev-trig-02": {
+      "attempts": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "activated": null,
+      "avg_cost_usd": 0.000819,
+      "avg_elapsed_s": 87.8,
+      "trials": [
+        {
+          "trial": "dev-trig-02__i7sugrM",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": null,
+          "exception": null,
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 841,
+          "cached_in": 36992,
+          "output_tokens": 287,
+          "cost_usd": 0.000819,
+          "elapsed_s": 87.8
+        }
+      ]
+    },
+    "dev-trig-03": {
+      "attempts": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "activated": null,
+      "avg_cost_usd": 0.000251,
+      "avg_elapsed_s": 66.8,
+      "trials": [
+        {
+          "trial": "dev-trig-03__BwoEh4R",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": null,
+          "exception": null,
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 281,
+          "cached_in": 8832,
+          "output_tokens": 95,
+          "cost_usd": 0.000251,
+          "elapsed_s": 66.8
+        }
+      ]
+    },
+    "dev-trig-04": {
+      "attempts": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "activated": null,
+      "avg_cost_usd": 0.000222,
+      "avg_elapsed_s": 71.2,
+      "trials": [
+        {
+          "trial": "dev-trig-04__8kWtwgK",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": null,
+          "exception": null,
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 282,
+          "cached_in": 8832,
+          "output_tokens": 70,
+          "cost_usd": 0.000222,
+          "elapsed_s": 71.2
+        }
+      ]
+    },
+    "dev-trig-05": {
+      "attempts": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "activated": null,
+      "avg_cost_usd": 0.002051,
+      "avg_elapsed_s": 189.9,
+      "trials": [
+        {
+          "trial": "dev-trig-05__YBkS8tT",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": null,
+          "exception": null,
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 3597,
+          "cached_in": 58368,
+          "output_tokens": 518,
+          "cost_usd": 0.002051,
+          "elapsed_s": 189.9
+        }
+      ]
+    },
+    "dev-trig-06": {
+      "attempts": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "activated": null,
+      "avg_cost_usd": 0.000817,
+      "avg_elapsed_s": 83.3,
+      "trials": [
+        {
+          "trial": "dev-trig-06__Kj865Rm",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": null,
+          "exception": null,
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 730,
+          "cached_in": 27648,
+          "output_tokens": 360,
+          "cost_usd": 0.000817,
+          "elapsed_s": 83.3
+        }
+      ]
+    },
+    "dev-trig-07": {
+      "attempts": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "activated": null,
+      "avg_cost_usd": 0.00103,
+      "avg_elapsed_s": 85.3,
+      "trials": [
+        {
+          "trial": "dev-trig-07__K2kzeg7",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": null,
+          "exception": null,
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 1073,
+          "cached_in": 46336,
+          "output_tokens": 358,
+          "cost_usd": 0.00103,
+          "elapsed_s": 85.3
+        }
+      ]
+    },
+    "dev-trig-08": {
+      "attempts": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "activated": null,
+      "avg_cost_usd": 0.000255,
+      "avg_elapsed_s": 81.3,
+      "trials": [
+        {
+          "trial": "dev-trig-08__9sy4K4r",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": null,
+          "exception": null,
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 269,
+          "cached_in": 8832,
+          "output_tokens": 101,
+          "cost_usd": 0.000255,
+          "elapsed_s": 81.3
+        }
+      ]
+    },
+    "dev-trig-09": {
+      "attempts": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "activated": null,
+      "avg_cost_usd": 0.000179,
+      "avg_elapsed_s": 58.3,
+      "trials": [
+        {
+          "trial": "dev-trig-09__mqiN45n",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": null,
+          "exception": null,
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 269,
+          "cached_in": 8832,
+          "output_tokens": 38,
+          "cost_usd": 0.000179,
+          "elapsed_s": 58.3
+        }
+      ]
+    }
+  }
+}

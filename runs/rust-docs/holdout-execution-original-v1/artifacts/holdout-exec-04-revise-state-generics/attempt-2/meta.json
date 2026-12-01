@@ -1,0 +1,20 @@
+{
+  "task": "holdout-exec-04-revise-state-generics",
+  "attempt": 2,
+  "trial": "holdout-exec-04-revise-state-gen__ZzgjRHh",
+  "snapshot_source": "workspace_snapshot",
+  "replies": [
+    {
+      "step": "main",
+      "reply": "- 结论：完成\n- 修改文件：`src/lib.rs`（仅改动 `//!` / `///` 文档与示例，未动签名、可见性、`pub use` 或实现逻辑）\n- 主要修订：\n  - 补齐 crate 根模块导航、`state` 模块说明及公开类型/构造入口文档。\n  - 为 `connect` 增加 `# Errors`（空 host）与 `# Panics`（`id == 0`）。\n  - 所有 `Channel<S>`、`Channel<state::Connected>` 等泛型文本均用反引号包裹，避免 rustdoc HTML 警告。\n  - `id` getter 仅保留一行事实说明，未堆砌模板注释。\n- 验证（cwd：`/workspace`）：\n  - `RUSTDOCFLAGS=\"-D warnings\" cargo doc --no-deps`：通过，零警告\n  - `cargo test --doc`：1 passed\n  - `cargo fmt --check`：通过\n- 阻塞/待确认：none"
+    }
+  ],
+  "changed_files": [
+    {
+      "path": "src/lib.rs",
+      "status": "modified",
+      "size_bytes": 2218,
+      "diff": "--- initial/src/lib.rs\n+++ after/src/lib.rs\n@@ -1,8 +1,26 @@\n+//! 带状态标记的 channel 句柄。\n+//!\n+//! 本 crate 通过 `Channel<S>` 把 channel 的当前状态编码进类型，当前只提供已连接状态\n+//! [`state::Connected`] 及其构造入口 [`Channel::connect`]。调用方通常从\n+//! [`Channel::connect`] 获取句柄，再通过 [`Channel::id`] 读取创建时的标识符。\n+//! 状态标记类型定义在 [`state`] 模块中。\n+\n pub mod state {\n+    //! [`Channel`](crate::Channel) 的状态标记类型。\n+    //!\n+    //! 状态标记用于约束 `Channel<S>` 上可用的操作；当前仅有已连接状态\n+    //! [`Connected`]。\n+\n+    /// `Channel` 的已连接状态标记。\n     #[derive(Debug, Clone, PartialEq, Eq)]\n     pub struct Connected;\n }\n \n+/// 以类型参数 `S` 表示当前状态的 channel 句柄。\n+///\n+/// `S` 是 [`state`] 模块提供的状态标记，而不是运行时数据；状态变化通过返回不同\n+/// `Channel<S>` 类型来表达。当前仅支持 [`state::Connected`] 状态，并由\n+/// [`Channel::connect`] 构造。\n #[derive(Debug)]\n pub struct Channel<S> {\n     id: u32,\n@@ -10,6 +28,26 @@\n }\n \n impl Channel<state::Connected> {\n+    /// 使用指定的标识符和主机地址创建已连接的 channel。\n+    ///\n+    /// `id` 会作为 channel 的标识符保留，可通过 [`Channel::id`] 读取。\n+    ///\n+    /// # Errors\n+    ///\n+    /// 当 `host` 去除首尾空白后为空时返回 `Err(\"empty host\")`。\n+    ///\n+    /// # Panics\n+    ///\n+    /// 当 `id` 为 `0` 时 panic；`0` 是保留的 channel id。\n+    ///\n+    /// # Examples\n+    ///\n+    /// ```\n+    /// use holdout_channel_docs::Channel;\n+    ///\n+    /// let channel = Channel::connect(7, \"example.com\").unwrap();\n+    /// assert_eq!(channel.id(), 7);\n+    /// ```\n     pub fn connect(id: u32, host: &str) -> Result<Channel<state::Connected>, &'static str> {\n         if id == 0 {\n             panic!(\"channel id 0 is reserved\");\n@@ -23,6 +61,7 @@\n         })\n     }\n \n+    /// 返回创建该 channel 时传入的标识符。\n     pub fn id(&self) -> u32 {\n         self.id\n     }\n"
+    }
+  ]
+}

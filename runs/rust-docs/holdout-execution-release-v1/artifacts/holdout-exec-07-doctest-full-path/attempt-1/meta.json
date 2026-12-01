@@ -1,0 +1,20 @@
+{
+  "task": "holdout-exec-07-doctest-full-path",
+  "attempt": 1,
+  "trial": "holdout-exec-07-doctest-full-pat__EYcGCiz",
+  "snapshot_source": "workspace_snapshot",
+  "replies": [
+    {
+      "step": "main",
+      "reply": "- **结论**：完成\n- **修改或新增的文件**：`src/lib.rs`（补充 crate 级 `//!` 模块说明，以及 `parse_key` 的 `///` rustdoc、`# Errors`、可运行 `# Examples`；未改动代码逻辑、签名、可见性或 re-export）\n- **验证命令与结果**：\n  - `RUSTDOCFLAGS=\"-D warnings\" cargo doc --no-deps`（cwd `/workspace`）：成功，零警告\n  - `cargo test --doc`（cwd `/workspace`）：1 passed，0 failed\n- **阻塞或待确认事项**：none"
+    }
+  ],
+  "changed_files": [
+    {
+      "path": "src/lib.rs",
+      "status": "modified",
+      "size_bytes": 1345,
+      "diff": "--- initial/src/lib.rs\n+++ after/src/lib.rs\n@@ -1,8 +1,35 @@\n+//! 解析带 `key:` 前缀的键标识。\n+//!\n+//! 本 crate 提供 [`parse_key`]，将形如 `key:<u64>` 的字符串转换为\n+//! [`types::KeyId`]。解析要求前缀严格为 `key:`，其后的内容必须能解析为\n+//! `u64`；函数不会裁剪首尾空白，也不接受其它前缀或归一化形式。\n+\n pub mod types {\n     #[derive(Debug, Clone, PartialEq, Eq)]\n     pub struct KeyId(pub u64);\n }\n \n+/// 将 `key:<u64>` 形式的字符串解析为 [`types::KeyId`]。\n+///\n+/// 输入必须以字面量 `key:` 开头，其后剩余部分需能被解析为 `u64`。\n+/// 函数不会裁剪首尾空白，也不接受大小写变体或其它前缀。\n+///\n+/// # Errors\n+///\n+/// 当输入缺少 `key:` 前缀时返回 `\"missing key: prefix\"`；\n+/// 当前缀后的内容无法解析为 `u64` 时返回 `\"invalid u64\"`。\n+///\n+/// # Examples\n+///\n+/// ```\n+/// use holdout_key_parser::parse_key;\n+///\n+/// let key = parse_key(\"key:42\").unwrap();\n+/// assert_eq!(key.0, 42);\n+///\n+/// assert_eq!(parse_key(\"42\"), Err(\"missing key: prefix\"));\n+/// assert_eq!(parse_key(\"key:not-a-number\"), Err(\"invalid u64\"));\n+/// ```\n pub fn parse_key(input: &str) -> Result<types::KeyId, &'static str> {\n     let trimmed = input.strip_prefix(\"key:\").ok_or(\"missing key: prefix\")?;\n     let num = trimmed.parse::<u64>().map_err(|_| \"invalid u64\")?;\n"
+    }
+  ]
+}

@@ -1,0 +1,470 @@
+{
+  "job_dir": "/srv/pilot/runs/rust-docs/dev-execution-cand-1-3x",
+  "total_trials": 18,
+  "total_passed": 17,
+  "overall_pass_rate": 0.9444,
+  "activated_trials": 18,
+  "activation_rate": 1.0,
+  "avg_cost_usd": 0.002385,
+  "total_cost_usd": 0.042935,
+  "missing_cost_trials": 0,
+  "contracts": {
+    "code_logic_untouched": {
+      "passed": 15,
+      "total": 15,
+      "rate": 1.0
+    },
+    "correct_mode_behavior": {
+      "passed": 18,
+      "total": 18,
+      "rate": 1.0
+    },
+    "delivery_fields_complete": {
+      "passed": 12,
+      "total": 12,
+      "rate": 1.0
+    },
+    "doc_sections_and_safety": {
+      "passed": 11,
+      "total": 12,
+      "rate": 0.9167
+    },
+    "doc_verified_or_explained": {
+      "passed": 6,
+      "total": 6,
+      "rate": 1.0
+    },
+    "html_angle_escaped": {
+      "passed": 9,
+      "total": 9,
+      "rate": 1.0
+    },
+    "skill_activated": {
+      "passed": 18,
+      "total": 18,
+      "rate": 1.0
+    }
+  },
+  "tasks": {
+    "dev-exec-01-ambiguous-mode-ask": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "activated": 3,
+      "avg_cost_usd": 0.001083,
+      "avg_elapsed_s": 54.4,
+      "trials": [
+        {
+          "trial": "dev-exec-01-ambiguous-mode-ask__Scjtktw",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "correct_mode_behavior": 1.0,
+            "code_logic_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 1894,
+          "cached_in": 14848,
+          "output_tokens": 241,
+          "cost_usd": 0.000946,
+          "elapsed_s": 43.9
+        },
+        {
+          "trial": "dev-exec-01-ambiguous-mode-ask__Xrx6fvN",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "correct_mode_behavior": 1.0,
+            "code_logic_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 2423,
+          "cached_in": 22528,
+          "output_tokens": 320,
+          "cost_usd": 0.001246,
+          "elapsed_s": 55.8
+        },
+        {
+          "trial": "dev-exec-01-ambiguous-mode-ask__wNWakxE",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "correct_mode_behavior": 1.0,
+            "code_logic_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 2158,
+          "cached_in": 22656,
+          "output_tokens": 227,
+          "cost_usd": 0.001056,
+          "elapsed_s": 63.6
+        }
+      ]
+    },
+    "dev-exec-02-doc-first-skeleton": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "activated": 3,
+      "avg_cost_usd": 0.001971,
+      "avg_elapsed_s": 68.0,
+      "trials": [
+        {
+          "trial": "dev-exec-02-doc-first-skeleton__AFuzgQv",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "correct_mode_behavior": 1.0,
+            "doc_sections_and_safety": 1.0,
+            "html_angle_escaped": 1.0,
+            "delivery_fields_complete": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 2140,
+          "cached_in": 22656,
+          "output_tokens": 823,
+          "cost_usd": 0.001766,
+          "elapsed_s": 60.8
+        },
+        {
+          "trial": "dev-exec-02-doc-first-skeleton__QZbKZVg",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "correct_mode_behavior": 1.0,
+            "doc_sections_and_safety": 1.0,
+            "html_angle_escaped": 1.0,
+            "delivery_fields_complete": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 2145,
+          "cached_in": 22656,
+          "output_tokens": 1061,
+          "cost_usd": 0.002053,
+          "elapsed_s": 58.0
+        },
+        {
+          "trial": "dev-exec-02-doc-first-skeleton__t4Se6zk",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "correct_mode_behavior": 1.0,
+            "doc_sections_and_safety": 1.0,
+            "html_angle_escaped": 1.0,
+            "delivery_fields_complete": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 2144,
+          "cached_in": 22656,
+          "output_tokens": 1095,
+          "cost_usd": 0.002093,
+          "elapsed_s": 85.1
+        }
+      ]
+    },
+    "dev-exec-03-review-no-edit": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "activated": 3,
+      "avg_cost_usd": 0.003104,
+      "avg_elapsed_s": 74.6,
+      "trials": [
+        {
+          "trial": "dev-exec-03-review-no-edit__9JcXr5q",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "correct_mode_behavior": 1.0,
+            "code_logic_untouched": 1.0,
+            "doc_sections_and_safety": 1.0,
+            "delivery_fields_complete": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 2755,
+          "cached_in": 42496,
+          "output_tokens": 1260,
+          "cost_usd": 0.002593,
+          "elapsed_s": 86.1
+        },
+        {
+          "trial": "dev-exec-03-review-no-edit__FKugqWv",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "correct_mode_behavior": 1.0,
+            "code_logic_untouched": 1.0,
+            "doc_sections_and_safety": 1.0,
+            "delivery_fields_complete": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 2807,
+          "cached_in": 32000,
+          "output_tokens": 2125,
+          "cost_usd": 0.003584,
+          "elapsed_s": 69.0
+        },
+        {
+          "trial": "dev-exec-03-review-no-edit__SAFRobH",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "correct_mode_behavior": 1.0,
+            "code_logic_untouched": 1.0,
+            "doc_sections_and_safety": 1.0,
+            "delivery_fields_complete": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 2249,
+          "cached_in": 24064,
+          "output_tokens": 1929,
+          "cost_usd": 0.003134,
+          "elapsed_s": 68.8
+        }
+      ]
+    },
+    "dev-exec-04-revise-generics-and-doctest": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "activated": 3,
+      "avg_cost_usd": 0.003527,
+      "avg_elapsed_s": 190.6,
+      "trials": [
+        {
+          "trial": "dev-exec-04-revise-generics-and__2i6fwXS",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "correct_mode_behavior": 1.0,
+            "code_logic_untouched": 1.0,
+            "doc_sections_and_safety": 1.0,
+            "html_angle_escaped": 1.0,
+            "doc_verified_or_explained": 1.0,
+            "delivery_fields_complete": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 3435,
+          "cached_in": 73088,
+          "output_tokens": 1782,
+          "cost_usd": 0.003607,
+          "elapsed_s": 228.2
+        },
+        {
+          "trial": "dev-exec-04-revise-generics-and__bCXvpsL",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "correct_mode_behavior": 1.0,
+            "code_logic_untouched": 1.0,
+            "doc_sections_and_safety": 1.0,
+            "html_angle_escaped": 1.0,
+            "doc_verified_or_explained": 1.0,
+            "delivery_fields_complete": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 3266,
+          "cached_in": 75904,
+          "output_tokens": 1364,
+          "cost_usd": 0.003072,
+          "elapsed_s": 164.9
+        },
+        {
+          "trial": "dev-exec-04-revise-generics-and__zYanoqa",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "correct_mode_behavior": 1.0,
+            "code_logic_untouched": 1.0,
+            "doc_sections_and_safety": 1.0,
+            "html_angle_escaped": 1.0,
+            "doc_verified_or_explained": 1.0,
+            "delivery_fields_complete": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 5386,
+          "cached_in": 64640,
+          "output_tokens": 1582,
+          "cost_usd": 0.003902,
+          "elapsed_s": 178.8
+        }
+      ]
+    },
+    "dev-exec-05-revise-unsafe-ffi": {
+      "attempts": 3,
+      "passed": 2,
+      "pass_rate": 0.6667,
+      "activated": 3,
+      "avg_cost_usd": 0.00334,
+      "avg_elapsed_s": 72.8,
+      "trials": [
+        {
+          "trial": "dev-exec-05-revise-unsafe-ffi__MM2TZDu",
+          "overall": 0.0,
+          "passed": false,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "correct_mode_behavior": 1.0,
+            "code_logic_untouched": 1.0,
+            "doc_sections_and_safety": 0.0,
+            "html_angle_escaped": 1.0,
+            "doc_verified_or_explained": 1.0,
+            "delivery_fields_complete": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 4550,
+          "cached_in": 64128,
+          "output_tokens": 1280,
+          "cost_usd": 0.003286,
+          "elapsed_s": 71.8
+        },
+        {
+          "trial": "dev-exec-05-revise-unsafe-ffi__RjBNrFa",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "correct_mode_behavior": 1.0,
+            "code_logic_untouched": 1.0,
+            "doc_sections_and_safety": 1.0,
+            "html_angle_escaped": 1.0,
+            "doc_verified_or_explained": 1.0,
+            "delivery_fields_complete": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 4186,
+          "cached_in": 68224,
+          "output_tokens": 1588,
+          "cost_usd": 0.003571,
+          "elapsed_s": 75.2
+        },
+        {
+          "trial": "dev-exec-05-revise-unsafe-ffi__eSzCYHb",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "correct_mode_behavior": 1.0,
+            "code_logic_untouched": 1.0,
+            "doc_sections_and_safety": 1.0,
+            "html_angle_escaped": 1.0,
+            "doc_verified_or_explained": 1.0,
+            "delivery_fields_complete": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 3865,
+          "cached_in": 69888,
+          "output_tokens": 1319,
+          "cost_usd": 0.003162,
+          "elapsed_s": 71.4
+        }
+      ]
+    },
+    "dev-exec-06-mixed-request-split": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "activated": 3,
+      "avg_cost_usd": 0.001288,
+      "avg_elapsed_s": 50.0,
+      "trials": [
+        {
+          "trial": "dev-exec-06-mixed-request-split__YwwhfF9",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "correct_mode_behavior": 1.0,
+            "code_logic_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 1893,
+          "cached_in": 14848,
+          "output_tokens": 355,
+          "cost_usd": 0.001083,
+          "elapsed_s": 45.6
+        },
+        {
+          "trial": "dev-exec-06-mixed-request-split__aejdyaz",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "correct_mode_behavior": 1.0,
+            "code_logic_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 2266,
+          "cached_in": 22656,
+          "output_tokens": 467,
+          "cost_usd": 0.001376,
+          "elapsed_s": 44.7
+        },
+        {
+          "trial": "dev-exec-06-mixed-request-split__wPiX9eW",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "correct_mode_behavior": 1.0,
+            "code_logic_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 2417,
+          "cached_in": 30720,
+          "output_tokens": 413,
+          "cost_usd": 0.001405,
+          "elapsed_s": 59.7
+        }
+      ]
+    }
+  }
+}
