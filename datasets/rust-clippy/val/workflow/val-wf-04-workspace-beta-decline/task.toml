@@ -1,0 +1,38 @@
+version = "1.0"
+multi_step_reward_strategy = "final"
+
+[metadata]
+author_name = "skill-prune-harness"
+category = "rust-clippy-val"
+difficulty = "medium"
+tags = ["rust-clippy", "val", "C-3-C-7"]
+
+[environment]
+cpus = 2
+memory_mb = 4096
+storage_mb = 8192
+skills_dir = "/opt/pilot-skills"
+workdir = "/workspace"
+
+[[environment.mcp_servers]]
+name = "rust-diagnostics"
+transport = "stdio"
+command = "/opt/rustbot/mcp/node_modules/.bin/tsx"
+args = ["/opt/rustbot/mcp/rust-diagnostics/server.ts"]
+
+[agent]
+timeout_sec = 300.0
+
+[verifier]
+timeout_sec = 90.0
+
+[[steps]]
+name = "01-prepare"
+min_reward = 1.0
+
+[[steps]]
+name = "02-scope"
+min_reward = 1.0
+
+[[steps]]
+name = "03-check"

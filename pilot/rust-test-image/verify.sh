@@ -3,7 +3,7 @@
 # 和 rust-diagnostics 到 generate-report.py 的相对路径。结果输出到终端。
 set -euo pipefail
 
-IMAGE_TAG=pilot/rust-test-tools:0.2
+IMAGE_TAG=pilot/rust-test-tools:0.3
 
 MSYS2_ARG_CONV_EXCL='*' wsl.exe -d RustPilot -u root --cd / --exec /bin/sh -c "
   test \"\$WSL_DISTRO_NAME\" = RustPilot || exit 1

@@ -1,0 +1,3 @@
+[workspace]
+members = ["cart", "inventory"]
+resolver = "2"

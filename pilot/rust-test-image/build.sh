@@ -4,7 +4,7 @@
 set -euo pipefail
 
 RUSTBOT_COMMIT=84078944d7f7608e6b0d83ca683b6bfb2b3bf934
-IMAGE_TAG=pilot/rust-test-tools:0.2
+IMAGE_TAG=pilot/rust-test-tools:0.3
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo_root="$(cd "$here/../.." && pwd)"

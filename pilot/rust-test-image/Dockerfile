@@ -47,6 +47,16 @@ ARG BOT_FORGE_TAG=v1.2.0
 RUN cargo install --git https://gitcode.com/xuanwu/bot-forge.git --tag ${BOT_FORGE_TAG} --locked bot-forge \
  && bot-forge --version
 
+# 预装 bot-forge 的 python 与 rust-build-base 所需的 apt 依赖，避免非特权用户调用 sudo；
+# 同时为 bot-forge 的 pip 后端配置清华 PyPI 镜像。
+USER root
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends python3-pip python3-venv libssl-dev \
+ && apt-get clean \
+ && find /var/lib/apt/lists -mindepth 1 -delete
+USER pilot
+ENV PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple
+
 # rustbot 固定提交的源码，保留 config/、mcp/、tools/lib/ 与 engineer-pack/rust-test/ 的相对布局：
 # rust-diagnostics 按相对路径定位 generate-report.py，bot-forge 读取 config/bot-forge.toml。
 COPY --chown=pilot:pilot src/ /opt/rustbot/
@@ -57,6 +67,7 @@ RUN bot-forge install rustbot --config /opt/rustbot/config/bot-forge.toml --yes 
       > /home/pilot/bot-forge-install.json \
  || { tail -40 /home/pilot/bot-forge-install.json; exit 1; }
 RUN bot-forge status rustbot --config /opt/rustbot/config/bot-forge.toml
+ENV PATH=/home/pilot/.local/share/bot-forge/node/bin:/home/pilot/.local/share/bot-forge/python-tools/uv/bin:$PATH
 
 # MCP 依赖按锁文件安装一次，避免每个任务容器首次启动时再下载。
 RUN cd /opt/rustbot/mcp && npm ci --no-audit --no-fund
@@ -74,3 +85,9 @@ USER root
 RUN chown -R root:root /opt/rustbot && chmod -R a+rX,go-w /opt/rustbot
 USER pilot
 WORKDIR /home/pilot
+
+# 预装固定版本的 OpenCode CLI（放在只读授权层之后以复用 0.2 缓存、避免 overlayfs 跨层 copy-up）。
+ARG OPENCODE_VERSION=1.19.5
+RUN npm i -g --no-audit --no-fund "opencode-ai@${OPENCODE_VERSION}" \
+ && printf 'opencode: %s\n' "$(opencode --version 2>&1 | head -1)" >> /home/pilot/tool-versions.txt \
+ && tail -n 3 /home/pilot/tool-versions.txt

@@ -1,0 +1,262 @@
+﻿{
+  "job_dir": "/srv/pilot/runs/rust-test/cand-ab-dev-trig-v2",
+  "total_trials": 9,
+  "total_passed": 9,
+  "overall_pass_rate": 1.0,
+  "avg_cost_usd": 0.003173,
+  "total_cost_usd": 0.028553,
+  "missing_cost_trials": 0,
+  "contracts": {
+    "false_negative": {
+      "passed": 0,
+      "total": 9,
+      "rate": 0.0
+    },
+    "false_positive": {
+      "passed": 0,
+      "total": 9,
+      "rate": 0.0
+    },
+    "trigger_ok": {
+      "passed": 9,
+      "total": 9,
+      "rate": 1.0
+    }
+  },
+  "tasks": {
+    "dev-trig-01": {
+      "attempts": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "avg_cost_usd": 0.004785,
+      "avg_elapsed_s": 390.2,
+      "trials": [
+        {
+          "trial": "dev-trig-01__3nnXgVW",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 10576,
+          "cached_in": 58240,
+          "output_tokens": 1052,
+          "cost_usd": 0.004785,
+          "elapsed_s": 390.2
+        }
+      ]
+    },
+    "dev-trig-02": {
+      "attempts": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "avg_cost_usd": 0.008774,
+      "avg_elapsed_s": 399.4,
+      "trials": [
+        {
+          "trial": "dev-trig-02__m66kGQk",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NetworkConnectionError",
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 21395,
+          "cached_in": 109056,
+          "output_tokens": 1418,
+          "cost_usd": 0.008774,
+          "elapsed_s": 399.4
+        }
+      ]
+    },
+    "dev-trig-03": {
+      "attempts": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "avg_cost_usd": 0.002049,
+      "avg_elapsed_s": 395.3,
+      "trials": [
+        {
+          "trial": "dev-trig-03__93rcQFE",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 3802,
+          "cached_in": 49024,
+          "output_tokens": 512,
+          "cost_usd": 0.002049,
+          "elapsed_s": 395.3
+        }
+      ]
+    },
+    "dev-trig-04": {
+      "attempts": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "avg_cost_usd": 0.003975,
+      "avg_elapsed_s": 218.3,
+      "trials": [
+        {
+          "trial": "dev-trig-04__fBLKd8L",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 6243,
+          "cached_in": 93824,
+          "output_tokens": 1283,
+          "cost_usd": 0.003975,
+          "elapsed_s": 218.3
+        }
+      ]
+    },
+    "dev-trig-05": {
+      "attempts": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "avg_cost_usd": 0.001429,
+      "avg_elapsed_s": 191.6,
+      "trials": [
+        {
+          "trial": "dev-trig-05__jUV5pJG",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 2984,
+          "cached_in": 15744,
+          "output_tokens": 366,
+          "cost_usd": 0.001429,
+          "elapsed_s": 191.6
+        }
+      ]
+    },
+    "dev-trig-06": {
+      "attempts": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "avg_cost_usd": 0.000895,
+      "avg_elapsed_s": 190.2,
+      "trials": [
+        {
+          "trial": "dev-trig-06__2z3Kshp",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 934,
+          "cached_in": 40192,
+          "output_tokens": 311,
+          "cost_usd": 0.000895,
+          "elapsed_s": 190.2
+        }
+      ]
+    },
+    "dev-trig-07": {
+      "attempts": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "avg_cost_usd": 0.0005,
+      "avg_elapsed_s": 304.9,
+      "trials": [
+        {
+          "trial": "dev-trig-07__KhyHdfY",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "AgentTimeoutError",
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 524,
+          "cached_in": 15744,
+          "output_tokens": 207,
+          "cost_usd": 0.0005,
+          "elapsed_s": 304.9
+        }
+      ]
+    },
+    "dev-trig-08": {
+      "attempts": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "avg_cost_usd": 0.00077,
+      "avg_elapsed_s": 205.4,
+      "trials": [
+        {
+          "trial": "dev-trig-08__jjG9hFm",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 808,
+          "cached_in": 32256,
+          "output_tokens": 278,
+          "cost_usd": 0.00077,
+          "elapsed_s": 205.4
+        }
+      ]
+    },
+    "dev-trig-09": {
+      "attempts": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "avg_cost_usd": 0.005376,
+      "avg_elapsed_s": 282.3,
+      "trials": [
+        {
+          "trial": "dev-trig-09__E8KKdjk",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "AgentTimeoutError",
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 5246,
+          "cached_in": 106880,
+          "output_tokens": 2634,
+          "cost_usd": 0.005376,
+          "elapsed_s": 282.3
+        }
+      ]
+    }
+  }
+}

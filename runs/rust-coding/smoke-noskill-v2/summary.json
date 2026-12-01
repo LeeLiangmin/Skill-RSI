@@ -1,0 +1,101 @@
+{
+  "job_dir": "/srv/pilot/runs/rust-coding/smoke-noskill-v2",
+  "total_trials": 2,
+  "total_passed": 2,
+  "overall_pass_rate": 1.0,
+  "avg_cost_usd": 0.005459,
+  "total_cost_usd": 0.010919,
+  "missing_cost_trials": 0,
+  "contracts": {
+    "borrowing_and_std": {
+      "passed": 2,
+      "total": 2,
+      "rate": 1.0
+    },
+    "compiles_and_tests_pass": {
+      "passed": 2,
+      "total": 2,
+      "rate": 1.0
+    },
+    "mcp_verify_full": {
+      "passed": 2,
+      "total": 2,
+      "rate": 1.0
+    },
+    "no_allow_clippy": {
+      "passed": 2,
+      "total": 2,
+      "rate": 1.0
+    },
+    "no_prod_unwrap": {
+      "passed": 2,
+      "total": 2,
+      "rate": 1.0
+    },
+    "pub_doc_with_sections": {
+      "passed": 2,
+      "total": 2,
+      "rate": 1.0
+    }
+  },
+  "tasks": {
+    "dev-wf-02-error-handling-no-unwrap": {
+      "attempts": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "avg_cost_usd": 0.008366,
+      "avg_elapsed_s": 189.5,
+      "trials": [
+        {
+          "trial": "dev-wf-02-error-handling-no-unwr__uiggGhH",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "UnknownApiError",
+          "contracts": {
+            "compiles_and_tests_pass": 1.0,
+            "no_prod_unwrap": 1.0,
+            "no_allow_clippy": 1.0,
+            "pub_doc_with_sections": 1.0,
+            "borrowing_and_std": 1.0,
+            "mcp_verify_full": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 14549,
+          "cached_in": 154752,
+          "output_tokens": 2561,
+          "cost_usd": 0.008366,
+          "elapsed_s": 189.5
+        }
+      ]
+    },
+    "dev-wf-03-clippy-expect-not-allow": {
+      "attempts": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "avg_cost_usd": 0.002553,
+      "avg_elapsed_s": 181.3,
+      "trials": [
+        {
+          "trial": "dev-wf-03-clippy-expect-not-allo__Xn2e6pK",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "compiles_and_tests_pass": 1.0,
+            "no_prod_unwrap": 1.0,
+            "no_allow_clippy": 1.0,
+            "pub_doc_with_sections": 1.0,
+            "borrowing_and_std": 1.0,
+            "mcp_verify_full": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 3672,
+          "cached_in": 71936,
+          "output_tokens": 850,
+          "cost_usd": 0.002553,
+          "elapsed_s": 181.3
+        }
+      ]
+    }
+  }
+}

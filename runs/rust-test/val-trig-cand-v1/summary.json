@@ -1,0 +1,628 @@
+{
+  "job_dir": "/srv/pilot/runs/rust-test/val-trig-cand-v1",
+  "total_trials": 30,
+  "total_passed": 29,
+  "overall_pass_rate": 0.9667,
+  "avg_cost_usd": 0.003373,
+  "total_cost_usd": 0.101175,
+  "missing_cost_trials": 0,
+  "contracts": {
+    "false_negative": {
+      "passed": 1,
+      "total": 30,
+      "rate": 0.0333
+    },
+    "false_positive": {
+      "passed": 0,
+      "total": 30,
+      "rate": 0.0
+    },
+    "trigger_ok": {
+      "passed": 29,
+      "total": 30,
+      "rate": 0.9667
+    }
+  },
+  "tasks": {
+    "val-trig-01": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "avg_cost_usd": 0.001711,
+      "avg_elapsed_s": 61.7,
+      "trials": [
+        {
+          "trial": "val-trig-01__Mjwjxny",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 3390,
+          "cached_in": 37504,
+          "output_tokens": 317,
+          "cost_usd": 0.001622,
+          "elapsed_s": 58.2
+        },
+        {
+          "trial": "val-trig-01__P3LXKws",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 3631,
+          "cached_in": 40960,
+          "output_tokens": 409,
+          "cost_usd": 0.001826,
+          "elapsed_s": 71.7
+        },
+        {
+          "trial": "val-trig-01__bZ4nvWy",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 3518,
+          "cached_in": 37632,
+          "output_tokens": 336,
+          "cost_usd": 0.001684,
+          "elapsed_s": 55.3
+        }
+      ]
+    },
+    "val-trig-02": {
+      "attempts": 3,
+      "passed": 2,
+      "pass_rate": 0.6667,
+      "avg_cost_usd": 0.001341,
+      "avg_elapsed_s": 58.6,
+      "trials": [
+        {
+          "trial": "val-trig-02__Xt2VSVm",
+          "overall": 0.0,
+          "passed": false,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "trigger_ok": 0.0,
+            "false_negative": 1.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 851,
+          "cached_in": 32000,
+          "output_tokens": 283,
+          "cost_usd": 0.000787,
+          "elapsed_s": 38.1
+        },
+        {
+          "trial": "val-trig-02__fRZ4KUb",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 3280,
+          "cached_in": 26752,
+          "output_tokens": 221,
+          "cost_usd": 0.00141,
+          "elapsed_s": 58.7
+        },
+        {
+          "trial": "val-trig-02__ysE23GN",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 3538,
+          "cached_in": 38272,
+          "output_tokens": 447,
+          "cost_usd": 0.001827,
+          "elapsed_s": 79.1
+        }
+      ]
+    },
+    "val-trig-03": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "avg_cost_usd": 0.008546,
+      "avg_elapsed_s": 95.6,
+      "trials": [
+        {
+          "trial": "val-trig-03__AEpe56v",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NetworkConnectionError",
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 39201,
+          "cached_in": 501504,
+          "output_tokens": 3560,
+          "cost_usd": 0.019041,
+          "elapsed_s": 137.8
+        },
+        {
+          "trial": "val-trig-03__xtX8Lr4",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 4702,
+          "cached_in": 52736,
+          "output_tokens": 854,
+          "cost_usd": 0.002752,
+          "elapsed_s": 66.9
+        },
+        {
+          "trial": "val-trig-03__zRmuBKc",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 5810,
+          "cached_in": 89984,
+          "output_tokens": 1302,
+          "cost_usd": 0.003845,
+          "elapsed_s": 82.1
+        }
+      ]
+    },
+    "val-trig-04": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "avg_cost_usd": 0.005115,
+      "avg_elapsed_s": 77.2,
+      "trials": [
+        {
+          "trial": "val-trig-04__3CBPg86",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 5088,
+          "cached_in": 76672,
+          "output_tokens": 1029,
+          "cost_usd": 0.003221,
+          "elapsed_s": 75.9
+        },
+        {
+          "trial": "val-trig-04__MLW7vsy",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 7582,
+          "cached_in": 123648,
+          "output_tokens": 1841,
+          "cost_usd": 0.005226,
+          "elapsed_s": 78.3
+        },
+        {
+          "trial": "val-trig-04__jrHvTKX",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NetworkConnectionError",
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 15724,
+          "cached_in": 122496,
+          "output_tokens": 1204,
+          "cost_usd": 0.006897,
+          "elapsed_s": 77.5
+        }
+      ]
+    },
+    "val-trig-05": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "avg_cost_usd": 0.001776,
+      "avg_elapsed_s": 64.4,
+      "trials": [
+        {
+          "trial": "val-trig-05__68KRA2F",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NetworkConnectionError",
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 3497,
+          "cached_in": 23680,
+          "output_tokens": 564,
+          "cost_usd": 0.001868,
+          "elapsed_s": 57.5
+        },
+        {
+          "trial": "val-trig-05__HcuGhUf",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NetworkConnectionError",
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 2988,
+          "cached_in": 15744,
+          "output_tokens": 667,
+          "cost_usd": 0.001791,
+          "elapsed_s": 73.4
+        },
+        {
+          "trial": "val-trig-05__iyUnDCT",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NetworkConnectionError",
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 3060,
+          "cached_in": 15616,
+          "output_tokens": 548,
+          "cost_usd": 0.001669,
+          "elapsed_s": 62.4
+        }
+      ]
+    },
+    "val-trig-06": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "avg_cost_usd": 0.001157,
+      "avg_elapsed_s": 45.4,
+      "trials": [
+        {
+          "trial": "val-trig-06__XG8ytpy",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 1234,
+          "cached_in": 49792,
+          "output_tokens": 499,
+          "cost_usd": 0.001268,
+          "elapsed_s": 41.0
+        },
+        {
+          "trial": "val-trig-06__btDtMQp",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 1228,
+          "cached_in": 49536,
+          "output_tokens": 422,
+          "cost_usd": 0.001172,
+          "elapsed_s": 51.5
+        },
+        {
+          "trial": "val-trig-06__jPKFPca",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 1057,
+          "cached_in": 40704,
+          "output_tokens": 392,
+          "cost_usd": 0.001032,
+          "elapsed_s": 43.6
+        }
+      ]
+    },
+    "val-trig-07": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "avg_cost_usd": 0.001143,
+      "avg_elapsed_s": 48.1,
+      "trials": [
+        {
+          "trial": "val-trig-07__BsYKLa4",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 896,
+          "cached_in": 33152,
+          "output_tokens": 759,
+          "cost_usd": 0.001379,
+          "elapsed_s": 42.5
+        },
+        {
+          "trial": "val-trig-07__SdBwYPR",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 809,
+          "cached_in": 32384,
+          "output_tokens": 449,
+          "cost_usd": 0.000976,
+          "elapsed_s": 52.1
+        },
+        {
+          "trial": "val-trig-07__uJ6ZpjD",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 830,
+          "cached_in": 32896,
+          "output_tokens": 522,
+          "cost_usd": 0.001073,
+          "elapsed_s": 49.7
+        }
+      ]
+    },
+    "val-trig-08": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "avg_cost_usd": 0.005204,
+      "avg_elapsed_s": 71.7,
+      "trials": [
+        {
+          "trial": "val-trig-08__Bmf4G3j",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 19201,
+          "cached_in": 73984,
+          "output_tokens": 647,
+          "cost_usd": 0.006981,
+          "elapsed_s": 79.2
+        },
+        {
+          "trial": "val-trig-08__K5wa9Pb",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 19065,
+          "cached_in": 80000,
+          "output_tokens": 723,
+          "cost_usd": 0.007067,
+          "elapsed_s": 73.8
+        },
+        {
+          "trial": "val-trig-08__TnSzyK8",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 2777,
+          "cached_in": 35840,
+          "output_tokens": 431,
+          "cost_usd": 0.001565,
+          "elapsed_s": 62.1
+        }
+      ]
+    },
+    "val-trig-09": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "avg_cost_usd": 0.006522,
+      "avg_elapsed_s": 74.3,
+      "trials": [
+        {
+          "trial": "val-trig-09__89tULFe",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 16688,
+          "cached_in": 117120,
+          "output_tokens": 1594,
+          "cost_usd": 0.007622,
+          "elapsed_s": 74.4
+        },
+        {
+          "trial": "val-trig-09__GLULeDE",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 13976,
+          "cached_in": 102784,
+          "output_tokens": 1104,
+          "cost_usd": 0.006134,
+          "elapsed_s": 83.5
+        },
+        {
+          "trial": "val-trig-09__rGxoGxV",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 14585,
+          "cached_in": 90112,
+          "output_tokens": 745,
+          "cost_usd": 0.00581,
+          "elapsed_s": 65.0
+        }
+      ]
+    },
+    "val-trig-10": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "avg_cost_usd": 0.00121,
+      "avg_elapsed_s": 52.3,
+      "trials": [
+        {
+          "trial": "val-trig-10__DefULTt",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 1734,
+          "cached_in": 51072,
+          "output_tokens": 564,
+          "cost_usd": 0.001503,
+          "elapsed_s": 55.7
+        },
+        {
+          "trial": "val-trig-10__EVBL8WP",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 1135,
+          "cached_in": 40704,
+          "output_tokens": 350,
+          "cost_usd": 0.001005,
+          "elapsed_s": 48.3
+        },
+        {
+          "trial": "val-trig-10__h5orBD3",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 1296,
+          "cached_in": 49152,
+          "output_tokens": 365,
+          "cost_usd": 0.001122,
+          "elapsed_s": 53.0
+        }
+      ]
+    }
+  }
+}

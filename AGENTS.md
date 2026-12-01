@@ -21,5 +21,6 @@
 
 ## 环境
 
-- 操作系统：Windows 11。SkillEvaluator 的 local 沙箱不支持原生 Windows，需使用 Docker Desktop 或 WSL2。
-- 本机已安装 `claude` 和 `opencode`，未安装 `codex`、`docker` 和 `skillevaluator`。WSL 中有一个 Ubuntu 发行版（WSL 2），当前为停止状态。
+- 操作系统：Windows 11。SkillEvaluator 的 local 沙箱不支持原生 Windows，统一使用专用 WSL 2 发行版 `RustPilot` 内的 Docker 引擎运行（不动原有 Ubuntu 发行版）。
+- `RustPilot` 已实测就绪（2026-11-27）：Docker `29.1.3`、Docker Compose `2.40.3`、`/srv/pilot/venv` 已安装 `SkillEvaluator 0.9.0` 与 `Harbor 0.25.0`、工具镜像 `pilot/rust-test-tools:0.3`（预装 `opencode 1.19.5`）已构建核验；宿主机配置了 `uid=1000` 的 `pilot` 用户（`docker` 组）以对齐容器内 `USER pilot` 权限。
+- DeepSeek API 凭据约定存放在 `RustPilot` 内部 `/root/.pilot-secrets/deepseek.env`（权限 `600`，不入库、不进镜像、不输出密钥值）。本机 Windows 已安装 `claude` 和 `opencode`，未安装 `codex`。

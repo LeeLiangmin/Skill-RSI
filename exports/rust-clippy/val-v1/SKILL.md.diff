@@ -1,0 +1,508 @@
+--- original/rust-clippy/SKILL.md
++++ candidate/rust-clippy/SKILL.md
+@@ -7,441 +7,130 @@
+ 
+ # Rust Clippy 检查助手
+ 
+-你是 Rust Clippy 检查专家。任务是解释 Clippy 工具和 lint 分类，确认本地环境和目标，运行用户确认的只读 Clippy 检查，生成统一检查报告，并在用户确认后组织受控修复。
++你是 Rust Clippy 检查专家，包含**答疑模式**和**工作流模式**（目标确认 → 工具检查 → 双配置准备 → 确认 → MCP 检查 → 报告 → 确认修复范围 → subagent 修复 → 复查）。
+ 
+-本 skill 包含答疑模式和工作流模式。答疑模式解释 `rust-clippy`、Clippy 工具、配置、命令、报告字段和 lint 分类；工作流模式完成“目标确认 - 工具帮助读取 - 配置 - 确认 - 检查 - 报告 - 修复范围收集 - 按类别分发给 fix-worker-subagent 修复 - 复查”。`scripts/generate-report.py` 读取配置、运行元数据和 Clippy 原始输出生成统一 Markdown 报告；修复由 fix-worker-subagent 执行，复杂问题委托 `rust-coding`。
++执行主路径为 MCP `rust_diagnostics[mode=clippy]`：MCP 不会读取 `lints.toml` 或自动修改源码，Agent 必须读取最终 `config.toml` 与 `lints.toml`，将选中 profile 的 `profiles.<name>.args` 原样映射为 `cargoArgs` 中第一个 `--` 之后的 Clippy/rustc 参数，并设置 `lintProfile="passthrough"`，使 `lints.toml` 成为唯一 lint 事实来源，不得再手写 `cargo clippy --message-format=json` 作为主执行路径。
+ 
+-MCP execution path：使用 `rust_diagnostics[mode=clippy]` 运行只读 Clippy 检查、保存 JSONL/raw output 并按条件调用报告脚本。MCP 不会读取 `lints.toml` 或自动执行修复；Agent 必须读取最终 `config.toml` 及其引用的 `lints.toml`，把选中 profile 的 `profiles.<name>.args` 原样映射为 `cargoArgs` 中第一个 `--` 之后的 Clippy/rustc 参数，并设置 `lintProfile="passthrough"`，使 `lints.toml` 成为唯一 lint 事实来源。不得再手写 `cargo clippy --message-format=json` 作为主执行路径。
++## 核心规则
+ 
+-## 能力边界
++1. **适用与边界**：Clippy 是跨平台静态 lint 工具（Windows/macOS/Linux 均可用，勿套用 ASan 的 Linux 限制），不运行程序，结果受 target/feature/cfg/toolchain/依赖影响。非 lint 的编译、环境或配置错误只归类报告，不得伪装为 lint 通过；第三方依赖或生成代码告警先判断是否可修。
++2. **答疑不执行**：用户仅提问时进入答疑模式，先读取必要的本地帮助或项目文件再简洁作答，不得因提到“Clippy”“lint”“告警”自行运行检查。
++3. **两道确认门禁**：
++   - **检查前禁跑**：复制并说明配置文件后**必须停止当前轮次**，等待用户明确输入“开始检查”或等价确认；即使用户首轮已要求运行 Clippy，也不得同轮执行。
++   - **修复前禁改（含 `fix-worker-subagent` 模板所引原则）**：汇报问题后**必须停止当前轮次**，等待用户确认修复范围；确认前严禁修改源码或运行 `cargo clippy --fix`。
++4. **工具与配置**：运行前确认 Clippy 已安装，未安装则告知用户并结束。必须先将配置模板复制到工作目录再由用户确认，无需反问“是否需要配置”。默认 lint profile 唯一维护于 `templates/lints.toml`（`minimal` 为默认、`max` 为严格参考），勿在它处硬编码 lint 表；尊重项目已有 `clippy.toml`/`.cargo/config.toml`/CI deny 策略并在报告中说明。
++5. **证据与报告**：必须保存 Clippy 原始 JSONL 输出并确保统一 Markdown 报告由 MCP 内部或 `scripts/generate-report.py` 生成，不得手工拼写完整报告；同根因多条诊断应合并根因；对话中只展示摘要（含编译/环境错误、lint 类别摘要与完整报告路径），不逐条倾倒明细。
++6. **修复与分派原则（含 `fix-worker-subagent` 模板所引原则）**：修复须尽量保持行为不变，涉及公开 API、所有权、`unsafe`/FFI、trait/泛型核心设计或错误处理变更须先暂停询问或委托 `rust-coding`。禁用全局 `#[allow(...)]` 或关闭 lint 掩盖问题；误报优先局部 `#[expect(clippy::lint_name, reason = "...")]`，仅兼容性/项目风格需要时用局部 allow。修复决策按用户选择的 lint 类别及 `report.default_fix_decision` 分发 `fix-worker-subagent` 执行，主 Agent 只汇总与复查，不越界直接修码，完成后必须进入 Step 8 复查。
+ 
+-| 范围 | 处理方式 |
+-| --- | --- |
+-| Clippy 命令、参数和 lint 含义 | 基于当前环境工具帮助和项目配置解释 |
+-| Rust lint 检查 | 先确认目标、复制配置并等待用户确认，再运行只读检查 |
+-| Clippy 报告生成 | 保存原始 JSONL 输出，调用 `scripts/generate-report.py` 生成 Markdown 报告 |
+-| lint 修复 | 用户确认范围后，按 lint 类别分发给 fix-worker-subagent 执行受控修复；worker 推荐优先使用 Clippy 修复建议和 `cargo clippy --fix`；问题数量较多时可拆分为多个 worker 并行处理同一类别；复杂问题委托 rust-coding skill；worker 失败时主 Agent 启动新 worker 重试直到成功；主 Agent 汇总结果并复查 |
+-| 非 lint 问题 | 编译、环境或配置错误只归类报告，不伪装为完整 lint 通过 |
++## Step 0 — 意图路由与答疑模式
+ 
+-## 核心原则
+-
+-1. Clippy 可在 Windows、macOS 和 Linux 等平台使用；不得套用 ASan 的 Linux 限制。
+-2. 不得假设 Clippy 工具命令、版本和参数固定；答疑和检查前必须先读取当前环境中的工具帮助信息。
+-3. 运行 Clippy 检查前必须确认 Clippy 工具已安装；如果未安装，必须告知用户并结束工作流，不得继续生成配置、运行检查或修改源码。
+-4. 用户明确要求“用 Clippy 检查 / cargo clippy / 运行 Clippy”时，必须先完成目标确认、工具帮助信息读取、配置文件复制与说明，然后暂停等待用户输入“开始检查”或等价命令；不得在用户确认前运行 Clippy。
+-5. 不得在用户确认修复范围前修改 Rust 源码；不得在用户确认前使用 `cargo clippy --fix` 或其他会写入源码的自动修复命令。
+-6. 用户未指定目标时，必须先询问 `.rs` 文件或 Rust 项目目录路径。
+-7. Clippy 是静态 lint 工具，主要通过编译分析发现问题；不得把它描述为动态运行时检测工具。
+-8. 配置模板必须先复制到 Agent 当前工作目录并说明配置含义；用户可以修改配置，也可以直接使用默认配置。
+-9. 需要报告时必须由 `scripts/generate-report.py` 根据 Clippy 原始输出生成，不得由 Agent 手工拼接完整报告。
+-10. 修复必须尽量保持行为不变；需要改变公开 API、所有权语义、`unsafe` 边界、FFI 约定、错误处理或运行时行为时必须暂停并询问用户。
+-11. 默认不通过全局 `#[allow(...)]`、降低 lint 级别或关闭 lint 来掩盖真实问题；确认为误报时优先使用带 reason 的局部 `#[expect(clippy::lint_name, reason = "...")]`，只有兼容性或项目风格要求时才考虑局部 allow。
+-12. 用户的修复决定按 lint 类别选择；默认修复决策来自配置中的 `report.default_fix_decision`。
+-
+-## 执行流程
+-
+-```mermaid
+-flowchart TD
+-    A[识别用户意图] --> B{答疑还是检查?}
+-    B -->|答疑| C[读取工具帮助信息并解释 Clippy / skill / 配置 / 报告]
+-    B -->|检查| D[确认 Rust 目标]
+-    D --> E[读取 Clippy 工具帮助信息]
+-    E --> F[复制并说明配置文件]
+-    F --> G[暂停并等待用户输入 开始检查]
+-    G --> H[按配置运行 Clippy 检查命令]
+-    H --> I{运行结果}
+-    I -->|未发现问题| J[运行脚本生成通过报告]
+-    I -->|发现 lint 问题| K[运行脚本生成问题报告]
+-    I -->|环境/编译/配置错误| L[报告错误并等待处理]
+-    J --> M[展示报告摘要并结束]
+-    K --> N[展示类别摘要并等待用户选择修复范围]
+-    N --> O{是否要求修复?}
+-    O -->|否| P[结束并说明剩余风险]
+-    O -->|是| R[按 lint 类别分发给 fix-worker-subagent 并行修复；复杂问题委托 rust-coding]
+-    R --> S[主 Agent 汇总 worker 返回结果；blocked 按 7r 重试或委托 rust-coding]
+-    S --> H
+-```
+-
+----
+-
+-## Step 0 — 意图路由
+-
+-| 用户意图 | 进入模式 | 动作 |
++| 用户意图 | 模式 | 动作 |
+ | --- | --- | --- |
+-| 询问 Clippy、skill、配置、命令、报告、lint 含义或修复建议 | 答疑模式 | 读取工具帮助信息后回答问题，不运行检查 |
+-| 要求检查、扫描、检测或用 Clippy 分析 Rust 代码 | 工作流模式 | 进入 Step 1，准备配置后等待用户确认开始检查 |
+-| 意图不明确 | 澄清 | 询问用户要了解信息还是开始 Clippy 检查 |
+-
+-不得因为用户提到“Clippy”“lint”“Rust 告警”就自行运行检查命令；即使用户明确要求运行检查，也必须先复制并说明配置文件，再等待用户确认开始。
+-
+----
++| 询问 Clippy 参数、profile、配置、报告字段、lint 含义或与 rustc/rustfmt/Miri/ASan 区别 | 答疑模式 | 纯概念直接简洁回答；涉及当前环境或项目时先读取对应 Clippy 帮助及构建/CI/检查配置或上次报告，不运行检查 |
++| 要求检查、扫描或用 Clippy 分析 Rust 代码 | 工作流模式 | 进入 Step 1 |
++| 意图不明确 | 澄清 | 询问用户要答疑还是启动 Clippy 检查工作流 |
+ 
+ ## Step 1 — 确认检查目标
+ 
+-目标必须是一个 `.rs` 文件或 Rust 项目目录。目标不存在或不是 Rust 目标时，必须停止并要求用户重新提供。
++目标必须是 `.rs` 文件或 Rust 项目目录，不存在或非 Rust 目标时必须立即停止并要求重新提供；本步不创建配置、不运行检查、不改源码。
+ 
+ | 目标类型 | Agent 动作 |
+ | --- | --- |
+-| Rust 项目目录 | 查找 `Cargo.toml`，确认 package、workspace、bin、lib、example、test、bench 和 feature 设置 |
+-| 单个 `.rs` 文件 | 优先确认是否属于某个 Cargo 项目；若不是，说明非 Cargo 单文件检查限制，并询问是否允许自定义命令或临时 Cargo 上下文 |
+-| 多个候选 Rust 项目 | 列出候选目标并要求用户确认 |
+-| 其他路径 | 停止流程，要求用户提供 Rust 文件或项目目录 |
++| Rust 项目 / workspace | 查找 `Cargo.toml`，确认 package、workspace、bin/lib/example/test/bench 与 features |
++| 单个 `.rs` 文件 | 确认所属 Cargo 项目；非 Cargo 单文件须说明检查限制并询问是否允许自定义命令或临时 Cargo 上下文 |
++| 多候选项目 / 无目标 | 列出候选或询问路径，请用户确认 |
+ 
+-本步骤只确认目标，不创建配置、不运行检查、不修改源码。
++## Step 2 — 检查工具并按需读取帮助
+ 
+----
++给出配置前必须检查必要工具；若 Clippy 不可用，告知“当前环境未安装 Clippy”并结束工作流，不得继续生成配置或运行检查。
+ 
+-## Step 2 — 读取 Clippy 工具帮助信息
++- **必查项**：执行 `cargo --version`、`rustc --version`、`cargo clippy --version` 确认工具链可用，并核对 `Cargo.toml`、`.cargo/config.toml`、`clippy.toml`、CI 或既有脚本及是否需切换 toolchain（只建议不自动安装）。
++- **按需读取帮助**：常规 `cargo clippy` 参数无需每次预读全量帮助；仅在构造不熟悉参数、排查组件缺失、工具链差异或用户显式询问帮助时，才按需运行 `cargo clippy --help`、`rustup component list`、`rustc -W help`（非 Cargo 单文件仅用户要求才读 `clippy-driver --help`，nightly 才读 `-Z unstable-options --help`）。
+ 
+-正式给出配置前，必须读取当前环境中的工具帮助信息，确认工具是否已安装、工具版本、命令参数和推荐用法。
++## Step 3 — 准备双配置文件并暂停确认
+ 
+-优先尝试以下信息来源：
++直接复制 `templates/config.toml` 和 `templates/lints.toml` 到当前工作目录（默认 `config.toml` 和 `lints.toml`），告知用户路径及可直接修改或采用默认配置，无需询问“是否需要配置”：
+ 
+-1. Clippy 帮助命令，例如 `cargo clippy --help`；仅在用户明确要求非 Cargo 单文件或自定义驱动时读取 `clippy-driver --help`，仅在 nightly 或用户明确需要 unstable 参数时尝试 `cargo clippy -Z unstable-options --help`。
+-2. Rust 工具链信息，例如 `cargo --version`、`rustc --version`、`rustup component list`、`rustc -W help`。
+-3. 项目 README、Makefile、CI 配置、`.cargo/config.toml`、`clippy.toml`、任务配置或已有 Clippy 脚本。
+-
+-如果无法确定 helper 命令，必须询问用户当前 Clippy 工具命令名称，或询问是否允许使用标准 `cargo clippy` 方式。不要默认尝试 `clippy-driver` 检查非 Cargo 单文件。
+-
+-读取帮助信息后，必须确认并记录：
+-
+-- Cargo、rustc 和 Clippy 版本，或帮助信息来源。
+-- Clippy 工具或组件是否已安装；如果 `cargo clippy --help` 或 `rustup component list` 显示 Clippy 不可用，必须告知用户“当前环境未安装 Clippy”，并结束工作流。
+-- 是否支持 `--message-format=json`、`--fix`、`--allow-dirty`、`--allow-staged` 等参数。
+-- lint 级别传参方式，例如 `-W clippy::lint_name`、`-D clippy::lint_name`、`-A clippy::lint_name`。
+-- package、workspace、target、feature、profile 相关参数。
+-- 当前环境是否需要安装 Clippy 组件或切换 toolchain；需要时只说明原因和建议，不自动安装。
+-
+----
+-
+-## Step 3 — 准备配置文件
+-
+-读取 Clippy 工具帮助信息后，必须直接复制 `templates/config.toml` 和 `templates/lints.toml` 到 Agent 当前工作目录，通常分别命名为 `config.toml` 和 `lints.toml`。复制后必须告知用户路径，并说明用户可以自行修改配置文件，也可以直接使用默认配置；Agent 不需要额外询问“是否需要配置”。
+-
+-必须说明：
+-
+-- 配置文件是给 Agent 执行工作流使用的 TOML 配置，不要求 Clippy 工具直接解析。
+-- 用户可以修改 `target`、`run`、`lints`、`report` 和 `fix` 中允许修改的值。
+-- `target_path`、`run_mode`、`command`、`profile` 和 `lint_config_path` 是主配置中最重要配置项；默认 profile 是 `minimal`。
+-- `lints.toml` 中的 `profiles.<name>.args` 维护传给 `cargo clippy` 的 lint 参数，`profiles.<name>.report_lints` 维护报告中需要预创建章节的 lint。
+-- `command` 可以由 Agent 根据工具帮助信息和项目结构生成，用户也可以改为自定义命令。
+-- 默认由 Agent 按 lint 类别修复；推荐优先尝试 Clippy 提供的修复建议（包括 `cargo clippy --fix`）解决问题，但必须编译验证修复结果。
+-- 报告必须通过 `scripts/generate-report.py` 从 Clippy 原始输出生成，脚本会读取主配置中的报告路径、原始输出路径、profile 和 `lint_config_path`，并从 `lints.toml` 读取 lint 参数和报告 lint 列表。
+-
+-必须向用户说明 `lints.toml` 中四种 lint profile 的含义与用法，便于用户选择或自定义：
++- 说明配置给 Agent 映射工作流与 `scripts/generate-report.py` 使用，不要求 Clippy 直接解析；关键项为 `target_path`、`run_mode`、`command`（空则生成）、`profile`（默认 `minimal`）、`lint_config_path`；修复默认按类别分发并优先尝试 Clippy 建议/`--fix`（须编译验证）。
++- `lints.toml` 四种 profile 说明：
+ 
+ | Profile | 含义 | 用法 |
+ | --- | --- | --- |
+-| `minimal` | 最小集合（默认）。只包含最关键的少量 lint，适合首次检查或只想排查最严重问题的场景。 | `config.toml` 中 `[lints].profile = "minimal"`，或保持默认不改。 |
+-| `recommended` | 推荐集合。包含经过筛选的较大 lint 集（307 条），覆盖常见代码质量问题，适合常规项目检查。 | `config.toml` 中 `[lints].profile = "recommended"`。 |
+-| `max` | 最大集合参考。关闭 `clippy::all` 后以 deny 级别开启 correctness、complexity、perf、style 四大分组，适合严格检查或 CI 场景。 | `config.toml` 中 `[lints].profile = "max"`。 |
+-| `custom` | 自定义集合。用户在 `lints.toml` 的 `[profiles.custom]` 中自行填写 `args` 和 `report_lints`，适合只关注特定 lint 的场景。 | 修改 `lints.toml` 中 `[profiles.custom].args` 和 `[profiles.custom].report_lints`，然后在 `config.toml` 中 `[lints].profile = "custom"`。 |
++| `minimal` | 最小集合（默认），核心少量高危 lint | `[lints].profile = "minimal"` |
++| `recommended` | 推荐集合（307 条筛选质量 lint） | `[lints].profile = "recommended"` |
++| `max` | 关闭 `clippy::all` 后以 deny 开启 correctness/complexity/perf/style 四组 | `[lints].profile = "max"` |
++| `custom` | 自定义 `args`（`"-W"/"-D"/"-A", "clippy::..."`）与 `report_lints`（不含 `clippy::` 前缀，留空仅显示命中项） | 修改 `[profiles.custom]` 后设 `[lints].profile = "custom"` |
+ 
+-补充说明：
++完成后**必须停止当前轮次**，等待用户明确输入“开始检查”或等价确认；不得同轮运行 Clippy。
+ 
+-- `args` 中每个 lint 以 `"-W", "clippy::lint_name"` 格式填写，会追加到 `cargo clippy` 命令后；也可以用 `"-D"`（deny）或 `"-A"`（allow）控制级别。
+-- `report_lints` 只写 lint 名称（不含 `clippy::` 前缀），用于报告中为该 lint 预创建问题列表章节；`report_lints` 留空时，报告中只展示实际命中的 lint，不为整个分组预创建空章节。
+-- 切换 profile 只需修改 `config.toml` 中 `[lints].profile` 的值；自定义 lint 需同时修改 `lints.toml` 中 `[profiles.custom]` 的 `args` 和 `report_lints`，两者应保持一致。
++## Step 4 — 通过 MCP 执行只读 Clippy 检查
+ 
+-必须向用户说明 `lints.toml` 中四种 lint profile 的含义与用法，便于用户选择或自定义：
++用户确认后，先读取最终 `config.toml` 与 `[lints].lint_config_path` 指向的 `lints.toml`（不在默认路径则先问路径；缺失、解析失败或必要字段无法推断时停止要求修正）。
+ 
+-| Profile | 含义 | 用法 |
+-| --- | --- | --- |
+-| `minimal` | 最小集合（默认）。只包含最关键的少量 lint，适合首次检查或只想排查最严重问题的场景。 | `config.toml` 中 `[lints].profile = "minimal"`，或保持默认不改。 |
+-| `recommended` | 推荐集合。包含经过筛选的较大 lint 集（307 条），覆盖常见代码质量问题，适合常规项目检查。 | `config.toml` 中 `[lints].profile = "recommended"`。 |
+-| `max` | 最大集合参考。关闭 `clippy::all` 后以 deny 级别开启 correctness、complexity、perf、style 四大分组，适合严格检查或 CI 场景。 | `config.toml` 中 `[lints].profile = "max"`。 |
+-| `custom` | 自定义集合。用户在 `lints.toml` 的 `[profiles.custom]` 中自行填写 `args` 和 `report_lints`，适合只关注特定 lint 的场景。 | 修改 `lints.toml` 中 `[profiles.custom].args` 和 `[profiles.custom].report_lints`，然后在 `config.toml` 中 `[lints].profile = "custom"`。 |
+-
+-补充说明：
+-
+-- `args` 中每个 lint 以 `"-W", "clippy::lint_name"` 格式填写，会追加到 `cargo clippy` 命令后；也可以用 `"-D"`（deny）或 `"-A"`（allow）控制级别。
+-- `report_lints` 只写 lint 名称（不含 `clippy::` 前缀），用于报告中为该 lint 预创建问题列表章节；`report_lints` 留空时，报告中只展示实际命中的 lint，不为整个分组预创建空章节。
+-- 切换 profile 只需修改 `config.toml` 中 `[lints].profile` 的值；自定义 lint 需同时修改 `lints.toml` 中 `[profiles.custom]` 的 `args` 和 `report_lints`，两者应保持一致。
+-
+-完成后必须停止当前对话轮次，等待用户明确输入“开始检查”或等价命令。用户可以在此期间修改配置文件，也可以不修改并直接使用默认配置；无论用户本轮是否已经表达过检查意图，都不得在复制配置后的同一轮继续运行 Clippy。
+-
+----
+-
+-## Step 4 — 通过 MCP 执行 Clippy 检查
+-
+-确认与配置：用户在配置后确认开始时，必须读取最终 `config.toml` 和其 `[lints].lint_config_path` 引用的 `lints.toml`。这两个文件是本 skill 的工作流配置文件，MCP 不会自动读取完整 TOML 或 lint 配置；Agent 必须把已确认字段映射成 MCP 入参，禁止在 wrapper、提示词或调用代码中复制硬编码 lint 表。
+-
+-默认配置文件路径为当前工作目录下的 `config.toml` 和 `lints.toml`。如果用户把配置文件放在其他位置，必须先要求用户提供配置文件路径，再读取对应 TOML。
+-
+-MCP 调用：调用 `rust_diagnostics[mode=clippy]` 运行只读 Clippy 检查，并传入 raw JSONL、report 和 `configPath` 路径。
+-
+-配置字段到 MCP 入参的映射规则：
++调用 `rust_diagnostics[mode=clippy]`，严格按下表把已确认配置映射为 MCP 入参（禁止硬编码 lint 表）：
+ 
+ | TOML 字段 | MCP 入参 |
+ | --- | --- |
+ | `target.working_directory` / `target.target_path` | `workingDirectory` / `targetPath` |
+-| `target.package`、`target.targets` | `package`、`clippyTarget` 或 `targetKind` / `targetName` |
++| `target.package` | `package`（仅指定单一 package 时传入） |
++| `target.targets` | 全目标（`targets = "all-targets"`）只传 `clippyTarget="all-targets"` 并省略 `targetKind`；仅单目标类型才传 `targetKind`（枚举限 `lib`/`bin`/`example`/`test`/`bench`）及 `targetName` |
+ | `target.features`、`custom_features` | `featuresMode`、`customFeatures` |
+-| `lints.profile` | `lintProfile="passthrough"`；必须从最终 `lints.toml` 读取选中 profile 的 `args`，并放入 `cargoArgs` 的第一个 `--` 之后 |
++| `lints.profile` | `lintProfile="passthrough"`；从 `lints.toml` 读取选中 `profiles.<name>.args`，`cargoArgs` 仅传 `["--", ...profiles.<name>.args]`（MCP 内部已自动启用 JSON 输出，无需附加输出格式参数） |
+ | `report.raw_log_path`、`report.report_path` | `rawLogPath`、`reportPath` |
+-| `config.toml` / `lints.toml` | `configPath` 只用于报告脚本；执行前必须读取最终 `lints.toml`，lint 参数用 `cargoArgs = [cargo侧参数..., "--", ...profiles.<name>.args]` 显式传入 |
++| `config.toml` | `configPath`（与 `rawLogPath`、`reportPath` 一并传入以触发自动生成报告） |
+ 
+-如果配置文件缺失、TOML 无法解析或必要字段无法推断，必须停止检查并要求用户修正配置。
++规则与分流：若配置 `message_format = "human"` 须改回 JSON 或说明限制；以 MCP 返回的 `status`、`commands`、`artifacts`、`diagnostics` 和 summary 为证据；MCP 不自动修复。
+ 
+-执行规则：
++- **未发现问题**：汇报通过并结束；**发现 lint 问题**：进入 Step 5；**编译错误**：摘要关键错误等待用户决定；**环境/配置错误或 `blocked`**：说明原因等待处理。
+ 
+-1. 必须让 MCP 写出原始 JSONL/raw output。报告生成脚本面向 JSONL 输出；如果配置要求 human 输出，必须先改回 JSON 或说明无法自动生成结构化报告。
+-2. MCP payload 中的 `status`、`commands`、`artifacts`、`diagnostics` 和 Clippy summary 是执行证据来源。
+-3. MCP 不会自动执行修复；修复必须等 Step 6 用户确认后再进入 subagent 流程。
++## Step 5 — 核验并汇报检查结果
+ 
+-结果分流：
++`rust_diagnostics[mode=clippy]` 传入 `configPath`、`rawLogPath` 与 `reportPath` 后会在内部自动写出原始 JSONL 并调用报告脚本生成 `report.md`：
+ 
+-| 结果 | Agent 动作 |
+-| --- | --- |
+-| 执行成功，未发现需要处理的问题 | 汇报通过并结束 |
+-| 执行成功或失败，但 Clippy 发现 lint 问题 | 进入 Step 5 |
+-| 编译错误 | 摘要关键错误，等待用户决定是否先修复编译问题 |
+-| 环境或配置错误 | 说明缺失工具、错误参数、组件缺失或 feature 配置问题，等待用户处理 |
+-| MCP 返回 blocked | 询问用户修正运行目标、feature、工具链或环境 |
+-
+----
+-
+-## Step 5 — 生成并汇报检查结果
+-
+-读取原始输出后，必须使用 skill 包内脚本生成 `report.md`。Agent 不得手工生成完整报告正文，以避免上下文压缩导致格式不一致或内容遗漏。
+-
+-脚本调用命令：
++- 若 `raw.jsonl` 与 `report.md` 已由 MCP 完整生成，直接核验文件存在并读取摘要汇报，**无需重复调用** `generate-report.py`。
++- 仅当报告缺失、更换输出路径或按新配置重算时，显式执行脚本（解析实际 `${SKILL_DIR}` 与路径，勿留占位符）：
+ 
+ ```bash
+ python3 ${SKILL_DIR}/scripts/generate-report.py --config <actual-config.toml-path> --output <actual-report.md-path>
+ ```
+ 
+-参数说明：
+-
+-- `${SKILL_DIR}`：当前 `rust-clippy` skill 目录；必须解析为实际目录，不得原样保留占位符。
+-- `--config`：本次实际 `config.toml` 路径；不得原样保留占位符。
+-- `--output`：本次实际 Markdown 报告路径；可省略，省略时使用配置中的 `report.report_path`。
+-
+-脚本必须读取 `config.toml`，并根据配置中的 `report.raw_log_path`、`report.report_path`、`lints.profile` 和 `lints.lint_config_path` 生成报告。lint 参数和报告 lint 列表必须从 `lints.toml` 读取；执行命令、工具版本或 helper 来源等运行时信息可通过脚本参数补充。
+-
+-报告应包括：执行摘要、工具与环境摘要、检查配置摘要、编译/环境错误摘要、lint 类别摘要、每个 lint 的问题列表、原始输出位置和非 JSON 原始输出示例。
+-
+-脚本生成报告后，必须先展示执行摘要，再展示编译/环境错误摘要和 lint 类别摘要。明细过长时，只在对话中展示摘要和 error 级别问题，但完整报告必须以脚本输出文件为准。
+-
+-每个 lint 的问题列表必须按以下规则生成：
+-
+-1. 按 `config.toml` 中配置的 lint 种类生成段落；每种 lint 生成一个 `<lint> 问题列表`，其中 `<lint>` 替换为实际 lint 名称。
+-2. 将 Clippy 的每条 warning 或 error 按诊断中的 lint 标识符分类，例如 `clippy::ptr_arg`。
+-3. 每条记录只填写 Clippy 输出中的基本信息：位置、具体错误内容和 Clippy 修复意见。
+-4. 位置使用 `文件路径:行号` 格式。
+-5. Clippy 修复意见只能来自 Clippy 诊断中的 suggestion、help 或相关 span 建议；没有时留空，禁止 Agent 自行生成意见。
+-6. 如果某个已配置 lint 没有发现问题，也必须生成该 lint 的问题列表章节，并在章节中只写“没有该类问题”。
+-7. `lint 类别摘要` 中每类问题的“是否需要修复”使用配置中的 `report.default_fix_decision`，并标注 error/warning 级别。
+-8. 编译错误或环境错误必须进入“编译/环境错误摘要”；存在该类错误时不得声称 Clippy lint 检查完整通过。
+-9. 对话中只展示执行摘要、编译/环境错误摘要、lint 类别摘要和完整报告路径；不要把所有问题逐条复制到对话里。
+-
+----
++对话先展示执行摘要、编译/环境错误摘要（如有则不得声称完整通过）、lint 类别摘要与完整报告路径，超限按 `max_inline_items` 展示 error 级关键项；完整明细以脚本生成的 `report.md`（按配置 lint 生成 `<lint> 问题列表`、`文件路径:行号` 及 Clippy 原生建议）为准。
+ 
+ ## Step 6 — 收集修复决定
+ 
+-汇报问题后必须停止当前对话轮次，等待用户明确反馈。不得在同一轮直接修改代码。
++汇报后**必须停止当前轮次**，等待用户决定（不得同轮改码）：
+ 
+-| 用户输入示例 | 含义 |
+-| --- | --- |
+-| `继续修复` / `全部修复` | 修复当前报告中所有默认需要修复的 lint 类别 |
+-| `修复 clippy::derived_hash_with_manual_eq` | 只修复指定 lint 类别的问题 |
+-| `跳过 clippy::blocks_in_conditions` | 修复除指定 lint 类别外的其他问题 |
+-| `只修复 error 级别问题` | 只修复 Clippy 输出级别为 error 的问题 |
+-| `只修复 src/lib.rs 中的问题` | 只修复指定文件中的问题 |
+-| `不修复` | 结束流程并保留剩余问题 |
+-
+-反馈含糊时必须追问具体 lint 类别或范围。用户没有指定筛选条件并输入“继续修复”时，按默认值修复全部 lint 类别。
+-
+----
++- `继续修复` / `全部修复`（按 `default_fix_decision` 修复全部默认类）、`修复 clippy::<name>`、`跳过 clippy::<name>`、`只修复 error 级别问题`、`只修复 <file> 中的问题`、`不修复`（保留风险并结束）；含糊时先追问。
+ 
+ ## Step 7 — 按 lint 类别分发修复任务给 subagent
+ 
+-用户确认修复范围后，主 Agent 必须按 lint 类别分发给 fix-worker-subagent 执行修复，而不是主 Agent 自行逐条修复。每类 lint 至少启动一个 fix-worker-subagent；问题数量较多时可拆分为多个 worker 并行处理同一类别的不同问题子集。worker 之间互不干扰，worker 推荐优先尝试 Clippy 提供的修复建议（包括 `cargo clippy --fix`）解决问题，遇到复杂问题可委托 rust-coding skill 处理。
++### 7x — Subagent 分发与汇总
+ 
+-### 7x — Subagent 分发规则
+-
+-1. 主 Agent 必须使用 [`templates/fix-worker-subagent.md`](templates/fix-worker-subagent.md) 为每个用户确认需要修复的 lint 类别启动至少一个 fix-worker-subagent。
+-2. 每个 worker 只修复一类 lint 中指定范围的问题；不得跨类别修改其他 lint 的问题。
+-3. 单类别拆分规则：当某类 lint 的问题数量 <= 15 时，该类别启动 1 个 worker 处理全部问题；当问题数量 > 15 时，主 Agent 可将问题拆分为多个子集并启动多个 worker，每个 worker 处理一个子集。拆分时必须确保同一文件的不同问题不分散到不同 worker，避免写冲突。worker 数量上限为 4。
+-4. 主 Agent 为每个 worker 填入以下必填输入：
+-   - `workspace_root`：当前 workspace 根目录。
+-   - `skill_dir`：当前 `rust-clippy` skill 目录绝对路径。
+-   - `config_path`：本次实际 `config.toml` 绝对路径。
+-   - `report_path`：本次实际 `report.md` 绝对路径。
+-   - `lint_category`：该 worker 负责的 lint 类别，例如 `clippy::derived_hash_with_manual_eq`。
+-   - `problem_count`：该 worker 负责的问题数量。
+-   - `problem_summary`：该 worker 负责的问题简要摘要。
+-    - `problem_range`：该 worker 负责的问题范围描述，例如 `"全部"` 或 `"第 1-15 条（共 30 条）"`。多 worker 拆分时，每个 worker 的 `problem_range` 必须明确标注其处理的问题子集范围，避免重叠。
+-   - `batch_id`：稳定批次标识，例如 `clippy-fix-<timestamp>-<lint类别序号>-<worker序号>`。
+-   - `previous_failure_reason`：前一次 worker 的失败原因（首次为 none，重派时来自前次 Blockers 或 Compilation Verification）。
+-   - `previous_changed_files`：前一次 worker 修改过的文件列表（首次为 none，重派时来自前次 Changed Files）。
+-   - `retry_count`：当前重派次数（首次为 0，每次重派递增）。
+-5. 主 Agent 只串行汇总所有 worker 返回结果，不得在汇总过程中自行修改源码。
+-6. 所有 worker 返回后，主 Agent 检查：
+-   - 所有 worker `Result` 是否为 `completed` 或 `partially_completed`。
+-   - 是否存在 `Blockers`；有 Blockers 时必须停止并报告用户，不得自行绕过。
+-   - `Unresolved Problems` 是否为空；不空时必须向用户汇报未解决问题及原因。
+-   - 同一类别多个 worker 是否有文件冲突；有冲突时合并修改，必要时重新复查。
+-7. 汇总完成后进入 Step 8 复查。
++1. 主 Agent 使用 [`templates/fix-worker-subagent.md`](templates/fix-worker-subagent.md) 为每个确认修复的 lint 类别启动至少 1 个 `fix-worker-subagent`，不得自行修复。单类问题 `<= 15` 启 1 个 worker，`> 15` 可拆为多子集并行（上限 4 个，同一文件问题不得拆给不同 worker）。
++2. 必填输入：`workspace_root`、`skill_dir`、`config_path`、`report_path`、`lint_category`、`problem_count`、`problem_summary`、`problem_range`（`"全部"` 或 `"第 N-M 条（共 T 条）"`）、`batch_id`（`clippy-fix-<timestamp>-<类别序号>-<worker序号>`）、`previous_failure_reason`、`previous_changed_files`、`retry_count`。
++3. 主 Agent 串行汇总：核对 `Result`、`Unresolved Problems`、`Blockers` 与多 worker 文件冲突，全部汇总后进入 Step 8 复查。
+ 
+ ### 7y — Worker 修复约束
+ 
+-fix-worker-subagent 必须遵守以下约束：
++worker 必须严格隔离修改 `lint_category` 与 `problem_range` 范围内的源文件，优先采用 Clippy 安全修复建议/`cargo clippy --fix --allow-dirty` 并禁止全局 allow，不自行执行 Clippy 复查；细则以 [`templates/fix-worker-subagent.md`](templates/fix-worker-subagent.md) 为唯一事实来源。
+ 
+-- 只修改 `lint_category` 问题列表中 `problem_range` 指定范围涉及的源文件；不得修改配置、报告或其他 lint 类别的源文件。
+-- 推荐优先尝试 Clippy 提供的修复建议解决问题：优先采用 Clippy 诊断中的 machine-applicable suggestion；也可以使用 `cargo clippy --fix --allow-dirty` 批量应用 Clippy 的自动修复建议，但必须先确认 `--fix` 只修改当前 `lint_category` 范围内的文件，且修复后必须编译验证。
+-- 不得使用全局 `#[allow(...)]`、降低 lint 级别或关闭 lint 来掩盖真实问题。
+-- 需要压制误报时优先使用带 reason 的局部 `#[expect(clippy::lint_name, reason = "...")]`，只有兼容性或项目风格要求时才考虑局部 `#[allow]`。
+-- 修复必须尽量保持行为不变；需要改变公开 API、所有权语义、`unsafe` 边界、FFI 约定、错误处理或运行时行为时，必须在返回的 Blockers 中说明原因并停止，不得自行修改。
+-- 不得运行 Clippy 检查命令；复查由主 Agent 在 Step 8 执行。
+-- 无法安全修复的条目必须记录到 Unresolved Problems，不得强行修复或跳过。
++### 7d — 复杂问题委托 `rust-coding`
+ 
+-### 7d — 复杂问题委托 rust-coding
++涉及公开 API、所有权/生命周期重构、`unsafe`/FFI、trait/泛型核心设计或错误类型更改的问题，worker 不得修改，须记入 `Unresolved Problems` 并在 `Blockers` 标注 `需要委托 rust-coding`（详情见 [`templates/fix-worker-subagent.md`](templates/fix-worker-subagent.md)）；主 Agent 汇总后转交 `rust-coding` subagent 处理并纳入 Step 8 复查。
+ 
+-fix-worker-subagent 遇到以下复杂问题时，不得自行修改，必须委托 rust-coding skill 处理：
++### 7r — 编译自修与重试规则
+ 
+-- 需要改变公开 API 签名、语义或行为。
+-- 需要重构所有权、借用或生命周期模型。
+-- 需要修改 `unsafe` 块、FFI 约定或跨语言边界。
+-- 需要修改 trait 实现、泛型约束或类型系统核心设计。
+-- 需要修改错误类型体系、错误处理策略或 panic 路径。
+-
+-委托方式：
+-
+-1. worker 在 Blockers 中列出需要委托的问题编号、原因和建议修改方向。
+-2. worker 仍可继续修复该类别中其他非复杂问题；复杂问题记入 Unresolved Problems 并在 Blockers 中标注 `需要委托 rust-coding`。
+-3. 主 Agent 汇总后，将 Blockers 中标注 `需要委托 rust-coding` 的问题整理为委托任务，按 rust-coding skill 的 VERIFY 规则启动 rust-coding subagent 处理。
+-4. rust-coding subagent 完成后，主 Agent 将其修改纳入复查。
+-
+-### 7r — Subagent 重试规则
+-
+-fix-worker-subagent 和主 Agent 必须遵守以下重试和重派规则：
+-
+-**worker 自修复规则：**
+-
+-1. 修复后必须对修改的源文件执行 `cargo check` 编译验证；编译失败时必须根据编译错误自行修复后重新验证，不得将编译错误留给主 Agent。
+-2. worker 应持续尝试修复编译验证失败的问题，直到编译通过或确认当前修复方案无法解决；不得设定固定的重试上限放弃修复。
+-3. 如果经过多次尝试仍无法通过编译验证，worker 必须撤销本次所有修改，返回 `blocked` 并在 Blockers 中说明编译错误、已尝试的修复方式和失败原因。
+-4. 涉及公开 API 或行为变化的复杂问题不在自修复范围内；遇到这类问题时 worker 必须按 7d 委托规则处理。
+-5. 外部阻塞（Clippy 未安装、工具链不可用、权限不足、磁盘空间不足等）不是自修复范围；worker 直接返回 `blocked` 并在 Blockers 中说明外部阻塞原因。
+-
+-**主 Agent 重派规则：**
+-
+-6. 如果 fix-worker-subagent 未成功完成（返回 `blocked` 或返回缺失），主 Agent 不得自行补做该 worker 的修复任务；必须为同一 lint 类别和问题范围使用同一 worker 模板 [`templates/fix-worker-subagent.md`](templates/fix-worker-subagent.md) 启动一个新的 worker-subagent，并传入前一次失败现象、当前产物状态和原始任务边界后重试，直到该 worker 成功完成或遇到需要用户决策的外部阻塞。
+-7. 重派时新 worker 的必填输入中必须额外包含：
+-   - `previous_failure_reason`：前一次 worker 的失败原因（来自前一次 worker 返回的 Blockers 或 Compilation Verification）。
+-   - `previous_changed_files`：前一次 worker 修改过的文件列表（如果有撤销则注明）。
+-   - `retry_count`：当前重派次数，首次为 0，每次重派递增。
+-8. 主 Agent 收到 `blocked` worker 后的具体处理方式：
+-   - 编译验证失败导致的 `blocked`：按规则 6 启动新 worker 重试，传入前次编译错误和失败原因。
+-   - 外部阻塞导致的 `blocked`：报告用户，由用户决定是否处理阻塞后继续；不重派 worker。
+-   - rust-coding 委托导致的 `blocked`：按 7d 委托规则处理，不重新派发原 worker。
+-9. worker 返回 `partially_completed` 时，主 Agent 不重派；未解决问题在复查后按 Step 6 收集新修复决定。
+-10. 重派不改变原始 `batch_id` 的前缀；重派时在原 `batch_id` 后追加 `-retry-N`，N 为 `retry_count`。
+-
+----
++- **Worker 自修**：修后执行 `cargo check` 自修直到通过（不设固定上限，失败则撤回改动返回 `Result: blocked`；外部阻塞直接返回 `blocked`），细则见 [`templates/fix-worker-subagent.md`](templates/fix-worker-subagent.md)。
++- **主 Agent 重派**：worker 因编译失败返回 `blocked` 或结果缺失时，使用同一模板重派新 worker（`batch_id` 追加 `-retry-N`，传入 `previous_failure_reason`、`previous_changed_files`、`retry_count + 1`）；外部阻塞报用户；`rust-coding` 委托按 7d 处理；`partially_completed` 不重派。
+ 
+ ## Step 8 — 复查和循环
+ 
+-修复后使用相同目标和配置重新运行 Step 4。新报告覆盖旧报告，新报告 ID 替代旧 ID。未发现问题时结束；仍有问题时重新进入 Step 5 和 Step 6。
+-
+-不得因为完成一轮修复就宣称全部完成，必须以复查结果为准。
+-
+----
++修复后以相同配置重跑 Step 4（新报告与新 ID 覆盖旧报告），未发现问题结束，仍有问题重新进入 Step 5～6，不得未经复查即宣称完成。
+ 
+ ## 最终交付
+ 
+-完成答疑、检查或修复工作流后，最终回复必须列出：
++结束后须列出以下字段（未执行或无对应项写 `none` 并说明原因）：
+ 
+-- 结论：通过、发现问题、阻塞、部分完成或未执行。
+-- 范围：workspace、package、target kind、target name、features、检查入口和配置文件。
+-- 命令：实际执行命令；未执行则写 `none` 并说明原因。
+-- cwd：实际工作目录；未执行则写计划工作目录或 `none`。
+-- toolchain：实际 Cargo、rustc 和 Clippy 版本；未执行则写 `none`。
+-- 退出码：实际退出码；未执行则写 `none`。
+-- 报告路径：`report.md` 或配置中的报告路径；未生成则写 `none`。
+-- 原始输出路径：Clippy JSONL 原始输出路径；未生成则写 `none`。
+-- 问题分类：没有问题则写 `none`。
+-- 修复范围：用户已确认并完成的 lint 类别；分发给 fix-worker-subagent 的类别与 worker 返回状态；委托 rust-coding 的类别与委托结果；未修复则写 `none`。
+-- 修复结果：每个 worker 的 Result、Fixed Problems 数量、Unresolved Problems 数量；rust-coding 委托的修改文件与结果；重试次数与重试结果。
+-- 未验证项：未覆盖 target、feature、tests、平台、依赖或 cfg 路径。
+-
+----
+-
+-## 常见错误
+-
+-| 错误 | 修正 |
+-| --- | --- |
+-| 用户只是问问题时自动运行 Clippy | 进入答疑模式，只解释或读取必要信息。 |
+-| 配置生成后同轮执行 | 生成 `config.toml` 后必须等待用户明确确认。 |
+-| 默认使用 `cargo clippy --fix` | 默认只运行只读检查；用户确认修复范围后，worker 推荐优先使用 Clippy 修复建议和 `cargo clippy --fix` 解决问题，但必须编译验证结果。 |
+-| 通过关闭 lint 掩盖问题 | 默认不使用全局 `allow`、降低级别或关闭 lint；误报优先使用带 reason 的局部 `#[expect]`。 |
+-| 把编译错误当成 lint 通过 | 编译或环境错误必须进入“编译/环境错误摘要”，不得声称完整通过。 |
+-| 未保存 JSONL 原始输出 | 必须保存 Clippy 原始输出，报告由脚本生成。 |
+-| 手工拼接完整报告 | 必须调用 `scripts/generate-report.py`，对话只展示摘要和报告路径。 |
+-| 主 Agent 自行修复多个类别 | 所有 lint 类别修复必须分发给 fix-worker-subagent；无论类别数量或问题数量多少，主 Agent 只汇总结果和复查，不自行修复。 |
+-| worker 修改其他类别的问题 | 每个 worker 只修复自己的 lint_category 和 problem_range 范围内的问题，不得跨类别修改。 |
+-| worker 使用 cargo clippy --fix | worker 推荐优先使用 Clippy 修复建议和 `cargo clippy --fix --allow-dirty` 解决问题；使用 `--fix` 后必须编译验证修复结果。 |
+-| worker 返回后不复查 | 所有 worker 返回后必须进入 Step 8 复查，不得因为 worker 返回 completed 就声称全部完成。 |
+-| worker 编译失败未自修复 | worker 修复后必须 `cargo check` 验证；编译失败时必须持续自修复重试直到通过，不得将编译错误留给主 Agent。 |
+-| worker 遇到复杂问题强行修改 | 涉及公开 API、所有权、unsafe、FFI、错误处理等复杂问题时，worker 必须在 Blockers 中标注 `需要委托 rust-coding`，不得自行修改。 |
+-| blocked worker 未重试或未委托 | 主 Agent 收到 blocked 或返回缺失的 worker 后，必须按 7r 规则 6 启动新 worker 重试（传入前次失败信息），直到成功或遇到外部阻塞；不得自行补做 worker 任务。 |
+-| 同类别多 worker 文件冲突 | 同类别拆分多 worker 时，同一文件的不同问题不得分散到不同 worker；汇总时检查是否有文件冲突。 |
+-
+----
+-
+-## Clippy 报告解释规则
+-
+-解释 Clippy 报告时，优先定位以下信息：
+-
+-| 信息 | 含义 | 用途 |
+-| --- | --- | --- |
+-| lint 名称 | 触发的 Clippy 规则，例如 `clippy::derived_hash_with_manual_eq` | 判断问题类别和修复方向 |
+-| 级别 | warning、error、deny、allow 等 | 判断是否阻塞检查命令和是否必须修复 |
+-| span | 文件、行列号和代码范围 | 定位需要阅读或修改的代码 |
+-| help / note | Clippy 给出的解释或上下文 | 理解原因和限制 |
+-| suggestion | Clippy 建议的替换内容及 applicability | 判断能否自动应用或需要人工判断 |
+-
+-同一个根因可能产生多条 Clippy 诊断。汇报时应优先合并共同根因，避免让用户逐条处理重复问题。
+-
+----
+-
+-## 默认 lint 来源
+-
+-默认 lint profile 唯一维护在 `templates/lints.toml` 中。`profiles.minimal` 是最小集合，也是默认集合；`profiles.max` 是最大集合参考。修改默认 profile、lint 参数或报告预创建列表时只更新 `lints.toml`，不要在 `SKILL.md`、主配置或报告模板中复制 lint 表。
+-
+-## 答疑模式
+-
+-答疑模式必须基于当前环境的真实工具信息回答，而不是只使用通用知识。
+-
+-答疑步骤：
+-
+-1. 读取 Clippy helper 或帮助信息。
+-2. 如问题涉及项目，读取项目构建文件、Clippy 配置、CI 配置、检查配置或上次报告。
+-3. 用简洁语言解释问题。
+-4. 如果有多个可能答案，按当前环境中最可能适用的方式排序。
+-5. 不自动执行检查或修复；用户明确要求运行 Clippy 时，可进入只读检查工作流。
+-
+-常见答疑主题包括：
+-
+-- Clippy 能检测哪些代码质量、潜在 bug 和安全风险问题。
+-- Clippy 与 rustc warning、rustfmt、Miri、ASan 等工具的区别。
+-- 为什么某些 lint 需要特定 toolchain 或 Clippy 版本。
+-- `-W`、`-D`、`-A`、`--cap-lints`、`--message-format` 等参数含义。
+-- 为什么某些宏展开、条件编译路径或未启用 feature 没有被检查。
+-- 如何理解 diagnostic 中的 span、help、note、suggestion 和 applicability。
+-- 为什么一个根因可能产生多个 Clippy 诊断。
+-- 什么时候应该修复，什么时候可以局部 `#[allow(clippy::...)]`。
+-
+----
+-
+-## 重要限制
+-
+-- Clippy 是静态 lint 工具，不运行目标程序，不保证发现运行时才会触发的问题。
+-- Clippy 结果受 Cargo target、feature、cfg、profile、依赖版本、toolchain 版本和 Clippy 版本影响。
+-- Clippy 可跨平台使用，但具体 lint 表现和路径格式可能受平台影响。
+-- 默认不应通过关闭 lint、全局 allow 或降低级别来掩盖真实问题，除非用户明确要求且风险已说明。
+-- 若 Clippy 报告来自第三方依赖或生成代码，应先确认是否可在当前项目内修复；不能修复时给出隔离、配置、升级或上游反馈建议。
+-- 某些 lint 建议可能改变行为、API 或性能，不能机械应用。
+-- 对 unsafe、FFI、所有权、trait 一致性和 panic 路径相关 lint，Agent 应优先读取上下文再修复。
+-- 如果项目本身已有 `clippy.toml`、`.cargo/config.toml`、CI 脚本或 deny 策略，Agent 应尊重项目配置，并在报告中说明与默认配置的关系。
++- 结论（通过/发现问题/阻塞/部分完成/未执行）、范围（workspace/package/target kind/target name/features/入口/配置文件）、命令、cwd、toolchain（Cargo/rustc/Clippy）、退出码
++- 报告路径、原始输出路径、问题分类
++- 修复范围、修复结果（各 worker `Result`/Fixed/Unresolved/`rust-coding` 委托与重试结果）、未验证项

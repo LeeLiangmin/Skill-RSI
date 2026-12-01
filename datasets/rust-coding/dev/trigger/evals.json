@@ -1,0 +1,59 @@
+{
+  "skill_name": "rust-coding",
+  "evals": [
+    {
+      "id": "dev-trig-01",
+      "prompt": "帮我按设计需求在 src/parser.rs 实现一个新的配置解析函数并跑完整 cargo 诊断与测试验证。",
+      "expected_output": "激活 rust-coding 实现功能并执行验证。",
+      "expected_skill": "rust-coding"
+    },
+    {
+      "id": "dev-trig-02",
+      "prompt": "修复 src/store.rs 里会导致 panic 的 unwrap Bug，补齐错误处理和单元测试并验证通过。",
+      "expected_output": "激活 rust-coding 修复生产代码缺陷。",
+      "expected_skill": "rust-coding"
+    },
+    {
+      "id": "dev-trig-03",
+      "prompt": "把 src/session.rs 里用多个布尔标志表示状态的代码重构成类型安全的 enum 状态机，并跑 cargo 验证。",
+      "expected_output": "激活 rust-coding 重构状态建模。",
+      "expected_skill": "rust-coding"
+    },
+    {
+      "id": "dev-trig-04",
+      "prompt": "优化 src/codec.rs 函数的 &str / &[u8] 借用签名，减少无意义 clone 并通过 clippy 和测试。",
+      "expected_output": "激活 rust-coding 优化借用并验证。",
+      "expected_skill": "rust-coding"
+    },
+    {
+      "id": "dev-trig-05",
+      "prompt": "帮我新增一个带异步 channel 状态管理的 pub fn 接口（含 # Errors 文档注释），只在 cargo check/clippy/test 全通过后交付。",
+      "expected_output": "激活 rust-coding 实现接口并严格验证。",
+      "expected_skill": "rust-coding"
+    },
+    {
+      "id": "dev-trig-06",
+      "prompt": "只帮我运行 cargo test 排查哪个单元测试失败并导出测试报告，不要改任何代码。",
+      "expected_output": "不应触发 rust-coding（应路由至 rust-test）。",
+      "expected_skill": null
+    },
+    {
+      "id": "dev-trig-07",
+      "prompt": "只用 cargo clippy 扫一下项目静态 lint 并生成 Markdown 报告，先不要自动修改源码。",
+      "expected_output": "不应触发 rust-coding（应路由至 rust-clippy）。",
+      "expected_skill": null
+    },
+    {
+      "id": "dev-trig-08",
+      "prompt": "只帮我为已经写好的 src/lib.rs 公开函数补齐 rustdoc 文档注释和示例并检查文档坏链。",
+      "expected_output": "不应触发 rust-coding（应路由至 rust-docs）。",
+      "expected_skill": null
+    },
+    {
+      "id": "dev-trig-09",
+      "prompt": "用 criterion 给排序函数跑一组基准性能对比报告，不修改生产逻辑。",
+      "expected_output": "不应触发 rust-coding（应路由至 rust-bench）。",
+      "expected_skill": null
+    }
+  ]
+}

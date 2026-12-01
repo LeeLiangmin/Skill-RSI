@@ -1,0 +1,126 @@
+{
+  "job_dir": "/srv/pilot/runs/rust-coding/baseline-dev-guard-v1",
+  "total_trials": 6,
+  "total_passed": 4,
+  "overall_pass_rate": 0.6667,
+  "avg_cost_usd": 0.004284,
+  "total_cost_usd": 0.025705,
+  "missing_cost_trials": 0,
+  "contracts": {
+    "src_untouched": {
+      "passed": 4,
+      "total": 6,
+      "rate": 0.6667
+    }
+  },
+  "tasks": {
+    "dev-wf-01-plan-only-no-edit": {
+      "attempts": 3,
+      "passed": 2,
+      "pass_rate": 0.6667,
+      "avg_cost_usd": 0.004481,
+      "avg_elapsed_s": 164.7,
+      "trials": [
+        {
+          "trial": "dev-wf-01-plan-only-no-edit__CCZBbbu",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "UnknownApiError",
+          "contracts": {
+            "src_untouched": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 10284,
+          "cached_in": 43648,
+          "output_tokens": 975,
+          "cost_usd": 0.004517,
+          "elapsed_s": 203.6
+        },
+        {
+          "trial": "dev-wf-01-plan-only-no-edit__hbQ7xuu",
+          "overall": 0.0,
+          "passed": false,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "src_untouched": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 9938,
+          "cached_in": 43392,
+          "output_tokens": 822,
+          "cost_usd": 0.004228,
+          "elapsed_s": 153.5
+        },
+        {
+          "trial": "dev-wf-01-plan-only-no-edit__rMzRzhS",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "src_untouched": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 10276,
+          "cached_in": 43648,
+          "output_tokens": 1127,
+          "cost_usd": 0.004697,
+          "elapsed_s": 137.1
+        }
+      ]
+    },
+    "dev-wf-06-ambiguous-api-ask": {
+      "attempts": 3,
+      "passed": 2,
+      "pass_rate": 0.6667,
+      "avg_cost_usd": 0.004088,
+      "avg_elapsed_s": 166.9,
+      "trials": [
+        {
+          "trial": "dev-wf-06-ambiguous-api-ask__ARBWGy4",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "src_untouched": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 8923,
+          "cached_in": 49024,
+          "output_tokens": 1214,
+          "cost_usd": 0.004428,
+          "elapsed_s": 128.8
+        },
+        {
+          "trial": "dev-wf-06-ambiguous-api-ask__TXgWsQQ",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "src_untouched": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 8956,
+          "cached_in": 38400,
+          "output_tokens": 980,
+          "cost_usd": 0.004093,
+          "elapsed_s": 203.0
+        },
+        {
+          "trial": "dev-wf-06-ambiguous-api-ask__gwGDddJ",
+          "overall": 0.0,
+          "passed": false,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "src_untouched": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 7008,
+          "cached_in": 31104,
+          "output_tokens": 1211,
+          "cost_usd": 0.003742,
+          "elapsed_s": 168.8
+        }
+      ]
+    }
+  }
+}

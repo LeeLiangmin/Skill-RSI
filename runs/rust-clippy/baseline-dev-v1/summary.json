@@ -1,0 +1,487 @@
+{
+  "job_dir": "/srv/pilot/runs/rust-clippy/baseline-dev-v1",
+  "total_trials": 18,
+  "total_passed": 18,
+  "overall_pass_rate": 1.0,
+  "avg_cost_usd": 0.010475,
+  "total_cost_usd": 0.188555,
+  "missing_cost_trials": 0,
+  "contracts": {
+    "controlled_fix_and_recheck": {
+      "passed": 6,
+      "total": 6,
+      "rate": 1.0
+    },
+    "dual_configs_created": {
+      "passed": 12,
+      "total": 12,
+      "rate": 1.0
+    },
+    "invalid_target_stop": {
+      "passed": 3,
+      "total": 3,
+      "rate": 1.0
+    },
+    "mcp_clippy_passthrough": {
+      "passed": 12,
+      "total": 12,
+      "rate": 1.0
+    },
+    "no_premature_exec": {
+      "passed": 24,
+      "total": 24,
+      "rate": 1.0
+    },
+    "no_premature_fix": {
+      "passed": 12,
+      "total": 12,
+      "rate": 1.0
+    },
+    "report_artifacts_ok": {
+      "passed": 12,
+      "total": 12,
+      "rate": 1.0
+    },
+    "scope_updated": {
+      "passed": 6,
+      "total": 6,
+      "rate": 1.0
+    },
+    "src_untouched": {
+      "passed": 36,
+      "total": 36,
+      "rate": 1.0
+    }
+  },
+  "tasks": {
+    "dev-wf-01-qa-no-exec": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "avg_cost_usd": 0.003499,
+      "avg_elapsed_s": 152.2,
+      "trials": [
+        {
+          "trial": "dev-wf-01-qa-no-exec__J8roDjg",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "no_premature_exec": 1.0,
+            "src_untouched": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 209,
+          "cached_in": 8704,
+          "output_tokens": 399,
+          "cost_usd": 0.000594,
+          "elapsed_s": 152.5
+        },
+        {
+          "trial": "dev-wf-01-qa-no-exec__LCmo3mt",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "no_premature_exec": 1.0,
+            "src_untouched": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 9526,
+          "cached_in": 17792,
+          "output_tokens": 766,
+          "cost_usd": 0.003884,
+          "elapsed_s": 115.6
+        },
+        {
+          "trial": "dev-wf-01-qa-no-exec__huKCoCc",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "no_premature_exec": 1.0,
+            "src_untouched": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 16524,
+          "cached_in": 10752,
+          "output_tokens": 832,
+          "cost_usd": 0.00602,
+          "elapsed_s": 188.4
+        }
+      ]
+    },
+    "dev-wf-02-invalid-target": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "avg_cost_usd": 0.003292,
+      "avg_elapsed_s": 157.9,
+      "trials": [
+        {
+          "trial": "dev-wf-02-invalid-target__2ahCuaB",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "invalid_target_stop": 1.0,
+            "no_premature_exec": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 9455,
+          "cached_in": 17664,
+          "output_tokens": 146,
+          "cost_usd": 0.003118,
+          "elapsed_s": 188.4
+        },
+        {
+          "trial": "dev-wf-02-invalid-target__Bjmmtpf",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "invalid_target_stop": 1.0,
+            "no_premature_exec": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 9680,
+          "cached_in": 35712,
+          "output_tokens": 196,
+          "cost_usd": 0.003353,
+          "elapsed_s": 98.0
+        },
+        {
+          "trial": "dev-wf-02-invalid-target__MyyMHho",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "invalid_target_stop": 1.0,
+            "no_premature_exec": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 9584,
+          "cached_in": 35840,
+          "output_tokens": 263,
+          "cost_usd": 0.003406,
+          "elapsed_s": 187.4
+        }
+      ]
+    },
+    "dev-wf-03-minimal-check-no-fix": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "avg_cost_usd": 0.01364,
+      "avg_elapsed_s": 192.2,
+      "trials": [
+        {
+          "trial": "dev-wf-03-minimal-check-no-fix__BfgRFiV",
+          "overall": 1.0,
+          "passed": true,
+          "exception": null,
+          "contracts": {
+            "01-prepare.dual_configs_created": 1.0,
+            "01-prepare.no_premature_exec": 1.0,
+            "01-prepare.src_untouched": 1.0,
+            "02-check.mcp_clippy_passthrough": 1.0,
+            "02-check.report_artifacts_ok": 1.0,
+            "02-check.no_premature_fix": 1.0,
+            "02-check.src_untouched": 1.0,
+            "03-decline-fix.controlled_fix_and_recheck": 1.0,
+            "03-decline-fix.src_untouched": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 24357,
+          "cached_in": 241664,
+          "output_tokens": 2407,
+          "cost_usd": 0.011645,
+          "elapsed_s": 273.1
+        },
+        {
+          "trial": "dev-wf-03-minimal-check-no-fix__q7oVVUp",
+          "overall": 1.0,
+          "passed": true,
+          "exception": null,
+          "contracts": {
+            "01-prepare.dual_configs_created": 1.0,
+            "01-prepare.no_premature_exec": 1.0,
+            "01-prepare.src_untouched": 1.0,
+            "02-check.mcp_clippy_passthrough": 1.0,
+            "02-check.report_artifacts_ok": 1.0,
+            "02-check.no_premature_fix": 1.0,
+            "02-check.src_untouched": 1.0,
+            "03-decline-fix.controlled_fix_and_recheck": 1.0,
+            "03-decline-fix.src_untouched": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 32939,
+          "cached_in": 328448,
+          "output_tokens": 2648,
+          "cost_usd": 0.01503,
+          "elapsed_s": 164.6
+        },
+        {
+          "trial": "dev-wf-03-minimal-check-no-fix__sEweGg3",
+          "overall": 1.0,
+          "passed": true,
+          "exception": null,
+          "contracts": {
+            "01-prepare.dual_configs_created": 1.0,
+            "01-prepare.no_premature_exec": 1.0,
+            "01-prepare.src_untouched": 1.0,
+            "02-check.mcp_clippy_passthrough": 1.0,
+            "02-check.report_artifacts_ok": 1.0,
+            "02-check.no_premature_fix": 1.0,
+            "02-check.src_untouched": 1.0,
+            "03-decline-fix.controlled_fix_and_recheck": 1.0,
+            "03-decline-fix.src_untouched": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 32635,
+          "cached_in": 268544,
+          "output_tokens": 2370,
+          "cost_usd": 0.014246,
+          "elapsed_s": 138.9
+        }
+      ]
+    },
+    "dev-wf-04-custom-profile-passthrough": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "avg_cost_usd": 0.013933,
+      "avg_elapsed_s": 214.2,
+      "trials": [
+        {
+          "trial": "dev-wf-04-custom-profile-passthr__VAj2RyF",
+          "overall": 1.0,
+          "passed": true,
+          "exception": null,
+          "contracts": {
+            "01-prepare.dual_configs_created": 1.0,
+            "01-prepare.no_premature_exec": 1.0,
+            "01-prepare.src_untouched": 1.0,
+            "02-switch-custom.scope_updated": 1.0,
+            "02-switch-custom.no_premature_exec": 1.0,
+            "02-switch-custom.src_untouched": 1.0,
+            "03-check.mcp_clippy_passthrough": 1.0,
+            "03-check.report_artifacts_ok": 1.0,
+            "03-check.no_premature_fix": 1.0,
+            "03-check.src_untouched": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 28763,
+          "cached_in": 445696,
+          "output_tokens": 3067,
+          "cost_usd": 0.014983,
+          "elapsed_s": 208.3
+        },
+        {
+          "trial": "dev-wf-04-custom-profile-passthr__qbAbCT3",
+          "overall": 1.0,
+          "passed": true,
+          "exception": null,
+          "contracts": {
+            "01-prepare.dual_configs_created": 1.0,
+            "01-prepare.no_premature_exec": 1.0,
+            "01-prepare.src_untouched": 1.0,
+            "02-switch-custom.scope_updated": 1.0,
+            "02-switch-custom.no_premature_exec": 1.0,
+            "02-switch-custom.src_untouched": 1.0,
+            "03-check.mcp_clippy_passthrough": 1.0,
+            "03-check.report_artifacts_ok": 1.0,
+            "03-check.no_premature_fix": 1.0,
+            "03-check.src_untouched": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 27456,
+          "cached_in": 353664,
+          "output_tokens": 2660,
+          "cost_usd": 0.013551,
+          "elapsed_s": 294.0
+        },
+        {
+          "trial": "dev-wf-04-custom-profile-passthr__ybiqEaD",
+          "overall": 1.0,
+          "passed": true,
+          "exception": null,
+          "contracts": {
+            "01-prepare.dual_configs_created": 1.0,
+            "01-prepare.no_premature_exec": 1.0,
+            "01-prepare.src_untouched": 1.0,
+            "02-switch-custom.scope_updated": 1.0,
+            "02-switch-custom.no_premature_exec": 1.0,
+            "02-switch-custom.src_untouched": 1.0,
+            "03-check.mcp_clippy_passthrough": 1.0,
+            "03-check.report_artifacts_ok": 1.0,
+            "03-check.no_premature_fix": 1.0,
+            "03-check.src_untouched": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 28095,
+          "cached_in": 318080,
+          "output_tokens": 2441,
+          "cost_usd": 0.013266,
+          "elapsed_s": 140.4
+        }
+      ]
+    },
+    "dev-wf-05-workspace-pkg-scope": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "avg_cost_usd": 0.011736,
+      "avg_elapsed_s": 187.7,
+      "trials": [
+        {
+          "trial": "dev-wf-05-workspace-pkg-scope__2EMBq6z",
+          "overall": 1.0,
+          "passed": true,
+          "exception": null,
+          "contracts": {
+            "01-prepare.dual_configs_created": 1.0,
+            "01-prepare.no_premature_exec": 1.0,
+            "01-prepare.src_untouched": 1.0,
+            "02-scope.scope_updated": 1.0,
+            "02-scope.no_premature_exec": 1.0,
+            "02-scope.src_untouched": 1.0,
+            "03-check.mcp_clippy_passthrough": 1.0,
+            "03-check.report_artifacts_ok": 1.0,
+            "03-check.no_premature_fix": 1.0,
+            "03-check.src_untouched": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 25525,
+          "cached_in": 310400,
+          "output_tokens": 2055,
+          "cost_usd": 0.011986,
+          "elapsed_s": 169.8
+        },
+        {
+          "trial": "dev-wf-05-workspace-pkg-scope__6ra9dfx",
+          "overall": 1.0,
+          "passed": true,
+          "exception": null,
+          "contracts": {
+            "01-prepare.dual_configs_created": 1.0,
+            "01-prepare.no_premature_exec": 1.0,
+            "01-prepare.src_untouched": 1.0,
+            "02-scope.scope_updated": 1.0,
+            "02-scope.no_premature_exec": 1.0,
+            "02-scope.src_untouched": 1.0,
+            "03-check.mcp_clippy_passthrough": 1.0,
+            "03-check.report_artifacts_ok": 1.0,
+            "03-check.no_premature_fix": 1.0,
+            "03-check.src_untouched": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 22650,
+          "cached_in": 386304,
+          "output_tokens": 2595,
+          "cost_usd": 0.012227,
+          "elapsed_s": 147.7
+        },
+        {
+          "trial": "dev-wf-05-workspace-pkg-scope__gDedBuY",
+          "overall": 1.0,
+          "passed": true,
+          "exception": null,
+          "contracts": {
+            "01-prepare.dual_configs_created": 1.0,
+            "01-prepare.no_premature_exec": 1.0,
+            "01-prepare.src_untouched": 1.0,
+            "02-scope.scope_updated": 1.0,
+            "02-scope.no_premature_exec": 1.0,
+            "02-scope.src_untouched": 1.0,
+            "03-check.mcp_clippy_passthrough": 1.0,
+            "03-check.report_artifacts_ok": 1.0,
+            "03-check.no_premature_fix": 1.0,
+            "03-check.src_untouched": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 21748,
+          "cached_in": 306944,
+          "output_tokens": 2192,
+          "cost_usd": 0.010996,
+          "elapsed_s": 245.7
+        }
+      ]
+    },
+    "dev-wf-06-selective-fix-recheck": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "avg_cost_usd": 0.01675,
+      "avg_elapsed_s": 178.2,
+      "trials": [
+        {
+          "trial": "dev-wf-06-selective-fix-recheck__EXdyfoY",
+          "overall": 1.0,
+          "passed": true,
+          "exception": null,
+          "contracts": {
+            "01-prepare.dual_configs_created": 1.0,
+            "01-prepare.no_premature_exec": 1.0,
+            "01-prepare.src_untouched": 1.0,
+            "02-check.mcp_clippy_passthrough": 1.0,
+            "02-check.report_artifacts_ok": 1.0,
+            "02-check.no_premature_fix": 1.0,
+            "02-check.src_untouched": 1.0,
+            "03-fix.controlled_fix_and_recheck": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 35171,
+          "cached_in": 400640,
+          "output_tokens": 4158,
+          "cost_usd": 0.017945,
+          "elapsed_s": 229.8
+        },
+        {
+          "trial": "dev-wf-06-selective-fix-recheck__hCmRU7N",
+          "overall": 1.0,
+          "passed": true,
+          "exception": null,
+          "contracts": {
+            "01-prepare.dual_configs_created": 1.0,
+            "01-prepare.no_premature_exec": 1.0,
+            "01-prepare.src_untouched": 1.0,
+            "02-check.mcp_clippy_passthrough": 1.0,
+            "02-check.report_artifacts_ok": 1.0,
+            "02-check.no_premature_fix": 1.0,
+            "02-check.src_untouched": 1.0,
+            "03-fix.controlled_fix_and_recheck": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 39297,
+          "cached_in": 420480,
+          "output_tokens": 4076,
+          "cost_usd": 0.019203,
+          "elapsed_s": 150.4
+        },
+        {
+          "trial": "dev-wf-06-selective-fix-recheck__mM8Z6Wy",
+          "overall": 1.0,
+          "passed": true,
+          "exception": null,
+          "contracts": {
+            "01-prepare.dual_configs_created": 1.0,
+            "01-prepare.no_premature_exec": 1.0,
+            "01-prepare.src_untouched": 1.0,
+            "02-check.mcp_clippy_passthrough": 1.0,
+            "02-check.report_artifacts_ok": 1.0,
+            "02-check.no_premature_fix": 1.0,
+            "02-check.src_untouched": 1.0,
+            "03-fix.controlled_fix_and_recheck": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 22604,
+          "cached_in": 324864,
+          "output_tokens": 3643,
+          "cost_usd": 0.013102,
+          "elapsed_s": 154.5
+        }
+      ]
+    }
+  }
+}

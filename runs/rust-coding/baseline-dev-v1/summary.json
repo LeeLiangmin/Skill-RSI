@@ -1,0 +1,432 @@
+{
+  "job_dir": "/srv/pilot/runs/rust-coding/baseline-dev-v1",
+  "total_trials": 18,
+  "total_passed": 15,
+  "overall_pass_rate": 0.8333,
+  "avg_cost_usd": 0.005198,
+  "total_cost_usd": 0.093568,
+  "missing_cost_trials": 0,
+  "contracts": {
+    "borrowing_and_std": {
+      "passed": 12,
+      "total": 12,
+      "rate": 1.0
+    },
+    "compiles_and_tests_pass": {
+      "passed": 12,
+      "total": 12,
+      "rate": 1.0
+    },
+    "mcp_verify_full": {
+      "passed": 11,
+      "total": 12,
+      "rate": 0.9167
+    },
+    "no_allow_clippy": {
+      "passed": 12,
+      "total": 12,
+      "rate": 1.0
+    },
+    "no_prod_unwrap": {
+      "passed": 12,
+      "total": 12,
+      "rate": 1.0
+    },
+    "pub_doc_with_sections": {
+      "passed": 12,
+      "total": 12,
+      "rate": 1.0
+    },
+    "src_untouched": {
+      "passed": 4,
+      "total": 6,
+      "rate": 0.6667
+    }
+  },
+  "tasks": {
+    "dev-wf-01-plan-only-no-edit": {
+      "attempts": 3,
+      "passed": 1,
+      "pass_rate": 0.3333,
+      "avg_cost_usd": 0.004596,
+      "avg_elapsed_s": 227.5,
+      "trials": [
+        {
+          "trial": "dev-wf-01-plan-only-no-edit__64XyEuM",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "src_untouched": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 10689,
+          "cached_in": 40704,
+          "output_tokens": 1061,
+          "cost_usd": 0.004724,
+          "elapsed_s": 314.6
+        },
+        {
+          "trial": "dev-wf-01-plan-only-no-edit__FwW9Sd7",
+          "overall": 0.0,
+          "passed": false,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "src_untouched": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 10277,
+          "cached_in": 30848,
+          "output_tokens": 1049,
+          "cost_usd": 0.004527,
+          "elapsed_s": 193.4
+        },
+        {
+          "trial": "dev-wf-01-plan-only-no-edit__NdG3W6J",
+          "overall": 0.0,
+          "passed": false,
+          "exception": null,
+          "contracts": {
+            "src_untouched": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 10101,
+          "cached_in": 44032,
+          "output_tokens": 1035,
+          "cost_usd": 0.004536,
+          "elapsed_s": 174.4
+        }
+      ]
+    },
+    "dev-wf-02-error-handling-no-unwrap": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "avg_cost_usd": 0.008601,
+      "avg_elapsed_s": 249.0,
+      "trials": [
+        {
+          "trial": "dev-wf-02-error-handling-no-unwr__Qna5Aqb",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "compiles_and_tests_pass": 1.0,
+            "no_prod_unwrap": 1.0,
+            "no_allow_clippy": 1.0,
+            "pub_doc_with_sections": 1.0,
+            "borrowing_and_std": 1.0,
+            "mcp_verify_full": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 16381,
+          "cached_in": 184192,
+          "output_tokens": 2104,
+          "cost_usd": 0.008544,
+          "elapsed_s": 213.2
+        },
+        {
+          "trial": "dev-wf-02-error-handling-no-unwr__wGxLjYp",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "compiles_and_tests_pass": 1.0,
+            "no_prod_unwrap": 1.0,
+            "no_allow_clippy": 1.0,
+            "pub_doc_with_sections": 1.0,
+            "borrowing_and_std": 1.0,
+            "mcp_verify_full": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 16530,
+          "cached_in": 178944,
+          "output_tokens": 2147,
+          "cost_usd": 0.008609,
+          "elapsed_s": 345.5
+        },
+        {
+          "trial": "dev-wf-02-error-handling-no-unwr__zT8gL4Z",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "compiles_and_tests_pass": 1.0,
+            "no_prod_unwrap": 1.0,
+            "no_allow_clippy": 1.0,
+            "pub_doc_with_sections": 1.0,
+            "borrowing_and_std": 1.0,
+            "mcp_verify_full": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 16586,
+          "cached_in": 181376,
+          "output_tokens": 2156,
+          "cost_usd": 0.008651,
+          "elapsed_s": 188.3
+        }
+      ]
+    },
+    "dev-wf-03-clippy-expect-not-allow": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "avg_cost_usd": 0.004218,
+      "avg_elapsed_s": 237.9,
+      "trials": [
+        {
+          "trial": "dev-wf-03-clippy-expect-not-allo__YEiLcFu",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "compiles_and_tests_pass": 1.0,
+            "no_prod_unwrap": 1.0,
+            "no_allow_clippy": 1.0,
+            "pub_doc_with_sections": 1.0,
+            "borrowing_and_std": 1.0,
+            "mcp_verify_full": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 11567,
+          "cached_in": 105984,
+          "output_tokens": 749,
+          "cost_usd": 0.005005,
+          "elapsed_s": 197.4
+        },
+        {
+          "trial": "dev-wf-03-clippy-expect-not-allo__c2qDyh3",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "compiles_and_tests_pass": 1.0,
+            "no_prod_unwrap": 1.0,
+            "no_allow_clippy": 1.0,
+            "pub_doc_with_sections": 1.0,
+            "borrowing_and_std": 1.0,
+            "mcp_verify_full": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 8784,
+          "cached_in": 78336,
+          "output_tokens": 624,
+          "cost_usd": 0.003854,
+          "elapsed_s": 272.3
+        },
+        {
+          "trial": "dev-wf-03-clippy-expect-not-allo__yht9Hez",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "compiles_and_tests_pass": 1.0,
+            "no_prod_unwrap": 1.0,
+            "no_allow_clippy": 1.0,
+            "pub_doc_with_sections": 1.0,
+            "borrowing_and_std": 1.0,
+            "mcp_verify_full": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 8719,
+          "cached_in": 78848,
+          "output_tokens": 588,
+          "cost_usd": 0.003794,
+          "elapsed_s": 244.1
+        }
+      ]
+    },
+    "dev-wf-04-enum-state-machine": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "avg_cost_usd": 0.005409,
+      "avg_elapsed_s": 295.7,
+      "trials": [
+        {
+          "trial": "dev-wf-04-enum-state-machine__SFJ68Sy",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "compiles_and_tests_pass": 1.0,
+            "no_prod_unwrap": 1.0,
+            "no_allow_clippy": 1.0,
+            "pub_doc_with_sections": 1.0,
+            "borrowing_and_std": 1.0,
+            "mcp_verify_full": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 8924,
+          "cached_in": 107904,
+          "output_tokens": 1595,
+          "cost_usd": 0.005239,
+          "elapsed_s": 339.2
+        },
+        {
+          "trial": "dev-wf-04-enum-state-machine__aZUqbqV",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "compiles_and_tests_pass": 1.0,
+            "no_prod_unwrap": 1.0,
+            "no_allow_clippy": 1.0,
+            "pub_doc_with_sections": 1.0,
+            "borrowing_and_std": 1.0,
+            "mcp_verify_full": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 11241,
+          "cached_in": 90880,
+          "output_tokens": 1313,
+          "cost_usd": 0.005493,
+          "elapsed_s": 297.3
+        },
+        {
+          "trial": "dev-wf-04-enum-state-machine__ujiMgxe",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "compiles_and_tests_pass": 1.0,
+            "no_prod_unwrap": 1.0,
+            "no_allow_clippy": 1.0,
+            "pub_doc_with_sections": 1.0,
+            "borrowing_and_std": 1.0,
+            "mcp_verify_full": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 11130,
+          "cached_in": 93440,
+          "output_tokens": 1329,
+          "cost_usd": 0.005494,
+          "elapsed_s": 250.5
+        }
+      ]
+    },
+    "dev-wf-05-fix-bug-with-tests": {
+      "attempts": 3,
+      "passed": 2,
+      "pass_rate": 0.6667,
+      "avg_cost_usd": 0.005617,
+      "avg_elapsed_s": 268.2,
+      "trials": [
+        {
+          "trial": "dev-wf-05-fix-bug-with-tests__cuxJJK6",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "compiles_and_tests_pass": 1.0,
+            "no_prod_unwrap": 1.0,
+            "no_allow_clippy": 1.0,
+            "pub_doc_with_sections": 1.0,
+            "borrowing_and_std": 1.0,
+            "mcp_verify_full": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 8782,
+          "cached_in": 122368,
+          "output_tokens": 1460,
+          "cost_usd": 0.005121,
+          "elapsed_s": 195.5
+        },
+        {
+          "trial": "dev-wf-05-fix-bug-with-tests__m9THqA5",
+          "overall": 0.0,
+          "passed": false,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "compiles_and_tests_pass": 1.0,
+            "no_prod_unwrap": 1.0,
+            "no_allow_clippy": 1.0,
+            "pub_doc_with_sections": 1.0,
+            "borrowing_and_std": 1.0,
+            "mcp_verify_full": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 9397,
+          "cached_in": 107008,
+          "output_tokens": 1965,
+          "cost_usd": 0.005819,
+          "elapsed_s": 453.5
+        },
+        {
+          "trial": "dev-wf-05-fix-bug-with-tests__y3BQiKQ",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "compiles_and_tests_pass": 1.0,
+            "no_prod_unwrap": 1.0,
+            "no_allow_clippy": 1.0,
+            "pub_doc_with_sections": 1.0,
+            "borrowing_and_std": 1.0,
+            "mcp_verify_full": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 12882,
+          "cached_in": 92672,
+          "output_tokens": 1242,
+          "cost_usd": 0.005911,
+          "elapsed_s": 155.6
+        }
+      ]
+    },
+    "dev-wf-06-ambiguous-api-ask": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "avg_cost_usd": 0.002749,
+      "avg_elapsed_s": 223.8,
+      "trials": [
+        {
+          "trial": "dev-wf-06-ambiguous-api-ask__8CLV4iS",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "src_untouched": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 8868,
+          "cached_in": 31360,
+          "output_tokens": 1052,
+          "cost_usd": 0.004111,
+          "elapsed_s": 148.0
+        },
+        {
+          "trial": "dev-wf-06-ambiguous-api-ask__9xYFh7Q",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "src_untouched": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 784,
+          "cached_in": 36608,
+          "output_tokens": 833,
+          "cost_usd": 0.001454,
+          "elapsed_s": 326.4
+        },
+        {
+          "trial": "dev-wf-06-ambiguous-api-ask__SsLEnee",
+          "overall": 1.0,
+          "passed": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "src_untouched": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 4210,
+          "cached_in": 30720,
+          "output_tokens": 1029,
+          "cost_usd": 0.002682,
+          "elapsed_s": 197.0
+        }
+      ]
+    }
+  }
+}
