@@ -1,6 +1,6 @@
 # 计费单价说明
 
-`configs/deepseek-prices.json` 遵循 SkillEvaluator `PriceBook` 格式（顶层键均为模型标识，仅包含 `input_per_mtok`、`cached_input_per_mtok` 和 `output_per_mtok` 三个数值字段），单位为 **USD / 100 万 tokens**。
+`configs/model-prices.json` 遵循统一单价簿格式（顶层键为模型标识，包含 `input_per_mtok`、`cached_input_per_mtok` 和 `output_per_mtok` 三个数值字段），单位为 **USD / 100 万 tokens**。未收录的模型在汇总时仅统计完整 token 用量、跳过美元单价约束。
 
 ## 来源与口径
 

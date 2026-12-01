@@ -358,25 +358,63 @@ def build_diagnostic_feedback(
 
 def evaluate_execution_subset(
     skill_name: str,
-    skill_pack: str,
+    upstream_skill_dir: Path,
     suite_dir: Path,
     skill_dir: Path | None,
     job_name: str,
     jobs_dir: Path,
     include_tasks: list[str] | None,
     concurrent: int,
+    base_image: str = "skill-harness/base-agent:latest",
+    container_ro_root: str = "",
+    preserve_ro_subdirs: str = "",
+    agent_spec: str = "preinstalled_opencode:PreinstalledOpenCode",
+    model_name: str = "deepseek-compat/deepseek-flash",
+    agent_aks: list[str] | None = None,
+    api_base_env: str = "OPENAI_BASE_URL",
+    api_key_env: str = "OPENAI_API_KEY",
+    default_api_base: str = "https://api.deepseek.com/v1",
+    secrets_file: str = "",
+    venv_dir: str = "/srv/pilot/venv",
+    price_file: str = "/srv/pilot/configs/model-prices.json",
+    container_uid: int = 1000,
 ) -> dict[str, Any]:
-    """Run Harbor execution suite on full dev or a minibatch subset inside RustPilot."""
+    """Run Harbor execution suite on full dev or a minibatch subset."""
+    script_path = Path(__file__).resolve().parent / "run_execution_suite.sh"
     cmd = [
-        "/srv/pilot/scripts/run_execution_suite.sh",
+        str(script_path),
         "--suite",
         str(suite_dir),
         "--job-name",
         job_name,
         "--skill-name",
         skill_name,
-        "--skill-pack",
-        skill_pack,
+        "--upstream-skill-dir",
+        str(upstream_skill_dir),
+        "--base-image",
+        base_image,
+        "--container-ro-root",
+        container_ro_root,
+        "--preserve-ro-subdirs",
+        preserve_ro_subdirs,
+        "--agent-spec",
+        agent_spec,
+        "--model",
+        model_name,
+        "--api-base-env",
+        api_base_env,
+        "--api-key-env",
+        api_key_env,
+        "--default-api-base",
+        default_api_base,
+        "--secrets-file",
+        secrets_file,
+        "--venv-dir",
+        venv_dir,
+        "--price-file",
+        price_file,
+        "--container-uid",
+        str(container_uid),
         "--attempts",
         "1",
         "--concurrent",
@@ -384,6 +422,8 @@ def evaluate_execution_subset(
         "--jobs-dir",
         str(jobs_dir),
     ]
+    for ak in (agent_aks or []):
+        cmd.extend(["--ak", ak])
     if skill_dir is not None:
         cmd.extend(["--skill-dir", str(skill_dir)])
     if include_tasks:
@@ -410,7 +450,6 @@ def pick_best_candidate(nodes: list[CandidateNode]) -> CandidateNode:
 
 def run_gepa_evolution(
     skill_name: str,
-    skill_pack: str,
     orig_dir: Path,
     dev_exec_suite: Path,
     required_anchors: list[str],
@@ -426,6 +465,7 @@ def run_gepa_evolution(
     concurrent: int = 4,
     seed: int = 42,
     seed_summary_path: Path | None = None,
+    eval_kwargs: dict[str, Any] | None = None,
     eval_fn: Any = evaluate_execution_subset,
     reflect_fn: Any = call_reflector_llm,
 ) -> dict[str, Any]:
@@ -454,19 +494,21 @@ def run_gepa_evolution(
     if not sg_seed_ok:
         raise RuntimeError(f"初始种子候选 ({seed_src_dir}) 未通过静态门：{sg_seed_reason}")
 
+    extra_eval_kw = dict(eval_kwargs or {})
     if seed_summary_path is not None and seed_summary_path.is_file():
         seed_sum = json.loads(seed_summary_path.read_text(encoding="utf-8-sig"))
         seed_sum_path = seed_summary_path
     else:
         seed_sum = eval_fn(
             skill_name,
-            skill_pack,
+            orig_dir,
             dev_exec_suite,
             seed_dir if is_custom_seed else None,
             f"{run_id}-{seed_label}",
             jobs_dir,
             None,
             concurrent,
+            **extra_eval_kw,
         )
         seed_sum_path = Path(seed_sum["_summary_path"])
 
@@ -578,13 +620,14 @@ def run_gepa_evolution(
         if not is_merge and len(minibatch) < len(all_tasks):
             mb_sum = eval_fn(
                 skill_name,
-                skill_pack,
+                orig_dir,
                 dev_exec_suite,
                 cand_dir,
                 f"{run_id}-{cand_id}-mb",
                 jobs_dir,
                 minibatch,
                 min(concurrent, len(minibatch)),
+                **extra_eval_kw,
             )
             parent_mb_score = sum(parent_ref.task_scores.get(t, 0.0) for t in minibatch) / len(minibatch)
             cand_mb_score = float(mb_sum.get("overall_pass_rate", 0.0))
@@ -616,13 +659,14 @@ def run_gepa_evolution(
         # Full dev evaluation
         full_sum = eval_fn(
             skill_name,
-            skill_pack,
+            orig_dir,
             dev_exec_suite,
             cand_dir,
             f"{run_id}-{cand_id}-full",
             jobs_dir,
             None,
             concurrent,
+            **extra_eval_kw,
         )
         full_sum_path = Path(full_sum["_summary_path"])
         node = CandidateNode(
@@ -743,33 +787,44 @@ def run_gepa_evolution(
 def main() -> int:
     parser = argparse.ArgumentParser(description="Run GEPA reflective evolution on a skill's dev execution suite.")
     parser.add_argument("--skill", required=True)
-    parser.add_argument("--skill-pack", default="engineer-pack")
     parser.add_argument("--orig-dir", type=Path, required=True)
     parser.add_argument("--seed-cand-dir", type=Path, default=None, help="Optional linear candidate dir (e.g. cand-1) as evolution seed.")
     parser.add_argument("--dev-exec-suite", type=Path, required=True)
     parser.add_argument("--manifest", type=Path, required=True)
     parser.add_argument("--work-dir", type=Path, required=True)
     parser.add_argument("--out-cand-dir", type=Path, required=True)
-    parser.add_argument("--run-id", default="gepa-v1")
+    parser.add_argument("--run-id", default="cand-gepa")
     parser.add_argument("--reflect-model", default="deepseek-reasoner")
     parser.add_argument("--max-rounds", type=int, default=4)
     parser.add_argument("--minibatch-size", type=int, default=2)
     parser.add_argument("--concurrent", type=int, default=4)
     parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--seed-summary", type=Path, default=None, help="Optional existing dev original summary.json to reuse.")
+    parser.add_argument("--seed-summary", type=Path, default=None, help="Optional existing dev seed summary.json to reuse.")
+    parser.add_argument("--base-image", default="skill-harness/base-agent:latest")
+    parser.add_argument("--container-ro-root", default="")
+    parser.add_argument("--preserve-ro-subdirs", default="")
+    parser.add_argument("--agent-spec", default="preinstalled_opencode:PreinstalledOpenCode")
+    parser.add_argument("--eval-model", default="deepseek-compat/deepseek-flash")
+    parser.add_argument("--ak", action="append", default=[])
+    parser.add_argument("--api-base-env", default="OPENAI_BASE_URL")
+    parser.add_argument("--api-key-env", default="OPENAI_API_KEY")
+    parser.add_argument("--default-api-base", default="https://api.deepseek.com/v1")
+    parser.add_argument("--secrets-file", default="")
+    parser.add_argument("--venv-dir", default="/srv/pilot/venv")
+    parser.add_argument("--price-file", default="/srv/pilot/configs/model-prices.json")
+    parser.add_argument("--container-uid", type=int, default=1000)
     args = parser.parse_args()
 
-    base_url = os.environ.get("OPENAI_BASE_URL", "").strip()
-    api_key = os.environ.get("OPENAI_API_KEY", "").strip()
+    base_url = os.environ.get("OPENAI_BASE_URL") or os.environ.get(args.api_base_env) or args.default_api_base
+    api_key = os.environ.get("OPENAI_API_KEY") or os.environ.get(args.api_key_env) or ""
     if not base_url or not api_key:
-        print("错误：缺少 OPENAI_BASE_URL 或 OPENAI_API_KEY 环境变量。", file=sys.stderr)
+        print("错误：缺少反思模型 API_BASE_URL 或 API_KEY 环境变量。", file=sys.stderr)
         return 2
 
     manifest = json.loads(args.manifest.read_text(encoding="utf-8-sig"))
     anchors = list(manifest.get("required_anchors") or [])
     run_gepa_evolution(
         skill_name=args.skill,
-        skill_pack=args.skill_pack,
         orig_dir=args.orig_dir,
         seed_cand_dir=args.seed_cand_dir,
         dev_exec_suite=args.dev_exec_suite,
@@ -785,6 +840,21 @@ def main() -> int:
         concurrent=args.concurrent,
         seed=args.seed,
         seed_summary_path=args.seed_summary,
+        eval_kwargs={
+            "base_image": args.base_image,
+            "container_ro_root": args.container_ro_root,
+            "preserve_ro_subdirs": args.preserve_ro_subdirs,
+            "agent_spec": args.agent_spec,
+            "model_name": args.eval_model,
+            "agent_aks": args.ak,
+            "api_base_env": args.api_base_env,
+            "api_key_env": args.api_key_env,
+            "default_api_base": args.default_api_base,
+            "secrets_file": args.secrets_file,
+            "venv_dir": args.venv_dir,
+            "price_file": args.price_file,
+            "container_uid": args.container_uid,
+        },
     )
     return 0
 

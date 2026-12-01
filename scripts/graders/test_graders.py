@@ -11,6 +11,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from graders import (  # noqa: E402
     extract_activated_skills,
@@ -38,6 +39,9 @@ from evolve_gepa import (  # noqa: E402
     run_gepa_evolution,
     select_minibatch,
 )
+from harness_core.agents import resolve_harbor_agent_invocation  # noqa: E402
+from harness_core.config import TargetSpec, load_pack_config  # noqa: E402
+from harness_core.pack_scaffold import init_pack_workspace  # noqa: E402
 from summarize_run import analyze_trial_tool_efficiency, summarize_job  # noqa: E402
 
 
@@ -441,13 +445,14 @@ mod tests {
 
             def fake_eval(
                 _skill: str,
-                _pack: str,
+                _orig: Path,
                 _suite: Path,
                 cand_dir: Path | None,
                 job_name: str,
                 jobs_dir: Path,
                 include_tasks: list[str] | None,
                 _conc: int,
+                **_kw: object,
             ) -> dict:
                 txt = (cand_dir / "SKILL.md").read_text(encoding="utf-8") if cand_dir else orig_md
                 tasks_to_run = include_tasks or ["t1", "t2", "t3"]
@@ -478,7 +483,6 @@ mod tests {
 
             trace = run_gepa_evolution(
                 skill_name="demo-skill",
-                skill_pack="engineer-pack",
                 orig_dir=orig_dir,
                 dev_exec_suite=suite,
                 required_anchors=["ANCHOR_A"],
@@ -527,7 +531,6 @@ mod tests {
 
             trace_seeded = run_gepa_evolution(
                 skill_name="demo-skill",
-                skill_pack="engineer-pack",
                 orig_dir=orig_dir,
                 seed_cand_dir=cand1_dir,
                 dev_exec_suite=suite,
@@ -548,6 +551,46 @@ mod tests {
             self.assertIn("Step ['7y']", trace_seeded["history"][0]["reason"])
             self.assertEqual(trace_seeded["winner"]["overall_pass_rate"], 1.0)
             self.assertEqual((root / "out_seeded" / "references" / "guide.md").read_text(encoding="utf-8"), "精简参考。\n")
+
+    def test_generic_pack_scaffold_and_multi_agent_presets(self) -> None:
+        # 1. Agent presets + custom pass-through + fingerprint isolation
+        oc = TargetSpec(preset="opencode", model="deepseek-compat/deepseek-flash")
+        inv_oc_trig = resolve_harbor_agent_invocation(oc, track="trigger", early_stop=True)
+        self.assertEqual(inv_oc_trig["agent_spec"], "preinstalled_opencode:TriggerEarlyStopOpenCode")
+        self.assertTrue(any(ak.startswith("opencode_config=") for ak in inv_oc_trig["ak_flags"]))
+
+        cc = TargetSpec(preset="claude_code", model="anthropic/claude-sonnet-4-5", api_base_env="", api_key_env="")
+        inv_cc = resolve_harbor_agent_invocation(cc, track="trigger", early_stop=True)
+        self.assertEqual(inv_cc["agent_spec"], "claude_code")
+        self.assertEqual(inv_cc["api_key_env"], "ANTHROPIC_API_KEY")
+        self.assertNotEqual(oc.fingerprint, cc.fingerprint)
+
+        custom = TargetSpec(preset="custom", harbor_agent="goose", model="openai/gpt-4.1", agent_kwargs={"foo": "bar"})
+        inv_cu = resolve_harbor_agent_invocation(custom, track="execution")
+        self.assertEqual(inv_cu["agent_spec"], "goose")
+        self.assertIn("foo=bar", inv_cu["ak_flags"])
+
+        # 2. Generic external skill pack init & discovery
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ext_skills = root / "external-repo" / "skills"
+            (ext_skills / "web-audit").mkdir(parents=True)
+            (ext_skills / "web-audit" / "SKILL.md").write_text("---\nname: web-audit\n---\n# Web\n", encoding="utf-8")
+            (ext_skills / "sql-tune").mkdir(parents=True)
+            (ext_skills / "sql-tune" / "SKILL.md").write_text("---\nname: sql-tune\n---\n# SQL\n", encoding="utf-8")
+
+            pack_dir = init_pack_workspace(
+                name="ext-demo",
+                upstream_roots=[str(ext_skills)],
+                agent="codex",
+                model="openai/codex-mini-latest",
+                out_dir=root / "packs" / "ext-demo",
+            )
+            loaded = load_pack_config(str(pack_dir / "pack.toml"))
+            discovered = loaded.discover_upstream_skills()
+            self.assertEqual(sorted(discovered.keys()), ["sql-tune", "web-audit"])
+            self.assertEqual(loaded.target.preset, "codex")
+            self.assertEqual(loaded.target.model, "openai/codex-mini-latest")
 
 
 if __name__ == "__main__":

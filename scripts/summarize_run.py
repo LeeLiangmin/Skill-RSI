@@ -529,7 +529,7 @@ def export_trial_artifacts(
 
 def summarize_job(
     job_dir: Path,
-    prices: dict[str, float],
+    prices: dict[str, float] | None,
     target_skill: str | None = None,
     suite_dir: Path | None = None,
     collect_artifacts: bool = True,
@@ -571,7 +571,7 @@ def summarize_job(
 
         uncached, cached, out_tok, tok_ok = collect_trial_tokens(trial_dir)
         cost_usd = None
-        if tok_ok:
+        if tok_ok and prices is not None:
             cost_usd = (
                 uncached * prices["input_per_mtok"]
                 + cached * prices["cached_input_per_mtok"]
@@ -646,7 +646,7 @@ def summarize_job(
     total_n = len(all_trials)
     total_pass = sum(1 for t in all_trials if t["passed"])
     valid_costs = [t["cost_usd"] for t in all_trials if t["cost_usd"] is not None]
-    missing_cost = sum(1 for t in all_trials if t["cost_usd"] is None)
+    missing_cost = sum(1 for t in all_trials if not t["tokens_ok"])
     act_trials = [t["skill_activated"] for t in all_trials if t["skill_activated"] is not None]
 
     eff_trials = [
@@ -815,7 +815,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Summarize Harbor job or compare original vs candidate/release.")
     parser.add_argument("job_dir", nargs="?", type=Path, help="Harbor job directory containing trial subdirs.")
     parser.add_argument("--compare", nargs=2, type=Path, metavar=("ORIG_SUMMARY", "CAND_SUMMARY"), help="Compare two existing summary.json files directly.")
-    parser.add_argument("--price-file", type=Path, default=Path("/srv/pilot/configs/deepseek-prices.json"), help="JSON price file (Peak USD / 1M tokens).")
+    parser.add_argument("--price-file", type=Path, default=Path("/srv/pilot/configs/model-prices.json"), help="JSON price file (USD / 1M tokens).")
     parser.add_argument("--model", default="deepseek-compat/deepseek-flash", help="Model key in price file.")
     parser.add_argument("--skill", default="", help="Optional target skill name for trajectory activation detection.")
     parser.add_argument("--suite-dir", type=Path, help="Optional execution suite directory containing initial workspace files for diffing.")
@@ -834,8 +834,12 @@ def main() -> int:
     else:
         if args.job_dir is None:
             parser.error("必须提供 job_dir 或 --compare ORIG_SUMMARY CAND_SUMMARY")
-        price_book = json.loads(args.price_file.read_text(encoding="utf-8"))
-        prices = price_book[args.model]
+        prices: dict[str, float] | None = None
+        if args.price_file and args.price_file.is_file():
+            price_book = json.loads(args.price_file.read_text(encoding="utf-8-sig"))
+            prices = price_book.get(args.model)
+            if prices is None and "/" in args.model:
+                prices = price_book.get(args.model.split("/", 1)[1])
         summary = summarize_job(
             args.job_dir,
             prices,
@@ -843,6 +847,8 @@ def main() -> int:
             suite_dir=args.suite_dir,
             collect_artifacts=not args.no_artifacts,
         )
+        summary["model"] = args.model
+        summary["priced"] = prices is not None
         base = json.loads(args.baseline_summary.read_text(encoding="utf-8-sig")) if args.baseline_summary else None
 
     if base is not None:

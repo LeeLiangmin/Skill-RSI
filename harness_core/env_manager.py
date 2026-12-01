@@ -1,0 +1,184 @@
+"""Environment doctor, automated WSL2 / Linux setup, and layered Docker image builder."""
+
+from __future__ import annotations
+
+import subprocess
+from pathlib import Path
+
+from .config import HostConfig, PackConfig, REPO_ROOT
+from .executor import BaseExecutor, make_executor
+
+
+def run_env_doctor(pack: PackConfig) -> int:
+    """Inspect host, WSL/local backend, Docker daemon, Harbor venv, user uid=1000, secrets, and base image."""
+    hc = pack.host
+    mode = hc.resolved_backend()
+    print(f"=== Environment Doctor (pack={pack.name}, backend={mode}) ===")
+
+    if mode == "wsl":
+        proc = subprocess.run(
+            ["wsl.exe", "-d", hc.wsl_distro, "-u", "root", "--exec", "/usr/bin/true"],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            check=False,
+        )
+        if proc.returncode != 0:
+            print(f"  [FAIL] WSL 发行版 {hc.wsl_distro!r} 不可用。可执行 `wsl --install -d Ubuntu-24.04` 或在 configs/harness.toml 修改 wsl_distro。")
+            return 1
+        print(f"  [OK] WSL 发行版可达: {hc.wsl_distro}")
+
+    ex = make_executor(hc)
+    probe_script = f"""
+set +e
+echo "KERNEL=$(uname -sr)"
+if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
+  echo "DOCKER_OK=$(docker --version)"
+else
+  echo "DOCKER_MISSING"
+fi
+if [ -x {hc.venv_dir!r}/bin/harbor ]; then
+  echo "HARBOR_OK=$({hc.venv_dir!r}/bin/python -c 'import importlib.metadata as m; print(m.version(\"harbor\"))' 2>/dev/null || echo installed)"
+else
+  echo "HARBOR_MISSING"
+fi
+if id -u {hc.container_uid} >/dev/null 2>&1; then
+  echo "UID_OK=$(id -nu {hc.container_uid})({hc.container_uid})"
+else
+  echo "UID_MISSING"
+fi
+if [ -f {hc.secrets_env_file!r} ]; then
+  PERM=$(stat -c '%a' {hc.secrets_env_file!r} 2>/dev/null || echo unknown)
+  echo "SECRETS_OK={hc.secrets_env_file} (perm=$PERM)"
+else
+  echo "SECRETS_MISSING={hc.secrets_env_file}"
+fi
+if command -v docker >/dev/null 2>&1 && docker image inspect {pack.base_image!r} >/dev/null 2>&1; then
+  IMG_ID=$(docker image inspect --format '{{{{.Id}}}}' {pack.base_image!r})
+  echo "IMAGE_OK={pack.base_image} ($IMG_ID)"
+else
+  echo "IMAGE_MISSING={pack.base_image}"
+fi
+"""
+    res = ex.run_bash(probe_script, check=False, capture=True)
+    out = (res.stdout or b"").decode("utf-8", errors="replace")
+    failures = 0
+    warnings = 0
+    for line in out.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        if line.endswith("_MISSING") or "_MISSING=" in line:
+            if line.startswith("SECRETS_MISSING") or line.startswith("IMAGE_MISSING"):
+                warnings += 1
+                print(f"  [WARN] {line}")
+            else:
+                failures += 1
+                print(f"  [FAIL] {line}")
+        else:
+            print(f"  [OK] {line}")
+
+    up_skills = pack.discover_upstream_skills()
+    if up_skills:
+        print(f"  [OK] 上游技能发现: {len(up_skills)} 个 ({', '.join(list(up_skills)[:6])}{'...' if len(up_skills) > 6 else ''})")
+    else:
+        warnings += 1
+        print(f"  [WARN] 未在 pack.toml 的 upstream.roots 中扫描到任何 SKILL.md: {pack.upstream_roots}")
+
+    if failures:
+        print(f"DOCTOR=FAIL (failures={failures}, warnings={warnings}) -> 请运行 `python scripts/harness.py env setup --pack {pack.name}`")
+        return 1
+    print(f"DOCTOR=PASS (failures=0, warnings={warnings})")
+    return 0
+
+
+def run_env_setup(
+    pack: PackConfig,
+    harbor_version: str = "0.25.0",
+    pypi_index: str = "",
+) -> int:
+    """Provision execution host (WSL2 or local Linux): user uid=1000, dirs, Python venv + Harbor, secrets template."""
+    hc = pack.host
+    ex = make_executor(hc)
+    pip_idx_flag = f"-i {pypi_index!r}" if pypi_index else ""
+    setup_script = f"""
+export DEBIAN_FRONTEND=noninteractive
+if ! command -v python3 >/dev/null 2>&1 || ! python3 -m venv --help >/dev/null 2>&1; then
+  apt-get update && apt-get install -y --no-install-recommends python3 python3-venv python3-pip ca-certificates curl git tar
+fi
+
+if ! command -v docker >/dev/null 2>&1; then
+  echo "WARN: 未检测到 docker CLI，请先安装 Docker Engine (Ubuntu: apt-get install docker.io docker-buildx docker-compose-v2) 或启用 Docker Desktop WSL 集成。" >&2
+fi
+
+if ! id -u {hc.container_uid} >/dev/null 2>&1; then
+  useradd --create-home --uid {hc.container_uid} --shell /bin/bash {hc.container_user}
+fi
+if getent group docker >/dev/null 2>&1; then
+  usermod -aG docker "$(id -nu {hc.container_uid})" || true
+fi
+
+mkdir -p {hc.remote_root!r}/staged {hc.remote_root!r}/packs
+chown -R {hc.container_uid}:{hc.container_uid} {hc.remote_root!r}
+
+if [ ! -x {hc.venv_dir!r}/bin/python ]; then
+  python3 -m venv {hc.venv_dir!r}
+fi
+{hc.venv_dir!r}/bin/pip install --upgrade pip {pip_idx_flag}
+if ! {hc.venv_dir!r}/bin/python -c "import harbor" >/dev/null 2>&1; then
+  {hc.venv_dir!r}/bin/pip install {pip_idx_flag} "harbor=={harbor_version}"
+fi
+
+SECRETS_DIR="$(dirname {hc.secrets_env_file!r})"
+mkdir -p "$SECRETS_DIR"
+chmod 700 "$SECRETS_DIR"
+if [ ! -f {hc.secrets_env_file!r} ]; then
+  cat > {hc.secrets_env_file!r} <<'EOF'
+# Fill in your model API credentials (chmod 600, never committed)
+OPENAI_BASE_URL={pack.target.default_api_base}
+OPENAI_API_KEY=
+EOF
+  chmod 600 {hc.secrets_env_file!r}
+  echo "[SETUP] 已生成密钥模板文件（请填入 API Key）: {hc.secrets_env_file}"
+fi
+echo "[SETUP_DONE] root={hc.remote_root} venv={hc.venv_dir}"
+"""
+    ex.run_bash(setup_script, check=True)
+    return run_env_doctor(pack)
+
+
+def build_layered_images(
+    pack: PackConfig,
+    build_base_agent: bool = False,
+    no_cache: bool = False,
+) -> int:
+    """Build generic `docker/base-agent` image and/or pack-specific toolchain image."""
+    ex = make_executor(pack.host)
+    nc_flag = "--no-cache" if no_cache else ""
+
+    if build_base_agent:
+        base_df_dir = REPO_ROOT / "docker" / "base-agent"
+        r_ctx = f"{ex.remote_root}/staged/image-build-base-agent"
+        ex.run_bash(f"rm -rf {r_ctx!r} && mkdir -p {r_ctx!r}")
+        ex.push_trees([(base_df_dir, "staged/image-build-base-agent")])
+        print("[IMAGE] 正在构建通用 Agent 基础镜像 skill-harness/base-agent:latest ...")
+        ex.run_bash(f"docker build {nc_flag} -t skill-harness/base-agent:latest {r_ctx!r}")
+
+    if pack.dockerfile is None or not pack.dockerfile.is_file():
+        print(f"[IMAGE] 技能包 {pack.name} 未声明独立 Dockerfile，直接使用镜像: {pack.base_image}")
+        return 0
+
+    r_pack_ctx = f"{ex.remote_root}/staged/image-build-{pack.name}"
+    ex.run_bash(f"rm -rf {r_pack_ctx!r} && mkdir -p {r_pack_ctx!r}")
+    mappings: list[tuple[Path, str]] = [
+        (pack.dockerfile.parent, f"staged/image-build-{pack.name}"),
+    ]
+    for arc_sub, local_src in pack.docker_context_roots.items():
+        if local_src.exists():
+            mappings.append((local_src, f"staged/image-build-{pack.name}/{arc_sub}"))
+    ex.push_trees(mappings)
+    df_rel = pack.dockerfile.name
+    print(f"[IMAGE] 正在构建技能包工具链镜像 {pack.base_image} ...")
+    ex.run_bash(f"docker build {nc_flag} -f {r_pack_ctx!r}/{df_rel} -t {pack.base_image!r} {r_pack_ctx!r}")
+    print(f"[IMAGE_DONE] {pack.base_image}")
+    return 0

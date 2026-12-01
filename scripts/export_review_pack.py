@@ -474,10 +474,17 @@ def main() -> int:
     parser.add_argument("--holdout-trig-rel", "--val-trig-cand", dest="holdout_trig_rel", type=Path, required=True)
     parser.add_argument("--gate-json", type=Path, required=True)
     parser.add_argument("--judge-json", type=Path, default=None, help="Optional holdout-judge-<ver>.json from judge_artifacts.py")
-    parser.add_argument("--image", default="pilot/rust-pilot-tools:0.4")
+    parser.add_argument("--pack-name", default="default-pack")
+    parser.add_argument("--upstream-commit", default="untracked")
+    parser.add_argument("--host-label", default="Linux / Docker")
+    parser.add_argument("--agent-label", default="opencode")
+    parser.add_argument("--model-label", default="deepseek-compat/deepseek-flash")
+    parser.add_argument("--fingerprint", default="")
+    parser.add_argument("--price-label", default="configs/model-prices.json")
+    parser.add_argument("--image", default="skill-harness/base-agent:latest")
     parser.add_argument(
         "--image-digest",
-        default="sha256:dbe98192b24cb050c52e4409ba13bf0197dc18a71d934b27c39e5246c3df892c",
+        default="",
     )
     parser.add_argument("--change-summary", required=True)
     parser.add_argument("--out-dir", type=Path, required=True)
@@ -532,20 +539,20 @@ def main() -> int:
     )
 
     manifest = {
+        "pack": args.pack_name,
         "skill": args.skill,
         "version": args.version,
+        "target_fingerprint": args.fingerprint or f"{args.agent_label}__{args.model_label}",
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "environment": {
-            "host": "RustPilot (WSL 2, Ubuntu 24.04)",
-            "docker": "29.1.3 (buildx 0.30.1)",
-            "docker_compose": "2.40.3",
+            "host": args.host_label,
             "image": args.image,
             "image_digest": args.image_digest,
             "harbor": "0.25.0",
-            "agent": "opencode 1.19.5 (PreinstalledOpenCode / TriggerEarlyStopOpenCode)",
-            "model": "deepseek-compat/deepseek-flash",
-            "price_file": "configs/deepseek-prices.json (Peak USD)",
-            "upstream_rustbot_commit": "84078944",
+            "agent": args.agent_label,
+            "model": args.model_label,
+            "price_file": args.price_label,
+            "upstream_commit": args.upstream_commit,
         },
         "releases": {
             "original_dir": str(args.original_dir),
@@ -569,7 +576,10 @@ def main() -> int:
     lines: list[str] = []
     lines.append(f"# `{args.skill}` 留出集最终验收审阅报告（`{args.version}`）")
     lines.append("")
-    lines.append(f"**6 项准入条件自动判定结论：`{gate.get('verdict', '未知')}`**（最终是否采用由人工决定，本流程不自动修改 `rustbot/`）。")
+    lines.append(
+        f"**6 项准入条件自动判定结论：`{gate.get('verdict', '未知')}`**"
+        f"（技能包：`{args.pack_name}`，目标指纹：`{manifest['target_fingerprint']}`；最终是否采用由人工决定，本流程不自动修改上游仓库）。"
+    )
     if gate.get("reasons_reject"):
         lines.append("")
         lines.append("退回原因：")
@@ -616,11 +626,25 @@ def main() -> int:
         f"| 文本长度 | `SKILL.md` 字符数 | {base_chars_map.get('SKILL.md', 0):,} | {cand_chars_map.get('SKILL.md', 0):,} | "
         f"{cand_chars_map.get('SKILL.md', 0) - base_chars_map.get('SKILL.md', 0):+,} ({pct_delta(cand_chars_map.get('SKILL.md', 0), base_chars_map.get('SKILL.md', 0))}) |"
     )
-    lines.append(
-        f"| 运行成本 | `holdout/execution` 单次均价（Peak USD） | ${ex_b['avg_cost_usd']:.5f} | ${ex_c['avg_cost_usd']:.5f} | {pct_delta(ex_c['avg_cost_usd'], ex_b['avg_cost_usd'])} |"
+    orig_avg_cost = f"${ex_b['avg_cost_usd']:.5f}" if ex_b.get("avg_cost_usd") is not None else "未配置单价"
+    rel_avg_cost = f"${ex_c['avg_cost_usd']:.5f}" if ex_c.get("avg_cost_usd") is not None else "未配置单价"
+    avg_cost_delta = (
+        pct_delta(ex_c["avg_cost_usd"], ex_b["avg_cost_usd"])
+        if (ex_b.get("avg_cost_usd") is not None and ex_c.get("avg_cost_usd") is not None)
+        else "N/A"
+    )
+    orig_tot_cost = f"${ex_b['total_cost_usd']:.5f}" if ex_b.get("total_cost_usd") is not None else "未配置单价"
+    rel_tot_cost = f"${ex_c['total_cost_usd']:.5f}" if ex_c.get("total_cost_usd") is not None else "未配置单价"
+    tot_cost_delta = (
+        pct_delta(ex_c["total_cost_usd"], ex_b["total_cost_usd"])
+        if (ex_b.get("total_cost_usd") is not None and ex_c.get("total_cost_usd") is not None)
+        else "N/A"
     )
     lines.append(
-        f"| 运行成本 | `holdout/execution` 总费用（Peak USD） | ${ex_b['total_cost_usd']:.5f} | ${ex_c['total_cost_usd']:.5f} | {pct_delta(ex_c['total_cost_usd'], ex_b['total_cost_usd'])} |"
+        f"| 运行成本 | `holdout/execution` 单次均价（USD） | {orig_avg_cost} | {rel_avg_cost} | {avg_cost_delta} |"
+    )
+    lines.append(
+        f"| 运行成本 | `holdout/execution` 总费用（USD） | {orig_tot_cost} | {rel_tot_cost} | {tot_cost_delta} |"
     )
     lines.append(
         f"| Token 均值 | 未缓存输入 / 缓存命中 / 输出（tokens/次） | {tok_b['uncached_in']:.0f} / {tok_b['cached_in']:.0f} / {tok_b['output_tokens']:.0f} | "
@@ -658,7 +682,7 @@ def main() -> int:
         )
 
     lines.append("")
-    lines.append("### 触发评测逐题（含全量 19 个兄弟技能竞争）")
+    lines.append("### 触发评测逐题（含技能包内全量竞争技能）")
     lines.append("")
     lines.append("| 用例 | 原版通过 | 冻结通过 | 原版均价 | 冻结均价 |")
     lines.append("| --- | --- | --- | --- | --- |")
@@ -684,10 +708,11 @@ def main() -> int:
     lines.append("")
     lines.append("## 6. 版本与环境清单")
     lines.append("")
-    lines.append(f"- 上游 `rustbot` 提交：`84078944`（原版文本 SHA-256：`{base_hash[:16]}...`）")
+    lines.append(f"- 技能包：`{args.pack_name}`，上游基准提交：`{args.upstream_commit}`（原版文本 SHA-256：`{base_hash[:16]}...`）")
     lines.append(f"- 冻结版本快照：`{args.release_dir}`（文本 SHA-256：`{cand_hash[:16]}...`）")
-    lines.append(f"- 基础镜像：`{args.image}`（`{args.image_digest[:15]}...`），执行底座：`Harbor 0.25.0`")
-    lines.append("- Agent / 模型：`opencode 1.19.5` + `deepseek-compat/deepseek-flash`，单价口径：`configs/deepseek-prices.json`（Peak USD）")
+    digest_sfx = f"（`{args.image_digest[:19]}...`）" if args.image_digest else ""
+    lines.append(f"- 基础镜像：`{args.image}`{digest_sfx}，执行底座：`Harbor 0.25.0`（宿主：`{args.host_label}`）")
+    lines.append(f"- Agent / 模型：`{args.agent_label}` + `{args.model_label}`，单价口径：`{args.price_label}`")
     lines.append(f"- 原始运行目录：`{ex_b['job_dir']}`、`{ex_c['job_dir']}`、`{tr_b['job_dir']}`、`{tr_c['job_dir']}`")
     lines.append("")
     lines.append("## 7. 人工决定记录")

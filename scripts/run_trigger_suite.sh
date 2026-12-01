@@ -1,79 +1,103 @@
 #!/usr/bin/env bash
-# 在 RustPilot 中运行单轮触发集（复用 pilot/rust-test-tools:0.3 + PreinstalledOpenCode + 全部 19 个兄弟 skill）。
-# 通过预构建共享 docker_image 避免每题重复构建层，大幅加速 10×3 触发集运行。
-# 用法：
-#   /srv/pilot/scripts/run_trigger_suite.sh \
-#     --evals /srv/pilot/datasets/rust-test/val/trigger/evals.json \
-#     --job-name trigger-base-val-v1 \
-#     [--skill-dir /srv/pilot/snapshots/rust-test/cand-ab] \
-#     [--attempts 3] [--concurrent 4]
+# 通用多技能竞争触发评测运行器（支持任意技能包目录、任意 Harbor Agent 与模型）。
 set -euo pipefail
 
 EVALS_FILE=""
 JOB_NAME=""
+UPSTREAM_SKILLS_ROOT=""
 SKILL_DIR=""
-SKILL_PACK="engineer-pack"
-BASE_IMAGE="pilot/rust-pilot-tools:0.4"
 EXTRA_SKILLS_DIR=""
+BASE_IMAGE="skill-harness/base-agent:latest"
+CONTAINER_RO_ROOT=""
+PRESERVE_RO_SUBDIRS=""
+AGENT_SPEC="preinstalled_opencode:TriggerEarlyStopOpenCode"
+MODEL_NAME="deepseek-compat/deepseek-flash"
+AGENT_AKS=()
+API_BASE_ENV="OPENAI_BASE_URL"
+API_KEY_ENV="OPENAI_API_KEY"
+DEFAULT_API_BASE="https://api.deepseek.com/v1"
+SECRETS_FILE=""
+VENV_DIR="/srv/pilot/venv"
+PRICE_FILE="/srv/pilot/configs/model-prices.json"
+CONTAINER_UID=1000
 ATTEMPTS=3
 CONCURRENT=8
-EARLY_STOP=1
 MAX_STEPS=6
-JOBS_DIR="/srv/pilot/runs/rust-test"
+JOBS_DIR=""
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --evals) EVALS_FILE="$2"; shift 2 ;;
     --job-name) JOB_NAME="$2"; shift 2 ;;
+    --upstream-skills-root) UPSTREAM_SKILLS_ROOT="$2"; shift 2 ;;
     --skill-dir) SKILL_DIR="$2"; shift 2 ;;
-    --skill-pack) SKILL_PACK="$2"; shift 2 ;;
-    --base-image) BASE_IMAGE="$2"; shift 2 ;;
     --extra-skills-dir) EXTRA_SKILLS_DIR="$2"; shift 2 ;;
+    --base-image) BASE_IMAGE="$2"; shift 2 ;;
+    --container-ro-root) CONTAINER_RO_ROOT="$2"; shift 2 ;;
+    --preserve-ro-subdirs) PRESERVE_RO_SUBDIRS="$2"; shift 2 ;;
+    --agent-spec) AGENT_SPEC="$2"; shift 2 ;;
+    --model) MODEL_NAME="$2"; shift 2 ;;
+    --ak) AGENT_AKS+=("$2"); shift 2 ;;
+    --api-base-env) API_BASE_ENV="$2"; shift 2 ;;
+    --api-key-env) API_KEY_ENV="$2"; shift 2 ;;
+    --default-api-base) DEFAULT_API_BASE="$2"; shift 2 ;;
+    --secrets-file) SECRETS_FILE="$2"; shift 2 ;;
+    --venv-dir) VENV_DIR="$2"; shift 2 ;;
+    --price-file) PRICE_FILE="$2"; shift 2 ;;
+    --container-uid) CONTAINER_UID="$2"; shift 2 ;;
     --attempts) ATTEMPTS="$2"; shift 2 ;;
     --concurrent) CONCURRENT="$2"; shift 2 ;;
-    --early-stop) EARLY_STOP=1; shift 1 ;;
-    --no-early-stop) EARLY_STOP=0; shift 1 ;;
     --max-steps) MAX_STEPS="$2"; shift 2 ;;
     --jobs-dir) JOBS_DIR="$2"; shift 2 ;;
     *) echo "Unknown arg: $1" >&2; exit 2 ;;
   esac
 done
 
-if [ -z "$EVALS_FILE" ] || [ -z "$JOB_NAME" ]; then
-  echo "Usage: $0 --evals FILE --job-name NAME [--skill-dir DIR] [--attempts 3] [--concurrent 4]" >&2
+if [ -z "$EVALS_FILE" ] || [ -z "$JOB_NAME" ] || [ -z "$UPSTREAM_SKILLS_ROOT" ] || [ -z "$JOBS_DIR" ]; then
+  echo "Usage: $0 --evals FILE --job-name NAME --upstream-skills-root DIR --jobs-dir DIR [--skill-dir DIR]" >&2
   exit 2
 fi
 
-SECRETS_FILE="${PILOT_SECRETS_FILE:-/root/.pilot-secrets/deepseek.env}"
-if [ -z "${OPENAI_API_KEY:-}" ] && [ -f "$SECRETS_FILE" ]; then
+SCRIPTS_ROOT="$(cd "$(dirname "$0")" && pwd)"
+
+if [ -z "${!API_KEY_ENV:-}" ] && [ -n "$SECRETS_FILE" ] && [ -f "$SECRETS_FILE" ]; then
   set -a
   # shellcheck disable=SC1090
   . "$SECRETS_FILE"
   set +a
 fi
-if [ -z "${OPENAI_API_KEY:-}" ]; then
-  echo "ERROR: OPENAI_API_KEY 未配置。" >&2
+if [ -z "${!API_KEY_ENV:-}" ] && [ -n "${OPENAI_API_KEY:-}" ]; then
+  export "${API_KEY_ENV}=${OPENAI_API_KEY}"
+fi
+if [ -z "${!API_KEY_ENV:-}" ]; then
+  echo "ERROR: 环境变量 ${API_KEY_ENV} 未配置。" >&2
   exit 1
 fi
-
-export OPENAI_BASE_URL="${OPENAI_BASE_URL:-https://api.deepseek.com/v1}"
-MODEL_ID="${MODEL_ID:-deepseek-flash}"
-
-HTTP_CODE="$(curl -sS --max-time 15 -o /dev/null -w '%{http_code}' \
-  "${OPENAI_BASE_URL%/}/models" \
-  -H "Authorization: Bearer ${OPENAI_API_KEY}")"
-if [ "$HTTP_CODE" != "200" ]; then
-  echo "ERROR: ${OPENAI_BASE_URL%/}/models 返回 HTTP ${HTTP_CODE}，提前中止。" >&2
-  exit 2
+if [ -z "${!API_BASE_ENV:-}" ] && [ -n "$DEFAULT_API_BASE" ]; then
+  export "${API_BASE_ENV}=${DEFAULT_API_BASE}"
 fi
 
-STAGED_DIR="/srv/pilot/staged/${JOB_NAME}"
-IMG_CTX="/srv/pilot/staged/${JOB_NAME}-imgctx"
-IMAGE_TAG="pilot/trigger-${JOB_NAME,,}:latest"
+BASE_VAL="${!API_BASE_ENV:-}"
+if [[ "$API_BASE_ENV" == "OPENAI_BASE_URL" && -n "$BASE_VAL" ]]; then
+  HTTP_CODE="$(curl -sS --max-time 15 -o /dev/null -w '%{http_code}' \
+    "${BASE_VAL%/}/models" \
+    -H "Authorization: Bearer ${!API_KEY_ENV}" || echo "000")"
+  if [ "$HTTP_CODE" != "200" ]; then
+    echo "ERROR: ${BASE_VAL%/}/models 返回 HTTP ${HTTP_CODE}，提前中止。" >&2
+    exit 2
+  fi
+fi
+
+STAGED_ROOT="$(dirname "$JOBS_DIR")/_staged"
+STAGED_DIR="${STAGED_ROOT}/${JOB_NAME}"
+IMG_CTX="${STAGED_ROOT}/${JOB_NAME}-imgctx"
+IMAGE_TAG="skill-harness/trigger-${JOB_NAME,,}:latest"
 rm -rf "$STAGED_DIR" "$IMG_CTX"
 mkdir -p "$STAGED_DIR" "$IMG_CTX"
 
-/srv/pilot/venv/bin/python - "$EVALS_FILE" "$STAGED_DIR" "$IMG_CTX" "$IMAGE_TAG" "${SKILL_DIR}" "${EXTRA_SKILLS_DIR}" "${BASE_IMAGE}" "${SKILL_PACK}" <<'PY'
+"$VENV_DIR/bin/python" - \
+  "$EVALS_FILE" "$STAGED_DIR" "$IMG_CTX" "$IMAGE_TAG" "$UPSTREAM_SKILLS_ROOT" \
+  "${SKILL_DIR}" "${EXTRA_SKILLS_DIR}" "${BASE_IMAGE}" "${CONTAINER_RO_ROOT}" "${PRESERVE_RO_SUBDIRS}" "${CONTAINER_UID}" <<'PY'
 import json
 import shutil
 import sys
@@ -83,73 +107,87 @@ evals_path = Path(sys.argv[1])
 staged_dir = Path(sys.argv[2])
 img_ctx = Path(sys.argv[3])
 image_tag = sys.argv[4]
-skill_dir = Path(sys.argv[5]) if sys.argv[5] else None
-extra_skills_dir = Path(sys.argv[6]) if len(sys.argv) > 6 and sys.argv[6] else None
-base_image = sys.argv[7] if len(sys.argv) > 7 and sys.argv[7] else "pilot/rust-pilot-tools:0.4"
-skill_pack = sys.argv[8] if len(sys.argv) > 8 and sys.argv[8] else "engineer-pack"
+up_root = Path(sys.argv[5])
+skill_dir = Path(sys.argv[6]) if sys.argv[6] else None
+extra_skills_dir = Path(sys.argv[7]) if sys.argv[7] else None
+base_image = sys.argv[8]
+ro_root = sys.argv[9].strip()
+preserve_csv = [x.strip() for x in sys.argv[10].split(",") if x.strip()]
+uid = int(sys.argv[11])
 
 data = json.loads(evals_path.read_text(encoding="utf-8"))
 target_skill = data.get("skill_name") or ""
 
-CARGO_TOML = """\
-[package]
-name = "sample-crate"
-version = "0.1.0"
-edition = "2021"
-"""
-
-LIB_RS = """\
-pub fn add(a: i32, b: i32) -> i32 {
-    a + b
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_add() {
-        assert_eq!(add(1, 2), 3);
-    }
-}
-"""
-
-ws = img_ctx / "workspace" / "src"
+# Generic minimal neutral workspace (allows custom `trigger_workspace` override in evals.json)
+ws = img_ctx / "workspace"
 ws.mkdir(parents=True, exist_ok=True)
-(img_ctx / "workspace" / "Cargo.toml").write_text(CARGO_TOML, encoding="utf-8")
-(ws / "lib.rs").write_text(LIB_RS, encoding="utf-8")
+custom_ws = data.get("workspace_files")
+if isinstance(custom_ws, dict) and custom_ws:
+    for rel, content in custom_ws.items():
+        fp = ws / rel
+        fp.parent.mkdir(parents=True, exist_ok=True)
+        fp.write_text(str(content), encoding="utf-8")
+else:
+    (ws / "src").mkdir(parents=True, exist_ok=True)
+    (ws / "Cargo.toml").write_text('[package]\nname = "sample-project"\nversion = "0.1.0"\nedition = "2021"\n', encoding="utf-8")
+    (ws / "src" / "lib.rs").write_text("pub fn add(a: i32, b: i32) -> i32 { a + b }\n", encoding="utf-8")
+    (ws / "README.md").write_text("# Sample Workspace\n", encoding="utf-8")
 
-extra_block = ""
+# Assemble all sibling skills from upstream_skills_root
+active_skills = img_ctx / "active-skills"
+active_skills.mkdir(parents=True, exist_ok=True)
+for child in sorted(up_root.iterdir()):
+    if child.is_dir() and (child / "SKILL.md").is_file():
+        shutil.copytree(child, active_skills / child.name)
+
+# Overlay batch-adopted skills if provided
 if extra_skills_dir is not None and extra_skills_dir.is_dir():
-    shutil.copytree(extra_skills_dir, img_ctx / "extra-skills")
-    extra_block = "COPY extra-skills/ /opt/pilot-skills/\n"
+    for child in sorted(extra_skills_dir.iterdir()):
+        if child.is_dir() and (child / "SKILL.md").is_file():
+            dst = active_skills / child.name
+            orig_scripts = dst / "scripts"
+            tmp_scripts = None
+            if orig_scripts.is_dir():
+                tmp_scripts = img_ctx / f"_bak_scripts_{child.name}"
+                shutil.copytree(orig_scripts, tmp_scripts)
+            if dst.exists():
+                shutil.rmtree(dst)
+            shutil.copytree(child, dst)
+            shutil.rmtree(dst / "scripts", ignore_errors=True)
+            if tmp_scripts is not None:
+                shutil.move(str(tmp_scripts), str(dst / "scripts"))
 
-cand_block = ""
+# Overlay single candidate/release under test
 if skill_dir is not None and target_skill and target_skill != "__matrix__":
-    c_dst = img_ctx / "candidate-skill"
-    shutil.copytree(skill_dir, c_dst)
-    shutil.rmtree(c_dst / "scripts", ignore_errors=True)
-    cand_block = (
-        f"RUN rm -rf /opt/pilot-skills/{target_skill}\n"
-        f"COPY candidate-skill/ /opt/pilot-skills/{target_skill}/\n"
-        f"RUN mkdir -p /opt/pilot-skills/{target_skill}/scripts \\\n"
-        f" && if [ -d /opt/rustbot/{skill_pack}/{target_skill}/scripts ]; then cp -r /opt/rustbot/{skill_pack}/{target_skill}/scripts/* /opt/pilot-skills/{target_skill}/scripts/; fi\n"
-    )
+    dst = active_skills / target_skill
+    orig_scripts = (up_root / target_skill / "scripts")
+    if dst.exists():
+        shutil.rmtree(dst)
+    shutil.copytree(skill_dir, dst)
+    shutil.rmtree(dst / "scripts", ignore_errors=True)
+    if orig_scripts.is_dir():
+        shutil.copytree(orig_scripts, dst / "scripts")
+
+ro_cleanup = ""
+if ro_root:
+    if preserve_csv:
+        keep_expr = " ".join(f"! -name '{k}'" for k in preserve_csv)
+        ro_cleanup = f" && if [ -d '{ro_root}' ]; then find '{ro_root}' -mindepth 1 -maxdepth 1 {keep_expr} -exec rm -rf {{}} +; fi \\\n"
+    else:
+        ro_cleanup = f" && rm -rf '{ro_root}' \\\n"
 
 dockerfile = (
     f"FROM {base_image}\n\n"
     "USER root\n"
+    "RUN rm -rf /opt/pilot-skills /workspace \\\n"
+    f"{ro_cleanup}"
+    " && mkdir -p /opt/pilot-skills /workspace\n"
     "COPY workspace/ /workspace/\n"
-    "RUN mkdir -p /opt/pilot-skills \\\n"
-    " && cp -r /opt/rustbot/engineer-pack/* /opt/pilot-skills/ \\\n"
-    " && if [ -d /opt/rustbot/expert-pack ]; then cp -r /opt/rustbot/expert-pack/* /opt/pilot-skills/; fi\n"
-    + extra_block
-    + cand_block
-    + "RUN rm -rf /opt/rustbot/engineer-pack /opt/rustbot/expert-pack \\\n"
-    " && chown -R pilot:pilot /workspace \\\n"
+    "COPY active-skills/ /opt/pilot-skills/\n"
+    f"RUN chown -R {uid}:{uid} /workspace \\\n"
     " && chown -R root:root /opt/pilot-skills \\\n"
     " && chmod -R a+rX,go-w /opt/pilot-skills\n\n"
-    "USER pilot\n"
+    f"USER {uid}\n"
     "WORKDIR /workspace\n"
 )
 (img_ctx / "Dockerfile").write_text(dockerfile, encoding="utf-8")
@@ -243,7 +281,7 @@ version = "1.0"
 
 [metadata]
 author_name = "skill-prune-harness"
-category = "rust-test-trigger"
+category = "skill-trigger"
 difficulty = "easy"
 tags = ["{target_skill}", "trigger"]
 
@@ -278,51 +316,36 @@ echo "=== 构建共享触发集镜像: ${IMAGE_TAG} ==="
 docker build -q -t "$IMAGE_TAG" "$IMG_CTX"
 chmod -R a+rX "$STAGED_DIR"
 
-OPENCODE_CFG="$(/srv/pilot/venv/bin/python - "$OPENAI_BASE_URL" "$MODEL_ID" <<'PY'
-import json, sys
-base_url, model_id = sys.argv[1], sys.argv[2]
-print(json.dumps({
-    "provider": {
-        "deepseek-compat": {
-            "npm": "@ai-sdk/openai-compatible",
-            "options": {"baseURL": base_url, "apiKey": "{env:OPENAI_API_KEY}"},
-            "models": {model_id: {}},
-        }
-    }
-}, separators=(",", ":")))
-PY
-)"
-
 mkdir -p "$JOBS_DIR"
-RUN_USER="$(id -nu 1000)"
-RUN_HOME="$(getent passwd 1000 | cut -d: -f6)"
+RUN_USER="$(id -nu "$CONTAINER_UID")"
+RUN_HOME="$(getent passwd "$CONTAINER_UID" | cut -d: -f6)"
 DOCKER_GID="$(getent group docker | cut -d: -f3)"
-chown -R 1000:1000 "$JOBS_DIR"
+chown -R "${CONTAINER_UID}:${CONTAINER_UID}" "$JOBS_DIR"
 cd "$RUN_HOME"
 
-AGENT_SPEC="preinstalled_opencode:PreinstalledOpenCode"
-if [ "$EARLY_STOP" -eq 1 ]; then
-  AGENT_SPEC="preinstalled_opencode:TriggerEarlyStopOpenCode"
-fi
-
-echo "=== 启动 Harbor 触发集评测: job=${JOB_NAME} attempts=${ATTEMPTS} concurrent=${CONCURRENT} early_stop=${EARLY_STOP}(max_steps=${MAX_STEPS}) skill=${SKILL_DIR:-ORIGINAL} ==="
-HOME="$RUN_HOME" USER="$RUN_USER" PILOT_TRIGGER_MAX_STEPS="$MAX_STEPS" PYTHONPATH="/srv/pilot/scripts${PYTHONPATH:+:$PYTHONPATH}" \
-setpriv --reuid=1000 --regid=1000 --groups="$DOCKER_GID" \
-  /srv/pilot/venv/bin/harbor run \
-  -p "$STAGED_DIR" \
-  --agent "$AGENT_SPEC" \
-  --ak "opencode_config=${OPENCODE_CFG}" \
-  --model "deepseek-compat/${MODEL_ID}" \
-  --env docker \
-  --n-attempts "$ATTEMPTS" \
-  --n-concurrent "$CONCURRENT" \
-  --jobs-dir "$JOBS_DIR" \
-  --job-name "$JOB_NAME" \
+HARBOR_ARGS=(
+  -p "$STAGED_DIR"
+  --agent "$AGENT_SPEC"
+  --model "$MODEL_NAME"
+  --env docker
+  --n-attempts "$ATTEMPTS"
+  --n-concurrent "$CONCURRENT"
+  --jobs-dir "$JOBS_DIR"
+  --job-name "$JOB_NAME"
   --yes
+)
+for ak in "${AGENT_AKS[@]}"; do
+  HARBOR_ARGS+=(--ak "$ak")
+done
+
+echo "=== 启动 Harbor 触发集评测: job=${JOB_NAME} agent=${AGENT_SPEC} model=${MODEL_NAME} attempts=${ATTEMPTS} concurrent=${CONCURRENT} max_steps=${MAX_STEPS} skill=${SKILL_DIR:-ORIGINAL} ==="
+HOME="$RUN_HOME" USER="$RUN_USER" PILOT_TRIGGER_MAX_STEPS="$MAX_STEPS" PYTHONPATH="${SCRIPTS_ROOT}${PYTHONPATH:+:$PYTHONPATH}" \
+setpriv --reuid="$CONTAINER_UID" --regid="$CONTAINER_UID" --groups="$DOCKER_GID" \
+  "$VENV_DIR/bin/harbor" run "${HARBOR_ARGS[@]}"
 
 echo "=== 汇总触发集结果 ==="
-/srv/pilot/venv/bin/python /srv/pilot/scripts/summarize_run.py \
+"$VENV_DIR/bin/python" "$SCRIPTS_ROOT/summarize_run.py" \
   "$JOBS_DIR/$JOB_NAME" \
-  --price-file /srv/pilot/configs/deepseek-prices.json \
-  --model "deepseek-compat/${MODEL_ID}" \
+  --price-file "$PRICE_FILE" \
+  --model "$MODEL_NAME" \
   --out "$JOBS_DIR/$JOB_NAME/summary.json"
