@@ -12,6 +12,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from skill_rsi.core.objectives import SUPPORTED_GOAL_MODES
+
 from .gate import evaluate_six_rule_gate
 from .token_metrics import (
     analyze_trial_tool_efficiency,
@@ -540,7 +542,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--trigger-base", "--trigger-baseline", dest="trigger_base", type=Path, help="Original trigger summary.json.")
     parser.add_argument("--cand-chars", type=int, help="Candidate total text chars.")
     parser.add_argument("--base-chars", type=int, help="Original total text chars.")
-    parser.add_argument("--goal-mode", choices=["prune", "enhance"], default="prune")
+    parser.add_argument("--goal-mode", choices=list(SUPPORTED_GOAL_MODES), default="prune")
     parser.add_argument("--min-token-reduction-pct", type=float, default=5.0)
     parser.add_argument("--max-chars-budget", type=int, default=None)
     parser.add_argument("--max-tokens-budget", type=int, default=None)

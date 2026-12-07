@@ -12,6 +12,8 @@ import tomllib
 from pathlib import Path
 from typing import Any
 
+from skill_rsi.core.objectives import SUPPORTED_GOAL_MODES
+
 from .static_gate import check_anchors, measure_skill_text
 
 
@@ -275,7 +277,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--datasets-dir", default="", help="数据集目录，例如 datasets/rust-tree（留空则仅检查候选静态门）")
     ap.add_argument("--candidate", default="", help="可选：待检候选或冻结目录")
     ap.add_argument("--baseline", default="", help="可选：原版技能目录（用于核验长度不增加）")
-    ap.add_argument("--goal-mode", choices=["prune", "enhance"], default="prune")
+    ap.add_argument("--goal-mode", choices=list(SUPPORTED_GOAL_MODES), default="prune")
     ap.add_argument("--max-chars-budget", type=int, default=None)
     args = ap.parse_args(argv)
 

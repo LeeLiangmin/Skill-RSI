@@ -9,8 +9,24 @@ from .models import (
     TargetSpec,
     slugify_fingerprint,
 )
+from .objectives import (
+    SUPPORTED_GOAL_MODES,
+    AdaptObjective,
+    EnhanceObjective,
+    Objective,
+    PruneObjective,
+    RepairObjective,
+    build_objective,
+)
 
 __all__ = [
+    "SUPPORTED_GOAL_MODES",
+    "AdaptObjective",
+    "EnhanceObjective",
+    "Objective",
+    "PruneObjective",
+    "RepairObjective",
+    "build_objective",
     "GoalSpec",
     "HostConfig",
     "MetaLLMSpec",

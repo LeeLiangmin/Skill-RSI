@@ -1,4 +1,4 @@
-"""L2 Task execution & evidence capture layer (`ExecutionBackend` protocol and adapters)."""
+"""L2 Task execution & evidence capture layer (`ExecutionBackend` protocol and suite runners)."""
 
 from __future__ import annotations
 
@@ -12,6 +12,19 @@ from skill_rsi.runtime.executor import (
     WslExecutor,
     make_executor,
     sync_pack_workspace,
+)
+
+from .suite_runner import (
+    DEFAULT_FINGERPRINT,
+    common_remote_flags,
+    find_best_local_job,
+    local_skill_exports_dir,
+    local_skill_runs_dir,
+    meta_secrets_source_cmd,
+    resolve_existing_local_runs_dir,
+    run_single_suite,
+    runner_execution_eval_fn,
+    skill_runs_rel,
 )
 
 
@@ -41,4 +54,14 @@ __all__ = [
     "WslExecutor",
     "make_executor",
     "sync_pack_workspace",
+    "DEFAULT_FINGERPRINT",
+    "common_remote_flags",
+    "find_best_local_job",
+    "local_skill_exports_dir",
+    "local_skill_runs_dir",
+    "meta_secrets_source_cmd",
+    "resolve_existing_local_runs_dir",
+    "run_single_suite",
+    "runner_execution_eval_fn",
+    "skill_runs_rel",
 ]

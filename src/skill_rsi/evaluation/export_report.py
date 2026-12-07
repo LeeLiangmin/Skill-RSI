@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import difflib
 import hashlib
+import html
 import json
 import shutil
 import sys
@@ -771,8 +772,157 @@ def export_review_pack(
     lines.append("- 审阅意见：")
 
     (out_dir / "REPORT.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    (out_dir / "REPORT.html").write_text(
+        _render_offline_html_report(
+            skill=skill,
+            version=version,
+            pack_name=pack_name,
+            fingerprint=manifest["target_fingerprint"],
+            gate=gate,
+            scorecard=scorecard,
+            tok_cmp=tok_cmp,
+            ex_b=ex_b,
+            ex_c=ex_c,
+            tr_b=tr_b,
+            tr_c=tr_c,
+            base_total=base_total,
+            cand_total=cand_total,
+            change_summary=change_summary,
+            diff_txt=diff_txt,
+        ),
+        encoding="utf-8",
+    )
     print(f"Exported review pack to {out_dir}")
     return out_dir
+
+
+def _render_offline_html_report(
+    *,
+    skill: str,
+    version: str,
+    pack_name: str,
+    fingerprint: str,
+    gate: dict[str, Any],
+    scorecard: dict[str, Any],
+    tok_cmp: dict[str, Any],
+    ex_b: dict[str, Any],
+    ex_c: dict[str, Any],
+    tr_b: dict[str, Any],
+    tr_c: dict[str, Any],
+    base_total: int,
+    cand_total: int,
+    change_summary: str,
+    diff_txt: str,
+) -> str:
+    """Render self-contained offline HTML review report with zero external CDN dependencies."""
+    verdict = str(gate.get("verdict") or "未知")
+    vcode = str(gate.get("verdict_code") or "insufficient")
+    badge_cls = "badge-adopt" if vcode == "adopt" else ("badge-reject" if vcode == "reject" else "badge-warn")
+    dt = tok_cmp.get("delta_total_pct")
+    dm = tok_cmp.get("delta_task_avg_pct")
+    dt_s = f"{dt:+.2f}%" if dt is not None else "N/A"
+    dm_s = f"{dm:+.2f}%" if dm is not None else "N/A"
+
+    trig_sc = scorecard.get("trigger") or {}
+    exec_sc = scorecard.get("execution") or {}
+    te_sc = scorecard.get("tool_efficiency") or {}
+
+    contract_rows = []
+    for cname in sorted(set(ex_b.get("contracts") or {}) | set(ex_c.get("contracts") or {})):
+        b = (ex_b.get("contracts") or {}).get(cname, {"passed": 0, "total": 0, "rate": 0.0})
+        c = (ex_c.get("contracts") or {}).get(cname, {"passed": 0, "total": 0, "rate": 0.0})
+        contract_rows.append(
+            f"<tr><td><code>{html.escape(cname)}</code></td>"
+            f"<td>{b['passed']}/{b['total']} ({b['rate']*100:.1f}%)</td>"
+            f"<td>{c['passed']}/{c['total']} ({c['rate']*100:.1f}%)</td></tr>"
+        )
+
+    task_rows = []
+    for tname in sorted(ex_b.get("tasks") or {}):
+        bt = ex_b["tasks"][tname]
+        ct = (ex_c.get("tasks") or {}).get(tname, {"passed": 0, "attempts": 0})
+        pt_row = (tok_cmp.get("per_task") or {}).get(tname) or {}
+        bp = pt_row.get("base_avg_physical_tokens")
+        cp = pt_row.get("cand_avg_physical_tokens")
+        bp_s = f"{bp:.0f}" if bp is not None else "N/A"
+        cp_s = f"{cp:.0f}" if cp is not None else "N/A"
+        task_rows.append(
+            f"<tr><td><code>{html.escape(tname)}</code></td>"
+            f"<td>{bt['passed']}/{bt['attempts']}</td>"
+            f"<td>{ct['passed']}/{ct['attempts']}</td>"
+            f"<td>{bp_s}</td><td>{cp_s}</td></tr>"
+        )
+
+    reasons_html = ""
+    all_reasons = list(gate.get("reasons_reject") or []) + list(gate.get("reasons_insufficient") or [])
+    if all_reasons:
+        items = "".join(f"<li>{html.escape(str(r))}</li>" for r in all_reasons)
+        reasons_html = f"<ul class='reasons'>{items}</ul>"
+
+    return f"""<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{html.escape(skill)} ({html.escape(version)}) - skill-rsi 验收审阅报告</title>
+<style>
+  body {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; margin: 0; padding: 24px; background: #f8fafc; color: #0f172a; line-height: 1.5; }}
+  .container {{ max-width: 1080px; margin: 0 auto; }}
+  .header {{ background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 20px 24px; margin-bottom: 18px; }}
+  .title-row {{ display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }}
+  h1 {{ margin: 0; font-size: 22px; }}
+  .meta {{ color: #475569; font-size: 13px; margin-top: 6px; }}
+  .badge {{ padding: 4px 12px; border-radius: 999px; font-weight: 600; font-size: 13px; }}
+  .badge-adopt {{ background: #dcfce7; color: #166534; }}
+  .badge-reject {{ background: #fee2e2; color: #991b1b; }}
+  .badge-warn {{ background: #fef3c7; color: #92400e; }}
+  .cards {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 18px; }}
+  .card {{ background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 16px; }}
+  .card-label {{ font-size: 12px; color: #64748b; }}
+  .card-val {{ font-size: 22px; font-weight: 700; margin-top: 4px; }}
+  .card-sub {{ font-size: 12px; color: #475569; margin-top: 2px; }}
+  .section {{ background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 18px 20px; margin-bottom: 16px; }}
+  h2 {{ margin: 0 0 12px 0; font-size: 16px; }}
+  table {{ width: 100%; border-collapse: collapse; font-size: 13px; }}
+  th, td {{ text-align: left; padding: 8px 10px; border-bottom: 1px solid #e2e8f0; }}
+  th {{ background: #f1f5f9; font-weight: 600; }}
+  code, pre {{ font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }}
+  pre {{ background: #0f172a; color: #e2e8f0; padding: 14px; border-radius: 8px; overflow-x: auto; font-size: 12px; }}
+  .reasons {{ margin: 10px 0 0 18px; color: #991b1b; font-size: 13px; }}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div class="title-row">
+      <h1>{html.escape(skill)} · 留出集验收报告（{html.escape(version)}）</h1>
+      <span class="badge {badge_cls}">{html.escape(verdict)} ({html.escape(vcode)})</span>
+    </div>
+    <div class="meta">工作区：{html.escape(pack_name)} | 目标指纹：{html.escape(fingerprint)} | 改动摘要：{html.escape(change_summary)}</div>
+    {reasons_html}
+  </div>
+  <div class="cards">
+    <div class="card"><div class="card-label">触发得分（原版 → 冻结）</div><div class="card-val">{trig_sc.get('original', 0):.1f} → {trig_sc.get('release', 0):.1f}</div><div class="card-sub">{tr_b.get('total_passed', 0)}/{tr_b.get('total_trials', 0)} → {tr_c.get('total_passed', 0)}/{tr_c.get('total_trials', 0)}</div></div>
+    <div class="card"><div class="card-label">执行得分（原版 → 冻结）</div><div class="card-val">{exec_sc.get('original', 0):.1f} → {exec_sc.get('release', 0):.1f}</div><div class="card-sub">{ex_b.get('total_passed', 0)}/{ex_b.get('total_trials', 0)} → {ex_c.get('total_passed', 0)}/{ex_c.get('total_trials', 0)}</div></div>
+    <div class="card"><div class="card-label">物理总 Token 净降幅</div><div class="card-val">{html.escape(dt_s)}</div><div class="card-sub">单题相对降幅均值：{html.escape(dm_s)}</div></div>
+    <div class="card"><div class="card-label">静态字符与工具效率</div><div class="card-val">{base_total:,} → {cand_total:,}</div><div class="card-sub">工具效率分：{te_sc.get('original', 'N/A')} → {te_sc.get('release', 'N/A')}</div></div>
+  </div>
+  <div class="section">
+    <h2>关键契约对比（holdout/execution）</h2>
+    <table><thead><tr><th>契约键</th><th>原版基线</th><th>冻结版本</th></tr></thead><tbody>{''.join(contract_rows)}</tbody></table>
+  </div>
+  <div class="section">
+    <h2>执行评测逐题对照</h2>
+    <table><thead><tr><th>任务</th><th>原版通过</th><th>冻结通过</th><th>原版物理 Token</th><th>冻结物理 Token</th></tr></thead><tbody>{''.join(task_rows)}</tbody></table>
+  </div>
+  <div class="section">
+    <h2>SKILL.md 文本差异</h2>
+    <pre>{html.escape(diff_txt or '（无文本差异）')}</pre>
+  </div>
+</div>
+</body>
+</html>
+"""
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -1,21 +1,8 @@
-"""出题与候选改写策略层（L4）：只提方案、严禁自判或直接接触容器与留出集。"""
+"""L4 出题与改写策略层（默认内置策略 + 可插拔外部 CLI 适配器）。"""
 
 from .cli_plugins import ExternalGeneratorPlugin, ExternalOptimizerPlugin
-from .gepa import (
-    CandidateNode,
-    GepaSkillOptimizer,
-    apply_bounded_edits,
-    build_diagnostic_feedback,
-    compute_pareto_frontier,
-    extract_frontmatter,
-    find_complementary_merge_pair,
-    parse_llm_json,
-    pick_best_candidate,
-    run_gepa_evolution,
-    sample_pareto_parent,
-    select_minibatch,
-    validate_candidate_static_gate,
-)
+from .diagnosis_rewriter import DiagnosisGuidedRewriter
+from .gepa import GepaSkillOptimizer, run_gepa_evolution
 from .protocol import (
     GeneratedSuiteResult,
     OptimizedCandidateResult,
@@ -25,26 +12,16 @@ from .protocol import (
 from .scaffold_generator import ScaffoldTaskGenerator, init_pack_workspace, init_skill_scaffold
 
 __all__ = [
-    "ExternalGeneratorPlugin",
-    "ExternalOptimizerPlugin",
     "GeneratedSuiteResult",
     "OptimizedCandidateResult",
     "SkillOptimizerStrategy",
     "TaskGeneratorStrategy",
     "ScaffoldTaskGenerator",
+    "GepaSkillOptimizer",
+    "DiagnosisGuidedRewriter",
+    "ExternalGeneratorPlugin",
+    "ExternalOptimizerPlugin",
     "init_pack_workspace",
     "init_skill_scaffold",
-    "CandidateNode",
-    "GepaSkillOptimizer",
-    "apply_bounded_edits",
-    "build_diagnostic_feedback",
-    "compute_pareto_frontier",
-    "extract_frontmatter",
-    "find_complementary_merge_pair",
-    "parse_llm_json",
-    "pick_best_candidate",
     "run_gepa_evolution",
-    "sample_pareto_parent",
-    "select_minibatch",
-    "validate_candidate_static_gate",
 ]

@@ -15,6 +15,9 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from skill_rsi.core.models import GoalSpec
+from skill_rsi.core.objectives import SUPPORTED_GOAL_MODES, build_objective
+
 EXCLUDED_DIRS = {"scripts", "evals", "__pycache__", ".git"}
 
 
@@ -94,26 +97,32 @@ def evaluate_static_gate(
     base = None
 
     cand_chars = int(cand["total_chars"])
+    base_chars: int | None = None
     if baseline_dir is not None and baseline_dir.is_dir():
         base = measure_skill_text(baseline_dir)
         base_chars = int(base["total_chars"])
         delta_chars = cand_chars - base_chars
         delta_pct = (delta_chars / base_chars * 100.0) if base_chars else 0.0
-        if goal_mode == "prune" and delta_chars > 0:
-            passed = False
 
-    if max_chars_budget is not None and cand_chars > max_chars_budget:
+    objective = build_objective(GoalSpec(goal_mode=goal_mode, max_chars_budget=max_chars_budget))
+    static_reasons = objective.check_static(
+        cand_chars=cand_chars,
+        base_chars=base_chars,
+        max_chars_budget=max_chars_budget,
+    )
+    if static_reasons:
         passed = False
 
     return {
         "passed": passed,
-        "goal_mode": goal_mode,
+        "goal_mode": objective.mode,
         "max_chars_budget": max_chars_budget,
         "candidate": cand,
         "baseline": base,
         "delta_chars": delta_chars,
         "delta_pct": round(delta_pct, 2) if delta_pct is not None else None,
         "missing_anchors": missing_anchors,
+        "static_reasons": static_reasons,
     }
 
 
@@ -122,7 +131,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("candidate", type=Path, help="Skill directory to measure.")
     parser.add_argument("--baseline", type=Path, help="Original skill directory to compare against.")
     parser.add_argument("--anchor", action="append", default=[], help="Required literal anchor string (repeatable).")
-    parser.add_argument("--goal-mode", choices=["prune", "enhance"], default="prune")
+    parser.add_argument("--goal-mode", choices=list(SUPPORTED_GOAL_MODES), default="prune")
     parser.add_argument("--max-chars-budget", type=int, default=None)
     parser.add_argument("--json", action="store_true", help="Emit JSON output.")
     args = parser.parse_args(argv)

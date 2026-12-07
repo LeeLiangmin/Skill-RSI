@@ -4,6 +4,9 @@ from __future__ import annotations
 
 from typing import Any
 
+from skill_rsi.core.models import GoalSpec
+from skill_rsi.core.objectives import build_objective
+
 from .token_metrics import compute_physical_token_comparison
 
 
@@ -27,9 +30,14 @@ def evaluate_six_rule_gate(
     max_tokens_budget: int | None = None,
     spike_warn_pct: float = 10.0,
 ) -> dict[str, Any]:
-    mode = goal_mode.strip().lower()
-    if mode not in {"prune", "enhance"}:
-        raise ValueError(f"无效 goal_mode: {goal_mode!r}")
+    goal = GoalSpec(
+        goal_mode=goal_mode,
+        min_token_reduction_pct=min_token_reduction_pct,
+        max_chars_budget=max_chars_budget,
+        max_tokens_budget=max_tokens_budget,
+    )
+    objective = build_objective(goal)
+    mode = objective.mode
 
     reasons_reject: list[str] = []
     reasons_insufficient: list[str] = []
@@ -49,15 +57,14 @@ def evaluate_six_rule_gate(
                 f"触发评测物理 Token 缺证: candidate={tc_missing}, original={tb_missing}"
             )
 
-    # Length / char budget gate
-    if mode == "prune":
-        if cand_chars is not None and base_chars is not None and cand_chars > base_chars:
-            reasons_reject.append(f"长度超限: {cand_chars} > {base_chars}")
-        if max_chars_budget is not None and cand_chars is not None and cand_chars > max_chars_budget:
-            reasons_reject.append(f"字符数超出显式预算: {cand_chars} > {max_chars_budget}")
-    else:
-        if max_chars_budget is not None and cand_chars is not None and cand_chars > max_chars_budget:
-            reasons_reject.append(f"补强模式字符数超预算: {cand_chars} > {max_chars_budget}")
+    # Length / char budget gate via Objective
+    reasons_reject.extend(
+        objective.check_static(
+            cand_chars=cand_chars,
+            base_chars=base_chars,
+            max_chars_budget=max_chars_budget,
+        )
+    )
 
     # Trigger gate
     if trig_cand is not None and trig_base is not None:
@@ -118,28 +125,12 @@ def evaluate_six_rule_gate(
             f"{sw['cand_avg_physical_tokens']:.0f} (+{sw['increase_pct']:.1f}%)"
         )
 
-    if mode == "prune":
-        if tok_cmp["delta_total_pct"] is None or tok_cmp["delta_task_avg_pct"] is None:
-            if not reasons_insufficient:
-                reasons_insufficient.append("缺少完整执行物理 Token 对比统计，无法验证精简净降幅")
-        else:
-            if tok_cmp["delta_total_pct"] < min_token_reduction_pct:
-                reasons_reject.append(
-                    f"物理总 Token 整套降幅不足: {tok_cmp['delta_total_pct']:+.2f}% < 目标阈值 {min_token_reduction_pct:.2f}%"
-                )
-            if tok_cmp["delta_task_avg_pct"] <= 0.0:
-                reasons_reject.append(
-                    f"单题物理 Token 相对降幅均值未达正收益: {tok_cmp['delta_task_avg_pct']:+.2f}% <= 0.00%"
-                )
-    else:
-        if max_tokens_budget is not None:
-            c_avg = tok_cmp["cand_avg_physical_tokens"]
-            if c_avg is None:
-                reasons_insufficient.append("补强模式配置了 max_tokens_budget，但缺少物理 Token 统计")
-            elif c_avg > max_tokens_budget:
-                reasons_reject.append(
-                    f"补强模式物理总 Token 均值超预算: {c_avg:.1f} > {max_tokens_budget}"
-                )
+    obj_rejects, obj_insufficients = objective.check_dynamic(cand=cand, base=base, tok_cmp=tok_cmp)
+    reasons_reject.extend(obj_rejects)
+    for item in obj_insufficients:
+        if mode == "prune" and reasons_insufficient:
+            continue
+        reasons_insufficient.append(item)
 
     # Activation rate non-regression
     if cand.get("activation_rate") is not None and base.get("activation_rate") is not None:

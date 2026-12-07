@@ -22,7 +22,7 @@ def slugify_fingerprint(agent: str, model: str) -> str:
 
 @dataclass
 class GoalSpec:
-    """Optimization goal specification (`prune` | `enhance`)."""
+    """Optimization goal specification (`prune` | `enhance` | `repair` | `adapt`)."""
 
     goal_mode: str = "prune"
     min_token_reduction_pct: float = 5.0
@@ -31,8 +31,8 @@ class GoalSpec:
 
     def validate(self) -> None:
         mode = self.goal_mode.strip().lower()
-        if mode not in {"prune", "enhance"}:
-            raise ValueError(f"无效 goal_mode: {self.goal_mode!r}（仅支持 'prune' 或 'enhance'）")
+        if mode not in {"prune", "enhance", "repair", "adapt"}:
+            raise ValueError(f"无效 goal_mode: {self.goal_mode!r}（仅支持 'prune'、'enhance'、'repair' 或 'adapt'）")
         self.goal_mode = mode
 
 
