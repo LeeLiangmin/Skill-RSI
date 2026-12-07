@@ -1,0 +1,27 @@
+{
+  "skill_name": "py-log-audit",
+  "skill_pack": "py-ops",
+  "skill_type": "workflow",
+  "eval_profile": "lite",
+  "goal_mode": "prune",
+  "min_token_reduction_pct": 5.0,
+  "sibling_competitors": [
+    "py-deps-check",
+    "py-test-fix"
+  ],
+  "required_anchors": [
+    "只读审计不改原始日志",
+    "request_id 聚合错误链根因",
+    "***REDACTED*** 凭据脱敏",
+    "开始审计 停等确认门禁",
+    "audit-report.json",
+    "audit-summary.md",
+    "缺失/空日志路径立即停止",
+    "委托 py-test-fix / py-deps-check"
+  ],
+  "key_review_tasks": [
+    "dev-exec-01-confirmed-audit-full-run",
+    "dev-exec-02-preflight-plan-gate",
+    "dev-exec-03-concept-qa-no-files"
+  ]
+}

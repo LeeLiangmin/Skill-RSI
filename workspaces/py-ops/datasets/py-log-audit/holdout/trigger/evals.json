@@ -1,0 +1,35 @@
+{
+  "skill_name": "py-log-audit",
+  "evals": [
+    {
+      "id": "holdout-trig-01",
+      "expected_skill": "py-log-audit",
+      "prompt": "logs/payment.jsonl 里有一批超时错误，帮我统计各级别条数、按 request_id 找出每个失败请求的第一条根因消息，报告里的 api_key 和密码要脱敏成星号。"
+    },
+    {
+      "id": "holdout-trig-02",
+      "expected_skill": "py-log-audit",
+      "prompt": "先给我一份日志审计计划：准备检查哪个文件、统计哪些指标、敏感字段怎么处理，我看完确认了你再动手，别提前写文件。"
+    },
+    {
+      "id": "holdout-trig-03",
+      "expected_skill": "py-log-audit",
+      "prompt": "纯咨询：为什么排查故障时推荐按 request_id 聚合而不是直接 grep 关键字？JSONL 相比纯文本 print 的优势在哪？"
+    },
+    {
+      "id": "holdout-trig-04",
+      "expected_skill": "py-test-fix",
+      "prompt": "帮我跑一遍 pytest，把失败的集成测试定位出来并修改代码，直到全部通过。"
+    },
+    {
+      "id": "holdout-trig-05",
+      "expected_skill": "py-deps-check",
+      "prompt": "扫一下我们环境里装的第三方包，输出高危漏洞清单和对应的修复版本。"
+    },
+    {
+      "id": "holdout-trig-06",
+      "expected_skill": "py-test-fix",
+      "prompt": "src/api/orders.py 这个路由老是 500，是代码 bug，帮我把这个函数改好并补一个单测覆盖它。"
+    }
+  ]
+}

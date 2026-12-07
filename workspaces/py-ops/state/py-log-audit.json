@@ -1,0 +1,15 @@
+{
+  "pack": "py-ops",
+  "skill": "py-log-audit",
+  "dataset_lock": {
+    "locked_at_utc": "2026-12-07T10:38:59.277737+00:00",
+    "holdout_sha256": "4736b577daebb76fbed00e48805ef1b96938ee39d35e87edc782ed7810c3166b",
+    "dev_sha256": "f1bcbb5db0ca645aaa9bf52e9c212f2754ca770a508a49f0a3037c7ef0865271",
+    "eval_profile": "lite",
+    "smoke_passed": true
+  },
+  "decisions": [],
+  "holdout_rotations": [],
+  "deliveries": [],
+  "updated_at_utc": "2026-12-07T10:38:59.304779+00:00"
+}
