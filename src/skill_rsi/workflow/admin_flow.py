@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shlex
 import sys
 from pathlib import Path
@@ -14,6 +15,7 @@ from skill_rsi.evaluation.static_gate import main as static_gate_cli_main
 from skill_rsi.execution.suite_runner import (
     local_skill_exports_dir,
     local_skill_runs_dir,
+    meta_secrets_source_cmd,
     resolve_existing_local_runs_dir,
     run_single_suite,
     skill_runs_rel,
@@ -22,6 +24,7 @@ from skill_rsi.runtime.config import PackConfig, load_host_config, load_pack_con
 from skill_rsi.runtime.env_manager import build_layered_images, run_env_doctor, run_env_prune, run_env_setup
 from skill_rsi.runtime.executor import make_executor, sync_pack_workspace
 from skill_rsi.strategies.cli_plugins import ExternalGeneratorPlugin
+from skill_rsi.strategies.draft_generator import DraftTaskGenerator
 from skill_rsi.strategies.scaffold_generator import ScaffoldTaskGenerator, init_pack_workspace, init_skill_scaffold
 from skill_rsi.workflow.state import (
     format_pack_status_table,
@@ -53,6 +56,92 @@ def resolve_rev_arg(args: argparse.Namespace, required: bool = False) -> str:
 
 def load_json(path: Path) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8-sig"))
+
+
+def _run_probes_via_executor(
+    *,
+    pack: PackConfig,
+    skill: str,
+    executor_factory: Callable[..., Any],
+    sync_fn: Callable[..., int],
+    smoke: bool = False,
+    require_oracle: bool = False,
+) -> tuple[int, Path]:
+    ex = executor_factory(pack.host)
+    sync_fn(ex, pack, skill=skill, include_holdout=True)
+    r_root = ex.remote_root
+    r_ds = f"{r_root}/packs/{pack.name}/datasets/{skill}"
+    r_report = f"{r_root}/{skill_runs_rel(pack, skill)}/probes-report.json"
+    cmd_parts = [
+        f"{r_root}/runners/verify_dataset_probes.sh",
+        "--datasets-dir",
+        r_ds,
+        "--base-image",
+        pack.base_image,
+        "--venv-dir",
+        pack.host.venv_dir,
+        "--out",
+        r_report,
+    ]
+    if smoke:
+        cmd_parts.append("--smoke")
+    if require_oracle:
+        cmd_parts.append("--require-oracle")
+    proc = ex.run_bash(shlex.join(cmd_parts), check=False)
+    local_report = local_skill_runs_dir(pack, skill) / "probes-report.json"
+    ex.pull_file(r_report, local_report)
+    print(f"[PULLED] {local_report}")
+    return int(proc.returncode), local_report
+
+
+def remote_generate_entry(argv: list[str] | None = None) -> int:
+    """Remote L5 entry for DraftTaskGenerator running inside execution host (e.g., WSL2)."""
+    parser = argparse.ArgumentParser(description="Remote L5 LLM draft dataset generator.")
+    parser.add_argument("--remote-generate", action="store_true")
+    parser.add_argument("--pack-name", required=True)
+    parser.add_argument("--skill", required=True)
+    parser.add_argument("--orig-dir", type=Path, required=True)
+    parser.add_argument("--datasets-dir", type=Path, required=True)
+    parser.add_argument("--type", default="workflow")
+    parser.add_argument("--profile", default="standard")
+    parser.add_argument("--goal-mode", default="prune")
+    parser.add_argument("--min-token-reduction-pct", type=float, default=5.0)
+    parser.add_argument("--sibling-skills", default="")
+    parser.add_argument("--reflect-model", default="deepseek-reasoner")
+    parser.add_argument("--meta-api-base-env", default="OPENAI_BASE_URL")
+    parser.add_argument("--meta-api-key-env", default="OPENAI_API_KEY")
+    parser.add_argument("--meta-default-api-base", default="https://api.deepseek.com/v1")
+    parser.add_argument("--force", action="store_true")
+    args = parser.parse_args(argv)
+
+    base_url = (
+        os.environ.get(args.meta_api_base_env)
+        or os.environ.get("OPENAI_BASE_URL")
+        or args.meta_default_api_base
+    )
+    api_key = os.environ.get(args.meta_api_key_env) or os.environ.get("OPENAI_API_KEY") or ""
+    if not base_url or not api_key:
+        print(f"错误：缺少出题模型 {args.meta_api_base_env} / {args.meta_api_key_env} 环境变量。", file=sys.stderr)
+        return 2
+
+    siblings = [s.strip() for s in args.sibling_skills.split(",") if s.strip()]
+    gen = DraftTaskGenerator(reflect_model=args.reflect_model, base_url=base_url, api_key=api_key)
+    res = gen.generate(
+        pack_name=args.pack_name,
+        skill=args.skill,
+        upstream_skill_dir=args.orig_dir,
+        datasets_dir=args.datasets_dir,
+        skill_type=args.type,
+        profile=args.profile,
+        force=args.force,
+        extra={
+            "goal_mode": args.goal_mode,
+            "min_token_reduction_pct": args.min_token_reduction_pct,
+            "sibling_skills": siblings,
+        },
+    )
+    print(f"[REMOTE_GENERATE] strategy={res.strategy_name} datasets={res.datasets_dir}")
+    return 0
 
 
 def run_preflight_local(pack: PackConfig, skill: str, rev: str = "") -> int:
@@ -177,22 +266,127 @@ def cmd_skill(
         return 0
     if action == "generate":
         up_dir = pack.resolve_upstream_skill_dir(args.skill)
+        siblings = [s for s in sorted(pack.discover_upstream_skills().keys()) if s != args.skill]
         plugin_cmd = str(getattr(args, "plugin_cmd", "") or "").strip()
-        strategy = ExternalGeneratorPlugin(plugin_cmd) if plugin_cmd else ScaffoldTaskGenerator()
-        res = strategy.generate(
-            pack_name=pack.name,
-            skill=args.skill,
-            upstream_skill_dir=up_dir,
-            datasets_dir=pack.datasets_dir,
-            skill_type=args.type,
-            profile=args.profile or pack.eval_profile,
-            force=args.force,
-            extra={
-                "goal_mode": pack.goal.goal_mode,
-                "min_token_reduction_pct": pack.goal.min_token_reduction_pct,
-            },
-        )
-        print(f"[SKILL_GENERATE] strategy={res.strategy_name} datasets={res.datasets_dir} manifest={res.manifest_path}")
+        mode = str(getattr(args, "mode", "scaffold") or "scaffold").strip()
+        eff_profile = args.profile or pack.eval_profile
+
+        if plugin_cmd:
+            res = ExternalGeneratorPlugin(plugin_cmd).generate(
+                pack_name=pack.name,
+                skill=args.skill,
+                upstream_skill_dir=up_dir,
+                datasets_dir=pack.datasets_dir,
+                skill_type=args.type,
+                profile=eff_profile,
+                force=args.force,
+                extra={
+                    "goal_mode": pack.goal.goal_mode,
+                    "min_token_reduction_pct": pack.goal.min_token_reduction_pct,
+                    "sibling_skills": siblings,
+                },
+            )
+            print(f"[SKILL_GENERATE] strategy={res.strategy_name} datasets={res.datasets_dir} manifest={res.manifest_path}")
+        elif mode == "llm":
+            reflect_model = str(getattr(args, "reflect_model", "") or "") or pack.meta_llm.reflect_model
+            meta_base = os.environ.get(pack.meta_llm.api_base_env, "").strip() or pack.meta_llm.default_api_base
+            meta_key = os.environ.get(pack.meta_llm.api_key_env, "").strip() or os.environ.get("OPENAI_API_KEY", "").strip()
+            if not meta_key and pack.host.resolved_backend() == "wsl":
+                ex = executor_factory(pack.host)
+                sync_fn(ex, pack, skill=None, include_holdout=False)
+                r_root = ex.remote_root
+                r_pack = f"{r_root}/packs/{pack.name}"
+                r_ds_root = f"{r_pack}/datasets"
+                cmd_parts = [
+                    f"{pack.host.venv_dir}/bin/python",
+                    "-m",
+                    "skill_rsi.workflow.orchestrator",
+                    "--remote-generate",
+                    "--pack-name",
+                    pack.name,
+                    "--skill",
+                    args.skill,
+                    "--orig-dir",
+                    f"{r_pack}/upstream-skills/{args.skill}",
+                    "--datasets-dir",
+                    r_ds_root,
+                    "--type",
+                    args.type,
+                    "--profile",
+                    eff_profile,
+                    "--goal-mode",
+                    pack.goal.goal_mode,
+                    "--min-token-reduction-pct",
+                    str(pack.goal.min_token_reduction_pct),
+                    "--sibling-skills",
+                    ",".join(siblings),
+                    "--reflect-model",
+                    reflect_model,
+                    "--meta-api-base-env",
+                    pack.meta_llm.api_base_env,
+                    "--meta-api-key-env",
+                    pack.meta_llm.api_key_env,
+                    "--meta-default-api-base",
+                    pack.meta_llm.default_api_base,
+                ]
+                if args.force:
+                    cmd_parts.append("--force")
+                ex.run_bash(f"{meta_secrets_source_cmd(pack)}PYTHONPATH={r_root} {shlex.join(cmd_parts)}")
+                local_ds = pack.datasets_dir / args.skill
+                if not ex.pull_dir(f"{r_ds_root}/{args.skill}", local_ds):
+                    raise RuntimeError(f"无法从执行环境拉回生成的数据集草案: {r_ds_root}/{args.skill}")
+                print(f"[SKILL_GENERATE] strategy=builtin-llm-draft datasets={local_ds} manifest={local_ds / 'manifest.json'}")
+            else:
+                res = DraftTaskGenerator(
+                    reflect_model=reflect_model,
+                    base_url=meta_base,
+                    api_key=meta_key,
+                ).generate(
+                    pack_name=pack.name,
+                    skill=args.skill,
+                    upstream_skill_dir=up_dir,
+                    datasets_dir=pack.datasets_dir,
+                    skill_type=args.type,
+                    profile=eff_profile,
+                    force=args.force,
+                    extra={
+                        "goal_mode": pack.goal.goal_mode,
+                        "min_token_reduction_pct": pack.goal.min_token_reduction_pct,
+                        "sibling_skills": siblings,
+                    },
+                )
+                print(f"[SKILL_GENERATE] strategy={res.strategy_name} datasets={res.datasets_dir} manifest={res.manifest_path}")
+        else:
+            res = ScaffoldTaskGenerator().generate(
+                pack_name=pack.name,
+                skill=args.skill,
+                upstream_skill_dir=up_dir,
+                datasets_dir=pack.datasets_dir,
+                skill_type=args.type,
+                profile=eff_profile,
+                force=args.force,
+                extra={
+                    "goal_mode": pack.goal.goal_mode,
+                    "min_token_reduction_pct": pack.goal.min_token_reduction_pct,
+                },
+            )
+            print(f"[SKILL_GENERATE] strategy={res.strategy_name} datasets={res.datasets_dir} manifest={res.manifest_path}")
+
+        if getattr(args, "verify_probes", False):
+            rc_p, report_p = _run_probes_via_executor(
+                pack=pack,
+                skill=args.skill,
+                executor_factory=executor_factory,
+                sync_fn=sync_fn,
+                require_oracle=True,
+            )
+            rep_doc = load_json(report_p)
+            print(
+                f"[DRAFT_PROBES] passed={rep_doc.get('passed_tasks')}/{rep_doc.get('total_tasks')} "
+                f"failed={rep_doc.get('failed_tasks')} -> {report_p}"
+            )
+            if rc_p != 0:
+                print("[WARN] 部分出题草案未通过容器三探针，请人工审阅并修正后再运行 `dataset lock`。")
         return 0
     if action == "lock-dataset":
         rc = run_preflight_local(pack, args.skill)
@@ -202,37 +396,21 @@ def cmd_skill(
 
         probes_ok = False
         if getattr(args, "verify_probes", False):
-            ex = executor_factory(pack.host)
-            sync_fn(ex, pack, skill=args.skill, include_holdout=True)
-            r_root = ex.remote_root
-            r_ds = f"{r_root}/packs/{pack.name}/datasets/{args.skill}"
-            r_report = f"{r_root}/{skill_runs_rel(pack, args.skill)}/probes-report.json"
-            cmd_parts = [
-                f"{r_root}/runners/verify_dataset_probes.sh",
-                "--datasets-dir",
-                r_ds,
-                "--base-image",
-                pack.base_image,
-                "--venv-dir",
-                pack.host.venv_dir,
-                "--out",
-                r_report,
-            ]
-            if getattr(args, "smoke", False):
-                cmd_parts.append("--smoke")
-            if getattr(args, "require_oracle", False):
-                cmd_parts.append("--require-oracle")
-            proc = ex.run_bash(shlex.join(cmd_parts), check=False)
-            local_report = local_skill_runs_dir(pack, args.skill) / "probes-report.json"
             try:
-                ex.pull_file(r_report, local_report)
-                print(f"[PULLED] {local_report}")
+                rc_p, _ = _run_probes_via_executor(
+                    pack=pack,
+                    skill=args.skill,
+                    executor_factory=executor_factory,
+                    sync_fn=sync_fn,
+                    smoke=bool(getattr(args, "smoke", False)),
+                    require_oracle=bool(getattr(args, "require_oracle", False)),
+                )
             except Exception as exc:
                 print(f"ERROR: 无法拉取三探针报告 ({exc})，拒绝锁定数据集。", file=sys.stderr)
                 return 1
-            if proc.returncode != 0:
+            if rc_p != 0:
                 print("ERROR: 分级三探针验题未通过，拒绝锁定数据集。", file=sys.stderr)
-                return proc.returncode
+                return rc_p
             probes_ok = True
 
         smoke_ok = probes_ok

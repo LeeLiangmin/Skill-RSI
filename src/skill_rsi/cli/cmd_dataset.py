@@ -16,12 +16,15 @@ def register_dataset_commands(sub: argparse._SubParsersAction[argparse.ArgumentP
     sp_ski.add_argument("--type", choices=["workflow", "knowledge"], default="workflow")
     sp_ski.add_argument("--profile", choices=["standard", "lite"], default="")
     sp_ski.add_argument("--force", action="store_true")
-    sp_skg = sk_sub.add_parser("generate", help="调用 L4 出题策略（默认内置脚手架或 --plugin-cmd 外部出题插件）生成数据集")
+    sp_skg = sk_sub.add_parser("generate", help="调用 L4 出题策略（默认脚手架 / --mode llm / --plugin-cmd）生成数据集")
     add_global_target_flags(sp_skg)
     sp_skg.add_argument("--skill", required=True)
     sp_skg.add_argument("--type", choices=["workflow", "knowledge"], default="workflow")
     sp_skg.add_argument("--profile", choices=["standard", "lite"], default="")
+    sp_skg.add_argument("--mode", choices=["scaffold", "llm"], default="scaffold", help="出题模式：scaffold（静态骨架）或 llm（条款拆解+草案生成）")
+    sp_skg.add_argument("--reflect-model", default="", help="覆盖 LLM 出题模型")
     sp_skg.add_argument("--plugin-cmd", default="", help="可选：外部 L4 出题 CLI 命令模板")
+    sp_skg.add_argument("--verify-probes", action="store_true", help="生成后自动运行容器零 LLM 三探针预检（不自动锁版）")
     sp_skg.add_argument("--force", action="store_true")
     sp_skl = sk_sub.add_parser(
         "lock",

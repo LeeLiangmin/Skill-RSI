@@ -2,7 +2,11 @@
 
 通用的 Agent Skill 递归自改进（Recursive Self-Improvement，RSI）与自动验收工具链。系统采用自上而下五层单向依赖架构（`L5 工作流与交付 → L4 出题与改写 → L3 独立评测 → L2 任务执行与取证 → L1 运行环境适配`），并将工具引擎、独立实验工作区与外部上游仓库三界物理隔离：支持接入任意符合 `SKILL.md` 规范的技能集合、在隔离容器内完成客观取证与物理总 Token（输入加输出）核算，并仅在“审题锁版”与“留出集终验裁决”两个节点由人工拍板。
 
-当前已完成 `v1.0` 第一阶段产品化重构：工具代码已收敛为标准可安装 Python 包 `src/skill_rsi/`（附 `pyproject.toml` 与全局 `skill-rsi` CLI），运行资产（`runners/`、`docker/base-agent/`、`configs/`）随包内置，实验资产与外部只读仓库已彻底迁出工具代码仓。
+当前已完成 `v1.0` 三阶段产品化重构与跨领域真机闭环验证：
+
+- **三界物理隔离与标准打包**：工具源码收敛为可安装 Python 包 `src/skill_rsi/`（`pyproject.toml` 注册 `skill-rsi` CLI），运行资产随包内置，实验工作区（`skill-rsi-experiments/`）与外部只读仓彻底分离。
+- **可控迭代闭环与统一目标抽象**：统一 `prune`、`enhance`、`repair`、`adapt` 目标契约；内置 `DiagnosisGuidedRewriter` 与 `skill-rsi iterate`（支持静态门前置拦截、预算早停与 `ledger.jsonl` 断点续跑），并同步输出离线单文件 `REPORT.html`。
+- **LLM 辅助出题与双领域真机验证**：内置 `DraftTaskGenerator` 支持 `dataset generate --mode llm --verify-probes`，并在 `rustbot`（`rust-cicd`）与零 Rust 的 `py-ops`（`py-log-audit`）两类工作区完成真机闭环验证。
 
 ## 安装与快速开始
 
@@ -11,19 +15,23 @@
 uv venv .venv
 uv pip install --python .venv/Scripts/python.exe -e .
 
-# 2. 环境检查与构建通用基础 Agent 镜像（可先复制 ~/.config/skill-rsi/config.toml）
+# 2. 环境检查与构建通用基础 Agent 镜像（可先配置 ~/.config/skill-rsi/config.toml）
 skill-rsi env doctor --workspace examples/minimal-skill-pack/workspace
 skill-rsi image build --base-agent --workspace examples/minimal-skill-pack/workspace
 
 # 3. 为外部技能仓库初始化独立实验工作区（位于工具仓之外）
 skill-rsi workspace init --name my-skills --upstream-root ../path/to/skills --out-dir ../skill-rsi-experiments/workspaces/my-skills
 
-# 4. 建档、锁版、开发集闭环与留出集交付
-skill-rsi dataset init --workspace ../skill-rsi-experiments/workspaces/my-skills --skill <skill>
-skill-rsi dataset lock --workspace ../skill-rsi-experiments/workspaces/my-skills --skill <skill> --verify-probes
-skill-rsi dev baseline --workspace ../skill-rsi-experiments/workspaces/my-skills --skill <skill>
-skill-rsi dev check --workspace ../skill-rsi-experiments/workspaces/my-skills --skill <skill> --revision v1-rc1
+# 4. 建档出题与锁版（人工门禁 1：审题后锁版）
+skill-rsi dataset generate --workspace ../skill-rsi-experiments/workspaces/my-skills --skill <skill> --mode llm --verify-probes
+skill-rsi dataset lock --workspace ../skill-rsi-experiments/workspaces/my-skills --skill <skill> --verify-probes --require-oracle
+
+# 5. 开发集可控自动迭代与 3x 复核
+skill-rsi iterate --workspace ../skill-rsi-experiments/workspaces/my-skills --skill <skill> --max-rounds 4 --patience 2
+skill-rsi ledger --workspace ../skill-rsi-experiments/workspaces/my-skills --skill <skill>
 skill-rsi dev verify --workspace ../skill-rsi-experiments/workspaces/my-skills --skill <skill> --revision v1-rc1
+
+# 6. 冻结、留出集终验与交付（人工门禁 2：审阅 REPORT.md / REPORT.html 后裁决）
 skill-rsi freeze --workspace ../skill-rsi-experiments/workspaces/my-skills --skill <skill> --revision v1-rc1 --version v1
 skill-rsi ship --workspace ../skill-rsi-experiments/workspaces/my-skills --skill <skill> --version v1 --judge --change-summary "<改写摘要>"
 skill-rsi decide --workspace ../skill-rsi-experiments/workspaces/my-skills --skill <skill> --version v1 --verdict adopt

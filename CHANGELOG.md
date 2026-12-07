@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.0a3 (2026-12-07)
+
+### LLM Draft Generation & Cross-Domain Live Verification
+- Added built-in L4 LLM-assisted dataset generator `DraftTaskGenerator` (`src/skill_rsi/strategies/draft_generator.py`) with automatic clause extraction, disjoint `task_family` and workspace hash enforcement, `run_preflight` validation, and WSL `--remote-generate` delegation (`skill-rsi dataset generate --mode llm --verify-probes`).
+- Added Windows extended-length path helpers (`src/skill_rsi/core/fs.py`) to prevent `MAX_PATH` (`WinError 3`) failures during deep container artifact pulls and export tree copies.
+- Added WSL remote rewrite bridge (`--remote-rewrite` in `workflow/dev_flow.py`, `orchestrator.py`, and `rsi_controller.py`) so host-isolated secrets in WSL remain inaccessible to Windows.
+- Fixed baseline `ready_to_verify` early-exit bug (`evaluation/diagnosis.py`, `workflow/rsi_controller.py`), excluded generated candidate `CHANGELOG.md` from `evaluation/static_gate.py` and runner active skill copies, and verified cross-domain end-to-end closed loops on both `rust-cicd` and non-Rust `py-log-audit` (`skill-harness/base-agent:latest`).
+
 ## 1.0.0a2 (2026-12-07)
 
 ### Core Architecture & RSI Loop

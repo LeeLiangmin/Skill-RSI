@@ -24,6 +24,7 @@ from skill_rsi.workflow.admin_flow import (
     cmd_static_gate,
     cmd_status,
     load_pack_from_args,
+    remote_generate_entry,
 )
 from skill_rsi.workflow.admin_flow import (
     cmd_run as _admin_cmd_run,
@@ -57,6 +58,7 @@ from skill_rsi.workflow.rsi_controller import IterateConfig, run_rsi_iterate
 _runner_execution_eval_fn = runner_execution_eval_fn
 _remote_evolve_entry = remote_evolve_entry
 _remote_rewrite_entry = remote_rewrite_entry
+_remote_generate_entry = remote_generate_entry
 
 __all__ = [
     "DEFAULT_FINGERPRINT",
@@ -243,4 +245,6 @@ if __name__ == "__main__":
         sys.exit(_remote_evolve_entry(sys.argv[1:]))
     if "--remote-rewrite" in sys.argv[1:]:
         sys.exit(_remote_rewrite_entry(sys.argv[1:]))
+    if "--remote-generate" in sys.argv[1:]:
+        sys.exit(_remote_generate_entry(sys.argv[1:]))
     sys.exit(0)
