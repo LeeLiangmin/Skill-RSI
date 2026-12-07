@@ -1,0 +1,4 @@
+interface:
+  display_name: "Rust CI/CD BotGate 门禁助手"
+  short_description: "通过 BotGate 执行 Rust 质量门禁"
+  default_prompt: "使用 $rust-cicd 运行合适的 BotGate 门禁并汇总结果。"
