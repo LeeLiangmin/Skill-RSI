@@ -40,6 +40,7 @@ class IterateConfig:
     patience: int = 2
     auto_verify: bool = False
     plugin_cmd: str = ""
+    seed_revision: str = ""
     resume_run_id: str = ""
     revision_prefix: str = "v1-rc"
     lock_frontmatter: bool = True
@@ -174,6 +175,13 @@ def _default_verify_fn(
     return cmd_dev(args, run_suite_fn=run_suite_fn)
 
 
+def _next_available_revision(cands_dir: Path, prefix: str, start_idx: int) -> str:
+    idx = max(1, start_idx)
+    while (cands_dir / f"{prefix}{idx}").exists():
+        idx += 1
+    return f"{prefix}{idx}"
+
+
 def _run_remote_rewrite_wsl(
     *,
     pack: PackConfig,
@@ -181,6 +189,7 @@ def _run_remote_rewrite_wsl(
     rev: str,
     out_cand_dir: Path,
     current_diag_path: Path,
+    dev_judge_path: Path | None,
     seed_dir: Path | None,
     reflect_model: str,
     goal_mode: str,
@@ -196,7 +205,13 @@ def _run_remote_rewrite_wsl(
     r_root = ex.remote_root
     r_pack = f"{r_root}/packs/{pack.name}"
     diag_rel = f"{skill_runs_rel(pack, skill)}/{current_diag_path.name}"
-    ex.push_trees([(current_diag_path, diag_rel)])
+    push_items: list[tuple[Path, str]] = [(current_diag_path, diag_rel)]
+    r_judge = ""
+    if dev_judge_path is not None and dev_judge_path.is_file():
+        judge_rel = f"{skill_runs_rel(pack, skill)}/{dev_judge_path.name}"
+        push_items.append((dev_judge_path, judge_rel))
+        r_judge = f"{r_root}/{judge_rel}"
+    ex.push_trees(push_items)
 
     r_out_cand = f"{r_pack}/candidates/{skill}/{rev}"
     cmd_parts = [
@@ -227,6 +242,8 @@ def _run_remote_rewrite_wsl(
         "--goal-mode",
         goal_mode,
     ]
+    if r_judge:
+        cmd_parts.extend(["--dev-judge", r_judge])
     if seed_dir is not None and seed_dir.is_dir():
         cmd_parts.extend(["--seed-cand-dir", f"{r_pack}/candidates/{skill}/{seed_dir.name}"])
     if not lock_frontmatter:
@@ -363,17 +380,26 @@ def run_rsi_iterate(
         current_seed_revision = ""
         no_improve_rounds = 0
 
-        orig_diag_p = runs_dir / "diagnosis-original.json"
-        if not orig_diag_p.is_file():
-            orig_diag_p = do_baseline(pack, skill, cfg.attempts)
-            b_doc = _ensure_dev_diagnosis_doc(orig_diag_p)
-            btok, bcost = _extract_diag_usage(b_doc, runs_dir, "original")
-            total_tokens_used += btok
-            total_cost_usd += bcost
+        seed_arg = str(cfg.seed_revision or "").strip()
+        if seed_arg:
+            seed_cand_dir = pack.resolve_candidate_dir(skill, seed_arg)
+            seed_diag_p = runs_dir / f"diagnosis-{seed_cand_dir.name}.json"
+            b_doc = _ensure_dev_diagnosis_doc(seed_diag_p)
+            current_diag_path = seed_diag_p
+            best_revision = seed_cand_dir.name
+            current_seed_revision = seed_cand_dir.name
         else:
-            b_doc = _ensure_dev_diagnosis_doc(orig_diag_p)
+            orig_diag_p = runs_dir / "diagnosis-original.json"
+            if not orig_diag_p.is_file():
+                orig_diag_p = do_baseline(pack, skill, cfg.attempts)
+                b_doc = _ensure_dev_diagnosis_doc(orig_diag_p)
+                btok, bcost = _extract_diag_usage(b_doc, runs_dir, "original")
+                total_tokens_used += btok
+                total_cost_usd += bcost
+            else:
+                b_doc = _ensure_dev_diagnosis_doc(orig_diag_p)
+            current_diag_path = orig_diag_p
 
-        current_diag_path = orig_diag_p
         b_ability = b_doc.get("ability") or {}
         b_tokens = b_doc.get("tokens") or {}
         best_pass_rate = float(b_ability.get("overall_pass_rate") or 0.0)
@@ -429,10 +455,21 @@ def run_rsi_iterate(
                 ledger_file=ledger_path(runs_dir),
             )
 
+    seed_judge_blocking = False
+    if cfg.seed_revision:
+        dj_seed_p = runs_dir / f"dev-judge-{Path(current_seed_revision).name}.json"
+        if dj_seed_p.is_file():
+            try:
+                seed_judge_blocking = bool(load_json(dj_seed_p).get("reproducible_regressions"))
+            except Exception:
+                seed_judge_blocking = False
+
     best_diag_path: Path | None = current_diag_path
     while True:
         diag_doc = _ensure_dev_diagnosis_doc(current_diag_path)
         hint = str(diag_doc.get("routing_hint") or "linear_fix")
+        if rounds_executed == 0 and seed_judge_blocking and hint == "ready_to_verify":
+            hint = "linear_fix"
 
         if hint == "ready_to_verify" and best_revision:
             if cfg.auto_verify:
@@ -533,12 +570,20 @@ def run_rsi_iterate(
             )
 
         next_round = rounds_executed + 1
-        rev = f"v1-gepa-r{next_round}" if hint == "run_gepa" else f"{cfg.revision_prefix}{next_round}"
-        out_cand_dir = pack.candidates_dir / skill / rev
+        cands_skill_dir = pack.candidates_dir / skill
+        rev = (
+            f"v1-gepa-r{next_round}"
+            if hint == "run_gepa"
+            else _next_available_revision(cands_skill_dir, cfg.revision_prefix, next_round)
+        )
+        out_cand_dir = cands_skill_dir / rev
         seed_rev = current_seed_revision or best_revision
-        seed_dir = (pack.candidates_dir / skill / seed_rev) if seed_rev else None
+        seed_dir = (cands_skill_dir / seed_rev) if seed_rev else None
         if seed_dir is not None and not seed_dir.is_dir():
             seed_dir = None
+        seed_dev_judge = (runs_dir / f"dev-judge-{seed_rev}.json") if seed_rev else None
+        if seed_dev_judge is not None and not seed_dev_judge.is_file():
+            seed_dev_judge = None
 
         try:
             if cfg.plugin_cmd:
@@ -614,6 +659,7 @@ def run_rsi_iterate(
                         rev=rev,
                         out_cand_dir=out_cand_dir,
                         current_diag_path=current_diag_path,
+                        dev_judge_path=seed_dev_judge,
                         seed_dir=seed_dir,
                         reflect_model=reflect_model,
                         goal_mode=goal.goal_mode,
@@ -644,6 +690,7 @@ def run_rsi_iterate(
                             "reflect_model": reflect_model,
                             "base_url": meta_base,
                             "api_key": meta_key,
+                            "dev_judge_path": seed_dev_judge,
                         },
                     )
         except Exception as exc:

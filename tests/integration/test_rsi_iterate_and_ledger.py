@@ -358,6 +358,85 @@ class RsiIterateAndLedgerTest(unittest.TestCase):
         else:
             self.assertEqual(out, deep)
 
+    def test_iterate_seed_revision_with_dev_judge_generates_next_free_rc(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            pack, _ = _setup_locked_workspace(root)
+            pack.host.backend = "wsl"
+            pack.host.wsl_distro = "MockWSL"
+            pack.host.secrets_env_file = "/root/.pilot-secrets/mock.env"
+            lock_skill_dataset(pack, "iter-skill")
+
+            # Seed existing v1-rc1 and v1-rc2 + dev-judge-v1-rc2 regression
+            for r in ("v1-rc1", "v1-rc2"):
+                cdir = pack.candidates_dir / "iter-skill" / r
+                cdir.mkdir(parents=True, exist_ok=True)
+                (cdir / "SKILL.md").write_text(
+                    "---\nname: iter-skill\ndescription: Iter test skill.\n---\n# iter-skill\nANCHOR_KEEP\n",
+                    encoding="utf-8",
+                )
+            runs_dir = local_skill_runs_dir(pack, "iter-skill")
+            runs_dir.mkdir(parents=True, exist_ok=True)
+            (runs_dir / "diagnosis-v1-rc2.json").write_text(
+                json.dumps({"split": "dev", "ability": {"overall_pass_rate": 1.0}, "tokens": {"cand_avg_physical_tokens": 800.0}, "routing_hint": "ready_to_verify"}),
+                encoding="utf-8",
+            )
+            (runs_dir / "dev-judge-v1-rc2.json").write_text(
+                json.dumps({"reproducible_regressions": ["dev-exec-03"], "pairs": [{"task": "dev-exec-03", "winner": "original", "reason": "missing details"}]}),
+                encoding="utf-8",
+            )
+
+            bash_cmds: list[str] = []
+
+            class FakeWslExecutor:
+                def __init__(self, host):
+                    self.remote_root = host.remote_root
+
+                def push_trees(self, mappings):
+                    return len(mappings)
+
+                def run_bash(self, script, check=True, capture=False):
+                    bash_cmds.append(script)
+                    return subprocess.CompletedProcess([], 0, b"", b"")
+
+                def pull_dir(self, remote_dir, local_dir):
+                    local_dir.mkdir(parents=True, exist_ok=True)
+                    (local_dir / "SKILL.md").write_text(
+                        "---\nname: iter-skill\ndescription: Iter test skill.\n---\n# iter-skill\nANCHOR_KEEP\n",
+                        encoding="utf-8",
+                    )
+                    return True
+
+            def fake_check(_p, _s, rev, _attempts):
+                dp = runs_dir / f"diagnosis-{rev}.json"
+                dp.write_text(
+                    json.dumps({"split": "dev", "ability": {"overall_pass_rate": 1.0}, "tokens": {"cand_avg_physical_tokens": 760.0}, "routing_hint": "ready_to_verify"}),
+                    encoding="utf-8",
+                )
+                return dp
+
+            saved_env = {k: os.environ.pop(k, None) for k in ("OPENAI_API_KEY", pack.meta_llm.api_key_env)}
+            try:
+                out = run_rsi_iterate(
+                    pack,
+                    "iter-skill",
+                    IterateConfig(max_rounds=2, seed_revision="v1-rc2"),
+                    check_fn=fake_check,
+                    executor_factory=FakeWslExecutor,
+                    sync_fn=lambda *_a, **_k: 1,
+                )
+            finally:
+                for k, v in saved_env.items():
+                    if v is not None:
+                        os.environ[k] = v
+
+            self.assertEqual(out.status, "converged")
+            self.assertEqual(out.rounds_executed, 1)
+            self.assertEqual(out.best_revision, "v1-rc3")
+            self.assertEqual(len(bash_cmds), 1)
+            self.assertIn("--dev-judge", bash_cmds[0])
+            self.assertIn("--revision v1-rc3", bash_cmds[0])
+
 
 if __name__ == "__main__":
     unittest.main()

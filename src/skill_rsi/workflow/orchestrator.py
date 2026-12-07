@@ -164,6 +164,7 @@ def cmd_iterate(args: argparse.Namespace) -> int:
         patience=int(args.patience),
         auto_verify=bool(args.auto_verify),
         plugin_cmd=str(getattr(args, "plugin_cmd", "") or ""),
+        seed_revision=str(getattr(args, "seed_revision", "") or ""),
         resume_run_id=str(getattr(args, "resume", "") or ""),
         lock_frontmatter=not bool(getattr(args, "no_lock_frontmatter", False)),
         reflect_model=str(getattr(args, "reflect_model", "") or ""),

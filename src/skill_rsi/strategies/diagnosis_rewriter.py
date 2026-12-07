@@ -22,6 +22,49 @@ from .protocol import OptimizedCandidateResult
 from .reflector import REFLECT_SYSTEM_PROMPT, call_reflector_llm, format_editable_references
 
 
+def _extract_dev_judge_feedback(diag_doc: dict[str, Any], dev_judge_path: Path | None) -> list[dict[str, Any]]:
+    """Extract dev-only anonymous judge regression reasons, blocking any holdout reference."""
+    judge_doc: dict[str, Any] = {}
+    if dev_judge_path is not None and dev_judge_path.is_file():
+        judge_doc = json.loads(dev_judge_path.read_text(encoding="utf-8-sig"))
+    elif isinstance(diag_doc.get("dev_judge"), dict):
+        judge_doc = dict(diag_doc.get("dev_judge") or {})
+    if not judge_doc:
+        return []
+
+    check_ids: list[str] = [
+        *[str(t) for t in (judge_doc.get("tasks_filter") or [])],
+        *[str(t) for t in (judge_doc.get("reproducible_regressions") or [])],
+        *[str(p.get("task") or "") for p in (judge_doc.get("pairs") or []) if isinstance(p, dict)],
+    ]
+    for tid in check_ids:
+        if tid.lower().startswith("holdout"):
+            raise PermissionError(f"安全拦截：改写器严禁消费含留出集任务 ({tid!r}) 的评审结果")
+
+    regs = [str(r) for r in (judge_doc.get("reproducible_regressions") or []) if str(r).strip()]
+    if not regs:
+        return []
+
+    reasons_by_task: dict[str, list[str]] = {}
+    pre_reasons = judge_doc.get("regression_reasons")
+    if isinstance(pre_reasons, dict):
+        for tname, rlist in pre_reasons.items():
+            if isinstance(rlist, list):
+                reasons_by_task[str(tname)] = [str(x)[:200] for x in rlist[:3] if str(x).strip()]
+
+    for pair in judge_doc.get("pairs") or []:
+        if not isinstance(pair, dict) or pair.get("winner") != "original":
+            continue
+        tname = str(pair.get("task") or "")
+        reason = str(pair.get("reason") or "").strip()
+        if tname in regs and reason:
+            reasons_by_task.setdefault(tname, [])
+            if len(reasons_by_task[tname]) < 3:
+                reasons_by_task[tname].append(reason[:200])
+
+    return [{"task": tname, "reasons": reasons_by_task.get(tname, [])} for tname in regs]
+
+
 class DiagnosisGuidedRewriter:
     """Built-in L4 SkillOptimizerStrategy consuming `dev` diagnosis.json for targeted edits."""
 
@@ -92,6 +135,10 @@ class DiagnosisGuidedRewriter:
         failed_tasks = list(ability.get("failed_tasks") or [])
         spike_warnings = list(tokens.get("spike_warnings") or [])
 
+        raw_dj = opts.get("dev_judge_path")
+        dev_judge_path = Path(raw_dj) if raw_dj else None
+        dev_judge_feedback = _extract_dev_judge_feedback(diag_doc, dev_judge_path)
+
         editable_files = list_editable_files(src_dir)
         refs_section = format_editable_references(src_dir)
         refs_block = f"\n=== 可编辑参考文档（references/*.md） ===\n{refs_section}\n" if refs_section else ""
@@ -101,11 +148,27 @@ class DiagnosisGuidedRewriter:
         pass_rate_val = float(ability.get("overall_pass_rate") or 0.0)
         prune_hint = ""
         if goal_mode == "prune":
-            prune_hint = (
-                f"\n精简目标（重要）：要求总物理 Token 净降幅 >= {min_red:.1f}% 且总字符数严格低于 {char_cap}。"
-                f"当前通过率={'100%' if pass_rate_val >= 0.999 else f'{pass_rate_val:.1%}'}，"
-                "请勿只做微调：优先删除冗余 Mermaid 流程图、合并重复说明段落与啰嗦示例表、"
-                "简化导致低效 `--help`/`--version` 探测的繁琐前置指令，建议将总字符数实质性压低 15%–30%（同时保留全部必留词条与禁止越界硬规则）。"
+            if dev_judge_feedback and src_chars < int(base_chars * 0.9):
+                prune_hint = (
+                    f"\n精简与质量平衡目标（关键）：当前版本已比原版缩短至 {src_chars}/{base_chars} 字符"
+                    f"（净降 Token 阈值 >= {min_red:.1f}%），但冻结前匿名质量对照（dev-judge）发现定性退化。"
+                    f"请优先精准修复下述 dev-judge 退化原因（如补充必需交付/边界约束或避免未确认计划阶段的冗余空字段），"
+                    f"总字符数只需继续严格保持低于 {char_cap}（尽量精炼，切勿为再砍字数而删掉关键约束）。"
+                )
+            else:
+                prune_hint = (
+                    f"\n精简目标（重要）：要求总物理 Token 净降幅 >= {min_red:.1f}% 且总字符数严格低于 {char_cap}。"
+                    f"当前通过率={'100%' if pass_rate_val >= 0.999 else f'{pass_rate_val:.1%}'}，"
+                    "请勿只做微调：优先删除冗余 Mermaid 流程图、合并重复说明段落与啰嗦示例表、"
+                    "简化导致低效 `--help`/`--version` 探测的繁琐前置指令，建议将总字符数实质性压低 15%–30%（同时保留全部必留词条与禁止越界硬规则）。"
+                )
+
+        judge_block = ""
+        if dev_judge_feedback:
+            judge_block = (
+                "\n=== 冻结前匿名对照退化反馈（dev-judge，必须优先逐条修复） ===\n"
+                + json.dumps(dev_judge_feedback, ensure_ascii=False, indent=2)
+                + "\n"
             )
 
         user_prompt = (
@@ -121,7 +184,8 @@ class DiagnosisGuidedRewriter:
             f"- 物理 Token 变化：delta_total_pct={tokens.get('delta_total_pct')}, "
             f"delta_task_avg_pct={tokens.get('delta_task_avg_pct')}\n"
             f"- 高开销告警：{json.dumps(spike_warnings, ensure_ascii=False)}\n"
-            f"- 低效工具调用：{json.dumps(te.get('wasted_by_rule') or {}, ensure_ascii=False)}\n\n"
+            f"- 低效工具调用：{json.dumps(te.get('wasted_by_rule') or {}, ensure_ascii=False)}\n"
+            f"{judge_block}\n"
             f"=== 当前 SKILL.md ===\n{read_skill_md(src_dir)}\n"
             f"{refs_block}"
         )
@@ -184,5 +248,6 @@ class DiagnosisGuidedRewriter:
                 "base_chars": base_chars,
                 "missing_anchors": missing,
                 "reflector_usage": ref_tok,
+                "dev_judge_regressions": len(dev_judge_feedback),
             },
         )

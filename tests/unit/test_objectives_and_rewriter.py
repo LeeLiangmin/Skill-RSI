@@ -161,6 +161,50 @@ class ObjectivesAndRewriterTest(unittest.TestCase):
                     extra={"required_anchors": ["ANCHOR_REQ"]},
                 )
 
+            # Consumes dev-judge qualitative feedback and rejects holdout judge leakage
+            prompts_seen: list[str] = []
+
+            def _capture_reflect(_base, _key, _model, _sys, uprompt):
+                prompts_seen.append(uprompt)
+                return (
+                    {"diagnosis": "fix", "changes_summary": "trim", "edits": [{"file": "SKILL.md", "target": "VERBOSE_LINE\n", "replacement": ""}]},
+                    {"prompt_tokens": 10, "completion_tokens": 5},
+                )
+
+            dj_dev = root / "dev-judge-v1-rc1.json"
+            dj_dev.write_text(
+                json.dumps({
+                    "reproducible_regressions": ["dev-exec-03-plan"],
+                    "pairs": [{"task": "dev-exec-03-plan", "winner": "original", "reason": "计划阶段堆叠过多 none 字段"}],
+                }),
+                encoding="utf-8",
+            )
+            res_dj = DiagnosisGuidedRewriter(reflect_fn=_capture_reflect).optimize(
+                skill="rw-skill",
+                orig_dir=orig,
+                out_cand_dir=root / "c3",
+                revision="v1-rc3",
+                diagnosis_path=dev_diag,
+                extra={"required_anchors": ["ANCHOR_REQ"], "dev_judge_path": dj_dev},
+            )
+            self.assertEqual(res_dj.metadata["dev_judge_regressions"], 1)
+            self.assertIn("计划阶段堆叠过多 none 字段", prompts_seen[0])
+
+            dj_holdout = root / "dev-judge-leak.json"
+            dj_holdout.write_text(
+                json.dumps({"reproducible_regressions": ["holdout-exec-01"], "pairs": []}),
+                encoding="utf-8",
+            )
+            with self.assertRaises(PermissionError):
+                DiagnosisGuidedRewriter(reflect_fn=_capture_reflect).optimize(
+                    skill="rw-skill",
+                    orig_dir=orig,
+                    out_cand_dir=root / "c4",
+                    revision="v1-rc4",
+                    diagnosis_path=dev_diag,
+                    extra={"required_anchors": ["ANCHOR_REQ"], "dev_judge_path": dj_holdout},
+                )
+
 
 if __name__ == "__main__":
     unittest.main()

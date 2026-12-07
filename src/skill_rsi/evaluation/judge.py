@@ -12,6 +12,7 @@ import json
 import os
 import re
 import sys
+import time
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
@@ -106,14 +107,32 @@ def build_judge_user_prompt(
 
 def parse_judge_json(raw_text: str) -> dict[str, Any]:
     text = raw_text.strip()
-    fence_m = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", text, re.DOTALL)
+    fence_m = re.search(r"```(?:json)?\s*(\{.*\})\s*```", text, re.DOTALL)
     if fence_m:
         text = fence_m.group(1).strip()
     else:
         brace_m = re.search(r"\{.*\}", text, re.DOTALL)
         if brace_m:
             text = brace_m.group(0).strip()
-    doc = json.loads(text)
+    try:
+        doc = json.loads(text)
+    except json.JSONDecodeError:
+        win_m = re.search(r'"winner"\s*:\s*"(A|B|tie)"', text)
+        if not win_m:
+            raise
+        winner = win_m.group(1)
+        criteria: dict[str, str] = {}
+        crit_m = re.search(r'"criteria"\s*:\s*\{(.*?)\}', text, re.DOTALL)
+        if crit_m:
+            for k, v in re.findall(r'"([a-zA-Z0-9_]+)"\s*:\s*"(A|B|tie)"', crit_m.group(1)):
+                criteria[k] = v
+        reason = ""
+        rsn_m = re.search(r'"reason"\s*:\s*"(.*)', text, re.DOTALL)
+        if rsn_m:
+            tail = rsn_m.group(1).strip()
+            tail = re.sub(r'"\s*\}\s*$', "", tail).strip()
+            reason = tail.replace('\\"', '"').replace("\\n", " ").strip()
+        return {"winner": winner, "criteria": criteria, "reason": reason}
     winner = str(doc.get("winner") or "tie").strip()
     if winner not in {"A", "B", "tie"}:
         winner = "tie"
@@ -145,6 +164,7 @@ def call_openai_compatible_judge(
     model: str,
     user_prompt: str,
     timeout_s: int = 120,
+    max_retries: int = 2,
 ) -> tuple[dict[str, Any], dict[str, int]]:
     endpoint = base_url.rstrip("/") + "/chat/completions"
     payload = {
@@ -155,41 +175,75 @@ def call_openai_compatible_judge(
             {"role": "user", "content": user_prompt},
         ],
     }
-    req = urllib.request.Request(
-        endpoint,
-        data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-        headers={
-            "Content-Type": "application/json",
-            "Authorization": f"Bearer {api_key}",
-        },
-        method="POST",
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=timeout_s) as resp:
-            body = json.loads(resp.read().decode("utf-8"))
-    except urllib.error.HTTPError as exc:
-        err_detail = exc.read().decode("utf-8", errors="replace")[:400]
-        raise RuntimeError(f"裁判模型请求失败 HTTP {exc.code}: {err_detail}") from exc
+    raw_body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    tot_prompt = 0
+    tot_cached = 0
+    tot_comp = 0
+    last_err: Exception | None = None
 
-    choices = body.get("choices") or []
-    if not choices:
-        raise RuntimeError("裁判模型返回为空（缺少 choices）")
-    content = str(((choices[0].get("message") or {}).get("content")) or "")
-    parsed = parse_judge_json(content)
+    for attempt_idx in range(1 + max_retries):
+        req = urllib.request.Request(
+            endpoint,
+            data=raw_body,
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {api_key}",
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=timeout_s) as resp:
+                body = json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            err_detail = exc.read().decode("utf-8", errors="replace")[:400]
+            if exc.code in {429, 500, 502, 503, 504} and attempt_idx < max_retries:
+                last_err = RuntimeError(f"裁判模型请求失败 HTTP {exc.code}: {err_detail}")
+                time.sleep(1.5 * (attempt_idx + 1))
+                continue
+            raise RuntimeError(f"裁判模型请求失败 HTTP {exc.code}: {err_detail}") from exc
+        except (urllib.error.URLError, TimeoutError) as exc:
+            if attempt_idx < max_retries:
+                last_err = exc
+                time.sleep(1.5 * (attempt_idx + 1))
+                continue
+            raise RuntimeError(f"裁判模型网络超时或连接失败: {exc}") from exc
 
-    usage = body.get("usage") or {}
-    prompt_tok = int(usage.get("prompt_tokens") or 0)
-    cached_tok = int(
-        usage.get("prompt_cache_hit_tokens")
-        or ((usage.get("prompt_tokens_details") or {}).get("cached_tokens"))
-        or 0
-    )
-    comp_tok = int(usage.get("completion_tokens") or 0)
-    return parsed, {
-        "prompt_tokens": prompt_tok,
-        "cached_tokens": min(cached_tok, prompt_tok),
-        "completion_tokens": comp_tok,
-    }
+        choices = body.get("choices") or []
+        if not choices:
+            if attempt_idx < max_retries:
+                last_err = RuntimeError("裁判模型返回为空（缺少 choices）")
+                time.sleep(1.0)
+                continue
+            raise RuntimeError("裁判模型返回为空（缺少 choices）")
+
+        usage = body.get("usage") or {}
+        prompt_tok = int(usage.get("prompt_tokens") or 0)
+        cached_tok = int(
+            usage.get("prompt_cache_hit_tokens")
+            or ((usage.get("prompt_tokens_details") or {}).get("cached_tokens"))
+            or 0
+        )
+        comp_tok = int(usage.get("completion_tokens") or 0)
+        tot_prompt += prompt_tok
+        tot_cached += min(cached_tok, prompt_tok)
+        tot_comp += comp_tok
+
+        content = str(((choices[0].get("message") or {}).get("content")) or "")
+        try:
+            parsed = parse_judge_json(content)
+            return parsed, {
+                "prompt_tokens": tot_prompt,
+                "cached_tokens": tot_cached,
+                "completion_tokens": tot_comp,
+            }
+        except json.JSONDecodeError as exc:
+            last_err = exc
+            if attempt_idx < max_retries:
+                time.sleep(1.0)
+                continue
+            raise RuntimeError(f"裁判模型返回非合法 JSON 且重试 {max_retries} 次仍失败: {exc}") from exc
+
+    raise RuntimeError(f"裁判模型调用失败: {last_err}")
 
 
 def _load_meta(summary_path: Path, task_name: str, attempt: int) -> dict[str, Any] | None:
@@ -220,6 +274,40 @@ def _load_rubric(suite_dir: Path | None, task_name: str) -> str:
     return rubric_p.read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n")
 
 
+def summarize_judge_tasks(pairs: list[dict[str, Any]]) -> tuple[dict[str, dict[str, Any]], list[str]]:
+    """Aggregate blind pairwise judge pairs by task and flag reproducible regressions."""
+    grouped: dict[str, list[dict[str, Any]]] = {}
+    for pair in pairs:
+        tname = str(pair.get("task") or "").strip()
+        if not tname:
+            continue
+        grouped.setdefault(tname, []).append(pair)
+
+    per_task: dict[str, dict[str, Any]] = {}
+    regressions: list[str] = []
+    for tname, items in sorted(grouped.items()):
+        rel_wins = sum(1 for p in items if p.get("winner") == "release")
+        ties = sum(1 for p in items if p.get("winner") == "tie")
+        orig_wins = sum(1 for p in items if p.get("winner") == "original")
+        consistent_orig_wins = sum(
+            1 for p in items if bool(p.get("position_consistent")) and p.get("winner") == "original"
+        )
+        avg_score = round(sum(float(p.get("score", 50.0)) for p in items) / len(items), 1)
+        is_regression = bool(consistent_orig_wins > 0 and orig_wins > rel_wins)
+        per_task[tname] = {
+            "attempts": len(items),
+            "release_wins": rel_wins,
+            "ties": ties,
+            "original_wins": orig_wins,
+            "consistent_original_wins": consistent_orig_wins,
+            "avg_score": avg_score,
+            "is_regression": is_regression,
+        }
+        if is_regression:
+            regressions.append(tname)
+    return per_task, sorted(regressions)
+
+
 def judge_holdout_pair(
     orig_summary_path: Path,
     rel_summary_path: Path,
@@ -239,7 +327,6 @@ def judge_holdout_pair(
     c_tasks = ex_c.get("tasks") or {}
 
     insufficient_tasks: list[str] = []
-    reproducible_regressions: list[str] = []
 
     if tasks:
         target_tasks: list[str] = []
@@ -290,8 +377,6 @@ def judge_holdout_pair(
             ev_status = "sufficient" if (consistent and m_orig is not None and m_rel is not None) else "insufficient"
             if ev_status == "insufficient" and tname not in insufficient_tasks:
                 insufficient_tasks.append(tname)
-            if consistent and final_winner == "original" and tname not in reproducible_regressions:
-                reproducible_regressions.append(tname)
 
             reason = (
                 fwd_res["reason"]
@@ -316,6 +401,7 @@ def judge_holdout_pair(
     orig_wins = sum(1 for p in pairs if p["winner"] == "original")
     consistent_cnt = sum(1 for p in pairs if p["position_consistent"])
     quality_score = round((rel_wins * 100.0 + ties * 50.0) / total, 1) if total > 0 else None
+    per_task, reproducible_regressions = summarize_judge_tasks(pairs)
 
     cost_usd: float | None = None
     if price_book and model in price_book:
@@ -344,7 +430,8 @@ def judge_holdout_pair(
         "ties": ties,
         "original_wins": orig_wins,
         "position_consistent_pairs": consistent_cnt,
-        "reproducible_regressions": sorted(reproducible_regressions),
+        "reproducible_regressions": reproducible_regressions,
+        "per_task": per_task,
         "insufficient_tasks": sorted(insufficient_tasks),
         "usage": {
             "prompt_tokens": tot_prompt,

@@ -18,6 +18,7 @@ def register_loop_commands(sub: argparse._SubParsersAction[argparse.ArgumentPars
     sp_it.add_argument("--attempts", type=int, default=1, help="单轮评测重复试次数（默认 1）")
     sp_it.add_argument("--auto-verify", action="store_true", help="达标时自动补齐 dev verify（不自动冻结或交付）")
     sp_it.add_argument("--plugin-cmd", default="", help="可选：外部 L4 改写 CLI 命令模板")
+    sp_it.add_argument("--seed-revision", default="", help="可选：从已有候选修订及其 dev 诊断/对照反馈起步续改")
     sp_it.add_argument("--resume", default="", help="可选：从指定 run_id 的台账检查点续跑")
     sp_it.add_argument("--no-lock-frontmatter", action="store_true", help="关闭 YAML frontmatter 不可变保护")
     sp_it.add_argument("--reflect-model", default="", help="覆盖反思改写大模型")

@@ -19,7 +19,12 @@ if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
 from skill_rsi.evaluation.gate import evaluate_six_rule_gate  # noqa: E402
-from skill_rsi.evaluation.judge import build_judge_user_prompt, judge_holdout_pair  # noqa: E402
+from skill_rsi.evaluation.judge import (  # noqa: E402
+    build_judge_user_prompt,
+    judge_holdout_pair,
+    parse_judge_json,
+    summarize_judge_tasks,
+)
 from skill_rsi.runtime.config import load_host_config, load_pack_config  # noqa: E402
 from skill_rsi.strategies.cli_plugins import ExternalGeneratorPlugin, ExternalOptimizerPlugin  # noqa: E402
 from skill_rsi.workflow.orchestrator import cmd_dev, cmd_freeze  # noqa: E402
@@ -379,6 +384,49 @@ out = Path(os.environ["SKILL_HARNESS_OUT_DIR"])
             report_p = pack.exports_dir / "e2e-skill" / "v1" / "REPORT.md"
             self.assertTrue(report_p.is_file())
             self.assertIn("物理总 Token（主指标）", report_p.read_text(encoding="utf-8"))
+
+    def test_summarize_judge_tasks_regression_aggregation(self) -> None:
+        pairs = [
+            # 1-attempt consistent original win -> regression
+            {"task": "t-1att-loss", "winner": "original", "position_consistent": True, "score": 0.0},
+            # 3-attempt 2W/0T/1L (avg 66.7) -> not regression
+            {"task": "t-2w1l", "winner": "release", "position_consistent": True, "score": 100.0},
+            {"task": "t-2w1l", "winner": "release", "position_consistent": True, "score": 100.0},
+            {"task": "t-2w1l", "winner": "original", "position_consistent": True, "score": 0.0},
+            # 3-attempt 1W/1T/1L (avg 50.0) -> not regression
+            {"task": "t-1w1t1l", "winner": "tie", "position_consistent": False, "score": 50.0},
+            {"task": "t-1w1t1l", "winner": "original", "position_consistent": True, "score": 0.0},
+            {"task": "t-1w1t1l", "winner": "release", "position_consistent": True, "score": 100.0},
+            # 3-attempt 1W/0T/2L (avg 33.3) -> regression
+            {"task": "t-1w2l", "winner": "release", "position_consistent": True, "score": 100.0},
+            {"task": "t-1w2l", "winner": "original", "position_consistent": True, "score": 0.0},
+            {"task": "t-1w2l", "winner": "original", "position_consistent": True, "score": 0.0},
+            # 3-attempt 0W/2T/1L (avg 33.3) -> regression
+            {"task": "t-0w2t1l", "winner": "tie", "position_consistent": False, "score": 50.0},
+            {"task": "t-0w2t1l", "winner": "tie", "position_consistent": True, "score": 50.0},
+            {"task": "t-0w2t1l", "winner": "original", "position_consistent": True, "score": 0.0},
+        ]
+        per_task, regressions = summarize_judge_tasks(pairs)
+        self.assertEqual(regressions, ["t-0w2t1l", "t-1att-loss", "t-1w2l"])
+        self.assertTrue(per_task["t-1att-loss"]["is_regression"])
+        self.assertFalse(per_task["t-2w1l"]["is_regression"])
+        self.assertEqual(per_task["t-2w1l"]["avg_score"], 66.7)
+        self.assertFalse(per_task["t-1w1t1l"]["is_regression"])
+        self.assertEqual(per_task["t-1w1t1l"]["avg_score"], 50.0)
+        self.assertTrue(per_task["t-1w2l"]["is_regression"])
+        self.assertEqual(per_task["t-1w2l"]["avg_score"], 33.3)
+        self.assertTrue(per_task["t-0w2t1l"]["is_regression"])
+        self.assertEqual(per_task["t-0w2t1l"]["avg_score"], 33.3)
+
+    def test_parse_judge_json_unescaped_quotes_recovery(self) -> None:
+        malformed = '{"winner": "A", "criteria": {"task_fit": "A", "conciseness": "tie"}, "reason": "A 遵循 "开始门禁" 要求，B 缺少字段"}'
+        parsed = parse_judge_json(malformed)
+        self.assertEqual(parsed["winner"], "A")
+        self.assertEqual(parsed["criteria"], {"task_fit": "A", "conciseness": "tie"})
+        self.assertIn("开始门禁", parsed["reason"])
+
+        with self.assertRaises(json.JSONDecodeError):
+            parse_judge_json('{"criteria": {}, "reason": "broken "quotes" missing winner"}')
 
 
 if __name__ == "__main__":

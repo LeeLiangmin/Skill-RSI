@@ -376,13 +376,30 @@ def cmd_dev(
                 print(f"[DEV_JUDGE] 跳过关键产物匿名对照（缺少环境变量 {pack.meta_llm.api_key_env}）")
 
             if dev_judge is not None:
-                regs = dev_judge.get("reproducible_regressions") or []
+                regs = [str(r) for r in (dev_judge.get("reproducible_regressions") or [])]
                 print(
                     f"[DEV_JUDGE] {rev}: pairs={dev_judge['total_pairs']} score={dev_judge['quality_score']} "
                     f"regressions={regs} -> {dev_judge_out}"
                 )
+                reg_reasons: dict[str, list[str]] = {}
+                for pair in dev_judge.get("pairs") or []:
+                    if not isinstance(pair, dict) or pair.get("winner") != "original":
+                        continue
+                    tname = str(pair.get("task") or "")
+                    rtxt = str(pair.get("reason") or "").strip()
+                    if tname in regs and rtxt:
+                        reg_reasons.setdefault(tname, [])
+                        if len(reg_reasons[tname]) < 3:
+                            reg_reasons[tname].append(rtxt[:200])
+                diag_payload["dev_judge"] = {
+                    "quality_score": dev_judge.get("quality_score"),
+                    "reproducible_regressions": regs,
+                    "regression_reasons": reg_reasons,
+                }
                 if regs:
+                    diag_payload["routing_hint"] = "linear_fix"
                     judge_ok = False
+                diag_out.write_text(json.dumps(diag_payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
         return 0 if (gate["verdict_code"] == "adopt" and judge_ok) else 1
 
@@ -673,6 +690,7 @@ def remote_rewrite_entry(argv: list[str] | None = None) -> int:
     parser.add_argument("--orig-dir", type=Path, required=True)
     parser.add_argument("--seed-cand-dir", type=Path, default=None)
     parser.add_argument("--diagnosis", type=Path, required=True)
+    parser.add_argument("--dev-judge", type=Path, default=None)
     parser.add_argument("--manifest", type=Path, default=None)
     parser.add_argument("--out-cand-dir", type=Path, required=True)
     parser.add_argument("--revision", required=True)
@@ -722,6 +740,7 @@ def remote_rewrite_entry(argv: list[str] | None = None) -> int:
             "goal_mode": args.goal_mode,
             "max_chars_budget": args.max_chars_budget,
             "lock_frontmatter": not args.no_lock_frontmatter,
+            "dev_judge_path": args.dev_judge,
         },
     )
     return 0
