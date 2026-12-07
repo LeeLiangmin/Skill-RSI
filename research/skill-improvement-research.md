@@ -1,6 +1,6 @@
 # Agent Skill 精简与重写研究综述
 
-本文综述如何在不损失能力的前提下精简和改写 Agent Skill：现有研究提出了哪些方法、效果如何、各有什么局限，以及相关代码和工具能否直接使用。论文和工具的开源情况于 2026-11-26 核实，方式是查阅论文页面和代码仓库页面，工具均未在本机运行。
+本文综述如何在不损失能力的前提下精简和改写 Agent Skill：现有研究提出了哪些方法、效果如何、各有什么局限，以及相关代码和工具能否直接使用。论文和工具的开源情况于 2026-11-26 核实，2026-12-01 增补递归自我改进（RSI，Recursive Self-Improvement）方向 4 项研究与工具的公开页面核实，方式是查阅论文页面和代码仓库页面，工具均未在本机运行。
 
 ## 要点
 
@@ -110,6 +110,18 @@ EfficientSkill 面向一次任务中要多轮调用工具的 Agent。[11] 它分
 
 在 MATH-500、ALFWorld 和 SpreadsheetBench 上与 EvoSkill 相比，12 种配置中有 11 种的输出 token 下降，最多下降 80%，各基准的平均准确率都有提高。这里的“多轮”指 Agent 的工具调用轮次，不涉及与用户的问询和确认。
 
+### 2.7 递归自我改进与受控文本优化（SkillOpt、CoEvoSkills、Skill∞ 和 Skill-RSI）
+
+这一组工作直接面向 Agent Skill 的自动化持续演化，按是否递归修改优化器自身以及验证严谨度可分为两类。
+
+SkillOpt 把单个 `SKILL.md` 视作冻结底座模型外部的文本空间参数，用有界编辑预算（textual learning-rate budget）控制每轮仅输出有限数量的 `add`、`delete` 和 `replace` 局部操作，避免全文重写破坏已有规则。[14] 候选补丁经由小批（minibatch）轨迹对比反思产生，只有严格提升留出验证集得分才会被合并；被拒绝的补丁写入负样本缓冲区（rejected-edit buffer），配合跨 epoch 慢更新防止优化器重复试错。其配套工具 `skillopt-sleep` 支持定期采集本地编码会话并重放验证，通过后暂存修改交人工确认。微软在仓库说明中指出，该方法在高频重复、信号清晰且存在提升空间的任务上有效，在强模型已饱和或噪声较大的任务上提升不明显（与“测量规模的限制”中“Skill Issue”的实验结果一致）。
+
+CoEvoSkills 针对包含说明、辅助脚本和参考文档的多文件 skill 包，把 Skill Generator 与 Surrogate Verifier（代理验证器）放入协同演化循环。[15] 代理验证器在不接触受保护测试答案的前提下自主生成可执行检查脚本，为生成器提供细粒度诊断反馈；每轮修订后，再由不共享生成历史的隔离 Agent 运行真实评测。消融实验表明，在 SkillsBench 设置下，去掉代理验证器、仅保留黑盒通过与否反馈时，通过率从 71.1% 降至 41.1%，说明细粒度中间诊断信号对多文件技能演化具有关键作用。
+
+Skill∞ 进一步将反思诊断、候选提议、独立评审和预算分配封装为独立的 meta-skill，元 Agent 使用该 meta-skill 优化任务 skill，同时用相同流程递归优化 meta-skill 本身。[16] 在论文报告的实验设置中，Skill∞ 在 SkillsBench 上达到 60.7% 的通过率（高于人工整理基线 56.4% 与 SkillEvolver 的 54.5%），在 KernelBench 上取得 1.62 的正确性加权平均加速比。由于采用内外双层循环，其沙箱评测开销高于单层演化，且未设置篇幅上限和推理费用硬门控。
+
+在开源社区工程工具中，`justinwetch/Skill-RSI` 先围绕目标领域构建包含术语、权威标准和常见错误模式的领域本体（ontology）作为防漂移护栏，再将 skill 拆分为带显式假设和回归指标的可测切面，通过单变量 champion/challenger 对照迭代并用 AI 裁判按评分细则选优，同时记录失败路径（dead ends）。[17] 该模式便于快速启动单个 skill 的自动消融，但依赖模型裁判打分，在代码与命令行等具备确定性检查的工程场景中稳定性弱于脚本检查器。
+
 ## 3. 缩短、重写与成本
 
 ### 3.1 删减与重写的结果不同
@@ -157,6 +169,10 @@ Xu 与 Wu 在 40 个 SkillsBench 任务上比较了几种缩短方式：保留�
 | Cortex | 逐条新增或删除的 skill 与规则 | 有无该条文本的重复配对运行，按规则判定 |
 | EfficientSkill | 指令、轮数和可下沉的代码 | 准确率约束下的 token 与费用 |
 | Xu 与 Wu | 已整理的 skill，单次删减或重写 | 无执行反馈的缩短，成功率与计价成本 |
+| SkillOpt | 文本空间有界局部增删改、负样本缓冲区与慢更新 | 小批轨迹反思、留出验证门与重复任务收益 |
+| CoEvoSkills | 多文件 skill 包与代理验证器协同演化 | 可执行诊断反馈与隔离环境真实终验 |
+| Skill∞ | 任务 skill 与负责优化的 meta-skill 同步递归演化 | 跨任务元策略泛化与基准通过率 |
+| `justinwetch/Skill-RSI` | 领域本体护栏与单变量切面消融 | 显式假设对照、死胡同记录与模型裁判细则 |
 
 归纳起来是两类活动：一类凭文本判断直接生成更短的版本，可能丢掉没被识别出来的重要信息；另一类根据执行结果反复修订，能纠正错误，但要付出评测成本，还要防止只适应见过的任务。保守删减与反馈重写各有适用条件，现有结果不支持某个固定的先后顺序。
 
@@ -191,6 +207,9 @@ Xu 与 Wu 在 40 个 SkillsBench 任务上比较了几种缩短方式：保留�
 | Cortex [10] | [samugit83/cortex](https://github.com/samugit83/cortex)：CLI，`/harvest`、`/evolve` 和 `/prune` 命令，以及评测实验室 | MIT | 只支持 Claude Code 2.1.276 及以上版本，用无头 `claude -p` 执行 |
 | EfficientSkill [11] | 未找到代码链接 | — | 只能借鉴方法 |
 | “Skill Issue” [12] | 未找到代码链接 | — | 只能借鉴评测设计 |
+| SkillOpt [14] | [microsoft/SkillOpt](https://github.com/microsoft/SkillOpt)：文本空间优化器与 `skillopt-sleep` 本地会话重放 | 未核实 | 可复用有界编辑、拒改缓冲区与验证门思路 |
+| CoEvoSkills [15] | [Zhang-Henry/CoEvoSkills](https://github.com/Zhang-Henry/CoEvoSkills)：Skill Generator 与代理验证器协同演化框架 | 未核实 | 可借鉴多文件包演化与无标签诊断信号生成 |
+| Skill∞ [16] | [taowangcheng/Skill-Infinity](https://github.com/taowangcheng/Skill-Infinity)：meta-skill 元级递归演化框架 | MIT | 双层容器评测开销高，适合积累跨技能数据后借鉴 |
 
 ### 5.2 评测框架与基准
 
@@ -207,8 +226,9 @@ Xu 与 Wu 在 40 个 SkillsBench 任务上比较了几种缩短方式：保留�
 | Anthropic skill-creator | 有 skill 与无 skill（或旧版本）并行运行、评分，汇总基准和方差；支持盲比较；`run_loop.py` 优化触发描述 | Apache-2.0 | 依赖 Claude Code 的子 Agent 和 `claude -p` |
 | [skill-ablation](https://github.com/siyangsun/skill-ablation) | Claude Code 插件，按块判定 CUT、SOFTEN、KEEP 或 UNSURE，并生成精简版 | 未注明 | 0.2 版只做启发式判定，不运行有无删减文本的对照；共 5 次提交 |
 | [systrim](https://github.com/joelvarun/systrim) | 把系统提示拆成单条规则，按 TF-IDF 独特性、约束强度和位置打分，合并近似项并删除低分项 | 未注明 | 只做静态评分，不执行任务；共 1 次提交 |
+| [Skill-RSI](https://github.com/justinwetch/Skill-RSI) | 独立工具与 Codex 插件，通过领域本体、单变量切面消融和死胡同记录迭代优化 skill | 未核实 | 依赖 AI 裁判与评分细则，缺少篇幅和费用硬约束 |
 
-除 SkillEvaluator、Harbor、GEPA 和 SkillsBench 外，上述仓库多处于早期阶段，星标都在 20 以下。
+除 SkillEvaluator、Harbor、GEPA、SkillsBench 与“递归自我改进与受控文本优化”新增的 4 个项目外，其余上述仓库多处于早期阶段，星标都在 20 以下（2026-11-26 核实）。
 
 ## 参考文献
 
@@ -237,3 +257,11 @@ Xu 与 Wu 在 40 个 SkillsBench 任务上比较了几种缩短方式：保留�
 [12] *Skill Issue: Lessons from Optimizing Repository SKILLs for Coding Agents*. arXiv:2609.12742. [论文](https://arxiv.org/abs/2609.12742)。
 
 [13] Harbor Framework. *Multi-step Tasks*. [文档](https://docs.harborframework.com/tasks/multi-step) · [OpenCode 适配器](https://github.com/harbor-framework/harbor/blob/main/src/harbor/agents/installed/opencode.py)。
+
+[14] *SkillOpt: Executive Strategy for Self-Evolving Agent Skills*. arXiv:2605.23904. [论文](https://arxiv.org/abs/2605.23904) · [代码](https://github.com/microsoft/SkillOpt)。
+
+[15] Hanrong Zhang 等. *CoEvoSkills: Self-Evolving Agent Skills via Co-Evolutionary Verification*. arXiv:2604.01687. [论文](https://arxiv.org/abs/2604.01687) · [代码](https://github.com/Zhang-Henry/CoEvoSkills)。
+
+[16] Wangcheng Tao 等. *Skill∞: Recursive Self-Improvement for Agent Skill Optimization*. arXiv:2610.35434. [论文](https://arxiv.org/abs/2610.35434) · [代码](https://github.com/taowangcheng/Skill-Infinity)。
+
+[17] Justin Wetch. *Skill-RSI*. [代码](https://github.com/justinwetch/Skill-RSI)。
