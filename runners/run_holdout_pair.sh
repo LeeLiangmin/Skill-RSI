@@ -107,8 +107,9 @@ COMMON_ARGS=(
   --container-uid "$CONTAINER_UID"
   --jobs-dir "$JOBS_DIR"
 )
+TRIG_PACK_ARGS=()
 if [ -n "$PACK_TOML" ]; then
-  COMMON_ARGS+=(--pack-toml "$PACK_TOML")
+  TRIG_PACK_ARGS=(--pack-toml "$PACK_TOML")
 fi
 for ak in "${AGENT_AKS[@]}"; do
   COMMON_ARGS+=(--ak "$ak")
@@ -139,7 +140,8 @@ if [ "$SKIP_TRIG_ORIG" -eq 0 ]; then
     --attempts "$ATTEMPTS" \
     --concurrent "$TRIG_CONCURRENT" \
     --max-steps "$TRIG_MAX_STEPS" \
-    "${COMMON_ARGS[@]}"
+    "${COMMON_ARGS[@]}" \
+    "${TRIG_PACK_ARGS[@]}"
 fi
 
 echo "=== [2/5] holdout/trigger 冻结版本 (${JOB_TRIG_REL}) ==="
@@ -152,7 +154,8 @@ echo "=== [2/5] holdout/trigger 冻结版本 (${JOB_TRIG_REL}) ==="
   --attempts "$ATTEMPTS" \
   --concurrent "$TRIG_CONCURRENT" \
   --max-steps "$TRIG_MAX_STEPS" \
-  "${COMMON_ARGS[@]}"
+  "${COMMON_ARGS[@]}" \
+  "${TRIG_PACK_ARGS[@]}"
 
 if [ "$SKIP_EXEC_ORIG" -eq 0 ]; then
   echo "=== [3/5] holdout/execution 原版基线 (${JOB_EXEC_ORIG}) ==="

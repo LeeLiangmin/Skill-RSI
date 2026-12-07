@@ -142,7 +142,19 @@ if not no_skill:
 
 ro_cleanup = ""
 if ro_root:
-    if preserve_csv:
+    if preserve_csv and not no_skill:
+        preserve_joined = ",".join(preserve_csv)
+        ro_cleanup = (
+            f" && if [ -d '{ro_root}' ]; then "
+            f"for _d in '{ro_root}'/*; do [ -e \"$_d\" ] || continue; _b=\"$(basename \"$_d\")\"; "
+            f"case ',{preserve_joined},' in *,\"$_b\",*) continue ;; esac; "
+            f"if [ -d \"$_d\" ]; then "
+            f"find \"$_d\" -type f ! -path '*/{skill_name}/scripts/*' -delete; "
+            f"find \"$_d\" -type l ! -path '*/{skill_name}/scripts/*' -delete; "
+            f"find \"$_d\" -type d -empty -delete; "
+            f"else rm -f \"$_d\"; fi; done; fi \\\n"
+        )
+    elif preserve_csv:
         keep_expr = " ".join(f"! -name '{k}'" for k in preserve_csv)
         ro_cleanup = f" && if [ -d '{ro_root}' ]; then find '{ro_root}' -mindepth 1 -maxdepth 1 {keep_expr} -exec rm -rf {{}} +; fi \\\n"
     else:
@@ -235,6 +247,7 @@ if [ "$BUILD_ONLY" -eq 1 ]; then
 fi
 
 mkdir -p "$JOBS_DIR"
+rm -rf "${JOBS_DIR:?}/${JOB_NAME:?}"
 RUN_USER="$(id -nu "$CONTAINER_UID")"
 RUN_HOME="$(getent passwd "$CONTAINER_UID" | cut -d: -f6)"
 DOCKER_GID="$(getent group docker | cut -d: -f3)"

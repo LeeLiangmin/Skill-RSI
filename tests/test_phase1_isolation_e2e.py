@@ -188,6 +188,13 @@ class Phase1IsolationE2ETest(unittest.TestCase):
             self.assertEqual(row["stage"], "adopted", f"{sname} status row={row}")
             self.assertEqual(row["verdict"], "adopt (v1)")
 
+    def test_execution_runner_preserves_only_active_skill_scripts_under_ro_root(self) -> None:
+        runner_txt = (REPO_ROOT / "runners" / "run_execution_suite.sh").read_text(encoding="utf-8")
+        self.assertIn("if preserve_csv and not no_skill:", runner_txt)
+        self.assertIn("! -path '*/{skill_name}/scripts/*'", runner_txt)
+        self.assertIn("elif preserve_csv:", runner_txt)
+        self.assertIn("else rm -f \"$_d\"", runner_txt.replace('\\"', '"'))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -366,6 +366,7 @@ PY
 chmod -R a+rX "$STAGED_DIR"
 
 mkdir -p "$JOBS_DIR"
+rm -rf "${JOBS_DIR:?}/${JOB_NAME:?}"
 RUN_USER="$(id -nu "$CONTAINER_UID")"
 RUN_HOME="$(getent passwd "$CONTAINER_UID" | cut -d: -f6)"
 DOCKER_GID="$(getent group docker | cut -d: -f3)"

@@ -862,10 +862,10 @@ def cmd_dev(args: argparse.Namespace) -> int:
         if key_tasks and not getattr(args, "skip_dev_judge", False):
             meta_base = os.environ.get(pack.meta_llm.api_base_env, "").strip() or pack.meta_llm.default_api_base
             meta_key = os.environ.get(pack.meta_llm.api_key_env, "").strip() or os.environ.get("OPENAI_API_KEY", "").strip()
-            if not meta_key:
-                print(f"[DEV_JUDGE] 跳过关键产物匿名对照（缺少环境变量 {pack.meta_llm.api_key_env}）")
-            else:
-                jmodel = str(getattr(args, "judge_model", "") or "") or pack.meta_llm.judge_model
+            jmodel = str(getattr(args, "judge_model", "") or "") or pack.meta_llm.judge_model
+            dev_judge_out = runs_dir / f"dev-judge-{rev}.json"
+            dev_judge: dict[str, Any] | None = None
+            if meta_key:
                 price_book = _load_json(pack.host.price_file) if pack.host.price_file.is_file() else None
                 dev_judge = judge_holdout_pair(
                     orig_summary_path=orig_exec_p,
@@ -878,8 +878,49 @@ def cmd_dev(args: argparse.Namespace) -> int:
                     price_book=price_book,
                     tasks=key_tasks,
                 )
-                dev_judge_out = runs_dir / f"dev-judge-{rev}.json"
                 dev_judge_out.write_text(json.dumps(dev_judge, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            elif pack.host.resolved_backend() == "wsl":
+                ex = make_executor(pack.host)
+                r_root = ex.remote_root
+                r_runs = f"{r_root}/{_skill_runs_rel(pack, skill)}"
+                r_orig = f"{r_runs}/{orig_exec_p.parent.name}/summary.json"
+                r_cand = f"{r_runs}/{cand_exec_p.parent.name}/summary.json"
+                r_suite = f"{r_root}/packs/{pack.name}/datasets/{skill}/dev/execution"
+                r_out = f"{r_runs}/dev-judge-{rev}.json"
+                cmd_parts = [
+                    f"{pack.host.venv_dir}/bin/python",
+                    "-m",
+                    "harness_core.evaluation.judge",
+                    "--holdout-exec-orig",
+                    r_orig,
+                    "--holdout-exec-rel",
+                    r_cand,
+                    "--suite-dir",
+                    r_suite,
+                    "--model",
+                    jmodel,
+                    "--max-attempts",
+                    str(args.attempts),
+                    "--price-file",
+                    f"{r_root}/configs/model-prices.json",
+                    "--api-base-env",
+                    pack.meta_llm.api_base_env,
+                    "--api-key-env",
+                    pack.meta_llm.api_key_env,
+                    "--default-api-base",
+                    pack.meta_llm.default_api_base,
+                    "--tasks",
+                    ",".join(key_tasks),
+                    "--out",
+                    r_out,
+                ]
+                ex.run_bash(f"{_meta_secrets_source_cmd(pack)}PYTHONPATH={r_root} {shlex.join(cmd_parts)}")
+                ex.pull_file(r_out, dev_judge_out)
+                dev_judge = _load_json(dev_judge_out)
+            else:
+                print(f"[DEV_JUDGE] 跳过关键产物匿名对照（缺少环境变量 {pack.meta_llm.api_key_env}）")
+
+            if dev_judge is not None:
                 regs = dev_judge.get("reproducible_regressions") or []
                 print(
                     f"[DEV_JUDGE] {rev}: pairs={dev_judge['total_pairs']} score={dev_judge['quality_score']} "
