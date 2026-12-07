@@ -67,9 +67,8 @@ if [ "$NO_SKILL" -eq 1 ] && [ -n "$SKILL_DIR" ]; then
   exit 2
 fi
 
-ROOT_WORK="$(dirname "$(dirname "$VENV_DIR")")"
-[ "$ROOT_WORK" = "/" ] && ROOT_WORK="/srv/pilot"
-SCRIPTS_ROOT="$(cd "$(dirname "$0")" && pwd)"
+RUNNERS_ROOT="$(cd "$(dirname "$0")" && pwd)"
+REPO_ROOT="$(dirname "$RUNNERS_ROOT")"
 
 if [ -z "${!API_KEY_ENV:-}" ] && [ -n "$SECRETS_FILE" ] && [ -f "$SECRETS_FILE" ]; then
   set -a
@@ -77,7 +76,6 @@ if [ -z "${!API_KEY_ENV:-}" ] && [ -n "$SECRETS_FILE" ] && [ -f "$SECRETS_FILE" 
   . "$SECRETS_FILE"
   set +a
 fi
-# Fallback: map OPENAI_API_KEY <-> custom API_KEY_ENV if one is set in secrets
 if [ -z "${!API_KEY_ENV:-}" ] && [ -n "${OPENAI_API_KEY:-}" ]; then
   export "${API_KEY_ENV}=${OPENAI_API_KEY}"
 fi
@@ -89,7 +87,6 @@ if [ -z "${!API_BASE_ENV:-}" ] && [ -n "$DEFAULT_API_BASE" ]; then
   export "${API_BASE_ENV}=${DEFAULT_API_BASE}"
 fi
 
-# OpenAI-compatible preflight probe when base URL exposes /models
 BASE_VAL="${!API_BASE_ENV:-}"
 if [[ "$API_BASE_ENV" == "OPENAI_BASE_URL" && -n "$BASE_VAL" ]]; then
   HTTP_CODE="$(curl -sS --max-time 15 -o /dev/null -w '%{http_code}' \
@@ -107,7 +104,7 @@ SHARED_BASE_CTX="${STAGED_ROOT}/${JOB_NAME}-base"
 rm -rf "$RUN_SUITE_DIR" "$SHARED_BASE_CTX"
 mkdir -p "$RUN_SUITE_DIR" "$SHARED_BASE_CTX/pilot-lib"
 cp -r "$SUITE_DIR"/* "$RUN_SUITE_DIR"/
-cp -r "$SCRIPTS_ROOT/graders" "$SHARED_BASE_CTX/pilot-lib/graders"
+cp -r "$RUNNERS_ROOT/graders" "$SHARED_BASE_CTX/pilot-lib/graders"
 
 BASE_IMG_ID="$(docker image inspect --format '{{.Id}}' "$BASE_IMAGE")"
 
@@ -128,7 +125,6 @@ ro_root = sys.argv[7].strip()
 preserve_csv = [x.strip() for x in sys.argv[8].split(",") if x.strip()]
 uid = int(sys.argv[9])
 
-# Assemble `/opt/pilot-skills` content on host first (works for any arbitrary pack)
 skills_out = ctx / "active-skills"
 skills_out.mkdir(parents=True, exist_ok=True)
 
@@ -144,7 +140,6 @@ if not no_skill:
     else:
         raise SystemExit(f"缺少上游或候选技能目录: skill={skill_name}")
 
-# Build optional cleanup command for any legacy pack copy baked inside BASE_IMAGE
 ro_cleanup = ""
 if ro_root:
     if preserve_csv:
@@ -269,12 +264,12 @@ SKILL_LABEL="${SKILL_DIR:-ORIGINAL}"
 [ "$NO_SKILL" -eq 1 ] && SKILL_LABEL="NO_SKILL"
 
 echo "=== 启动 Harbor 执行评测: job=${JOB_NAME} agent=${AGENT_SPEC} model=${MODEL_NAME} attempts=${ATTEMPTS} concurrent=${CONCURRENT} skill=${SKILL_LABEL} ==="
-HOME="$RUN_HOME" USER="$RUN_USER" PYTHONPATH="${SCRIPTS_ROOT}${PYTHONPATH:+:$PYTHONPATH}" \
+HOME="$RUN_HOME" USER="$RUN_USER" PYTHONPATH="${RUNNERS_ROOT}${PYTHONPATH:+:$PYTHONPATH}" \
 setpriv --reuid="$CONTAINER_UID" --regid="$CONTAINER_UID" --groups="$DOCKER_GID" \
   "$VENV_DIR/bin/harbor" run "${HARBOR_ARGS[@]}"
 
 echo "=== 汇总执行评测结果 ==="
-"$VENV_DIR/bin/python" "$SCRIPTS_ROOT/summarize_run.py" \
+PYTHONPATH="${REPO_ROOT}${PYTHONPATH:+:$PYTHONPATH}" "$VENV_DIR/bin/python" -m harness_core.evaluation.summarize_run \
   "$JOBS_DIR/$JOB_NAME" \
   --suite-dir "$SUITE_DIR" \
   --skill "$SKILL_NAME" \

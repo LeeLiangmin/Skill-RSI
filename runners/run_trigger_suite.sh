@@ -60,7 +60,8 @@ if [ -z "$EVALS_FILE" ] || [ -z "$JOB_NAME" ] || [ -z "$UPSTREAM_SKILLS_ROOT" ] 
   exit 2
 fi
 
-SCRIPTS_ROOT="$(cd "$(dirname "$0")" && pwd)"
+RUNNERS_ROOT="$(cd "$(dirname "$0")" && pwd)"
+REPO_ROOT="$(dirname "$RUNNERS_ROOT")"
 
 if [ -z "${!API_KEY_ENV:-}" ] && [ -n "$SECRETS_FILE" ] && [ -f "$SECRETS_FILE" ]; then
   set -a
@@ -133,7 +134,6 @@ if pack_toml_path and pack_toml_path.is_file() and tomllib is not None:
     except Exception:
         pack_ws_files = {}
 
-# Workspace priority: evals.json workspace_files > pack.toml [trigger.workspace_files] > neutral README.md
 ws = img_ctx / "workspace"
 ws.mkdir(parents=True, exist_ok=True)
 custom_ws = data.get("workspace_files")
@@ -146,14 +146,12 @@ if chosen_ws:
 else:
     (ws / "README.md").write_text("# Sample Workspace\n", encoding="utf-8")
 
-# Assemble all sibling skills from upstream_skills_root
 active_skills = img_ctx / "active-skills"
 active_skills.mkdir(parents=True, exist_ok=True)
 for child in sorted(up_root.iterdir()):
     if child.is_dir() and (child / "SKILL.md").is_file():
         shutil.copytree(child, active_skills / child.name)
 
-# Overlay batch-adopted skills if provided
 if extra_skills_dir is not None and extra_skills_dir.is_dir():
     for child in sorted(extra_skills_dir.iterdir()):
         if child.is_dir() and (child / "SKILL.md").is_file():
@@ -170,7 +168,6 @@ if extra_skills_dir is not None and extra_skills_dir.is_dir():
             if tmp_scripts is not None:
                 shutil.move(str(tmp_scripts), str(dst / "scripts"))
 
-# Overlay single candidate/release under test
 if skill_dir is not None and target_skill and target_skill != "__matrix__":
     dst = active_skills / target_skill
     orig_scripts = (up_root / target_skill / "scripts")
@@ -391,12 +388,12 @@ for ak in "${AGENT_AKS[@]}"; do
 done
 
 echo "=== 启动 Harbor 触发集评测: job=${JOB_NAME} agent=${AGENT_SPEC} model=${MODEL_NAME} attempts=${ATTEMPTS} concurrent=${CONCURRENT} max_steps=${MAX_STEPS} skill=${SKILL_DIR:-ORIGINAL} ==="
-HOME="$RUN_HOME" USER="$RUN_USER" PILOT_TRIGGER_MAX_STEPS="$MAX_STEPS" PYTHONPATH="${SCRIPTS_ROOT}${PYTHONPATH:+:$PYTHONPATH}" \
+HOME="$RUN_HOME" USER="$RUN_USER" PILOT_TRIGGER_MAX_STEPS="$MAX_STEPS" PYTHONPATH="${RUNNERS_ROOT}${PYTHONPATH:+:$PYTHONPATH}" \
 setpriv --reuid="$CONTAINER_UID" --regid="$CONTAINER_UID" --groups="$DOCKER_GID" \
   "$VENV_DIR/bin/harbor" run "${HARBOR_ARGS[@]}"
 
 echo "=== 汇总触发集结果 ==="
-"$VENV_DIR/bin/python" "$SCRIPTS_ROOT/summarize_run.py" \
+PYTHONPATH="${REPO_ROOT}${PYTHONPATH:+:$PYTHONPATH}" "$VENV_DIR/bin/python" -m harness_core.evaluation.summarize_run \
   "$JOBS_DIR/$JOB_NAME" \
   --price-file "$PRICE_FILE" \
   --model "$MODEL_NAME" \

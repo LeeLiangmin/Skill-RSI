@@ -1,4 +1,4 @@
-"""Workflow state machine, holdout hash lock, dev diagnostics, decision logging, and read-only delivery."""
+"""Workflow state machine, holdout hash lock, decision logging, and read-only delivery."""
 
 from __future__ import annotations
 
@@ -10,8 +10,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from .config import PackConfig
-from .executor import TEXT_SUFFIXES
+from harness_core.runtime.config import PackConfig
+from harness_core.runtime.executor import TEXT_SUFFIXES
 
 EXCLUDED_TEXT_DIRS = {"scripts", "evals", "__pycache__", ".git"}
 
@@ -163,7 +163,6 @@ def rotate_holdout_to_dev(
         d_doc["evals"] = d_evals
         d_evals_p.parent.mkdir(parents=True, exist_ok=True)
         d_evals_p.write_text(json.dumps(d_doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        # Reset holdout trigger evals after backup & merge so preflight won't fail on duplicate IDs
         h_doc["evals"] = []
         h_doc["notes"] = f"已于 {rot_id} 迁入 dev/（原备份位于 {backup_dir.name}），请补充全新留出集触发用例后重新 lock-dataset。"
         h_evals_p.write_text(json.dumps(h_doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -206,110 +205,12 @@ def _load_json_safe(path: Path) -> dict[str, Any] | None:
         return None
 
 
-def _summarize_task_failure_lines(summary: dict[str, Any]) -> list[str]:
-    lines: list[str] = []
-    for tname, tinfo in sorted((summary.get("tasks") or {}).items()):
-        passed = int(tinfo.get("passed", 0))
-        attempts = int(tinfo.get("attempts", 0))
-        if passed >= attempts and attempts > 0:
-            continue
-        failed_contracts: set[str] = set()
-        for tr in tinfo.get("trials") or []:
-            if tr.get("passed"):
-                continue
-            for ck, cv in (tr.get("contracts") or {}).items():
-                if ck == "skill_activated":
-                    continue
-                if float(cv) < 1.0:
-                    failed_contracts.add(ck)
-        cstr = ", ".join(sorted(failed_contracts)) if failed_contracts else "未返回详细检查项"
-        lines.append(f"- `{tname}` (`{passed}/{attempts}`)：失败检查项 [{cstr}]")
-    return lines
-
-
-def render_dev_diagnosis(
-    cand_summary: dict[str, Any],
-    base_summary: dict[str, Any] | None = None,
-    label: str = "candidate",
-    base_label: str = "original",
-) -> str:
-    """Render concise diagnostic summary & routing recommendation from dev summary.json."""
-    total_p = int(cand_summary.get("total_passed", 0))
-    total_n = int(cand_summary.get("total_trials", 0))
-    rate = float(cand_summary.get("overall_pass_rate", 0.0))
-    act_rate = cand_summary.get("activation_rate")
-    avg_cost = cand_summary.get("avg_cost_usd")
-    te = cand_summary.get("tool_efficiency") or {}
-    te_score = te.get("score")
-
-    lines = [f"=== 开发集诊断简报 ({label}) ==="]
-    act_s = f" | 技能激活 {act_rate:.1%}" if act_rate is not None else ""
-    cost_s = f" | 均价 ${avg_cost:.5f}" if avg_cost is not None else ""
-    te_s = f" | 工具效率 {te_score:.1f}" if te_score is not None else ""
-    lines.append(f"总体通过：{total_p}/{total_n} ({rate:.1%}){act_s}{cost_s}{te_s}")
-
-    if base_summary is not None:
-        b_rate = float(base_summary.get("overall_pass_rate", 0.0))
-        b_cost = base_summary.get("avg_cost_usd")
-        b_te = (base_summary.get("tool_efficiency") or {}).get("score")
-        pp = (rate - b_rate) * 100.0
-        cost_diff = (
-            f"{(avg_cost - b_cost) / b_cost * 100.0:+.1f}%"
-            if (avg_cost is not None and b_cost)
-            else "N/A"
-        )
-        te_diff = f"{te_score - b_te:+.1f}" if (te_score is not None and b_te is not None) else "N/A"
-        lines.append(f"对比 {base_label}：通过率 {pp:+.1f} pp | 均价 {cost_diff} | 工具效率 {te_diff}")
-
-    fail_lines = _summarize_task_failure_lines(cand_summary)
-    if fail_lines:
-        lines.append("未全过任务：")
-        lines.extend(f"  {x}" for x in fail_lines)
-    else:
-        lines.append("未全过任务：无（全部任务通过）")
-
-    # Cost & latency hotspots
-    tasks_items = list((cand_summary.get("tasks") or {}).items())
-    if tasks_items:
-        by_cost = sorted(
-            tasks_items,
-            key=lambda kv: float(kv[1].get("avg_cost_usd") or 0.0),
-            reverse=True,
-        )[:3]
-        by_time = sorted(
-            tasks_items,
-            key=lambda kv: float(kv[1].get("avg_elapsed_s") or 0.0),
-            reverse=True,
-        )[:3]
-        lines.append("费用热点 Top-3：" + ", ".join(f"{k}(${float(v.get('avg_cost_usd') or 0):.5f})" for k, v in by_cost))
-        lines.append("耗时热点 Top-3：" + ", ".join(f"{k}({v.get('avg_elapsed_s') or 0}s)" for k, v in by_time))
-
-    wasted_by_rule = te.get("wasted_by_rule") or {}
-    if wasted_by_rule:
-        lines.append("低效调用统计：" + ", ".join(f"{k}={v}" for k, v in sorted(wasted_by_rule.items())))
-        for ex in (te.get("wasted_examples") or [])[:4]:
-            lines.append(f"  - [{ex.get('task')} #{ex.get('attempt')}] {ex.get('rule')}: {ex.get('tool')} -> {ex.get('target')}")
-
-    if base_summary is not None and label != base_label:
-        n_fail = len(fail_lines)
-        b_fail = len(_summarize_task_failure_lines(base_summary))
-        if n_fail == 0:
-            lines.append("分流建议：dev 执行全过 -> 可运行 `dev verify` 进行 3 次复核与 6 项准入预判。")
-        elif n_fail == 1 and n_fail <= b_fail + 1:
-            lines.append("分流建议：仅 1 题未过 -> 建议按错因做线性定点微调（`v1-rc2`）后重测 `dev check`。")
-        else:
-            lines.append("分流建议：存在 >=2 题冲突或较原版退化 -> 建议以当前修订为种子运行 `evolve` 启动 GEPA 攻坚。")
-
-    return "\n".join(lines)
-
-
 def _latest_revision(cands_dir: Path) -> str:
     if not cands_dir.is_dir():
         return ""
     dirs = [p.name for p in cands_dir.iterdir() if p.is_dir() and (p / "SKILL.md").is_file()]
     if not dirs:
         return ""
-    # Prefer v1-gepa / v1-rc* over legacy names, newest mtime within preference
     dirs.sort(key=lambda name: (cands_dir / name).stat().st_mtime, reverse=True)
     return dirs[0]
 
@@ -327,7 +228,7 @@ def infer_skill_status(
     runs_dir: Path,
     exports_dir: Path,
 ) -> dict[str, Any]:
-    """Infer workflow stage and concrete next CLI command for a single skill."""
+    """Infer workflow stage and concrete next CLI command for a single skill (standard paths only)."""
     ds_dir = pack.datasets_dir / skill
     has_manifest = (ds_dir / "manifest.json").is_file()
     has_dev = (ds_dir / "dev" / "trigger" / "evals.json").is_file() and (ds_dir / "dev" / "execution").is_dir()
@@ -364,14 +265,10 @@ def infer_skill_status(
         )
 
     gate_doc = _load_json_safe(runs_dir / f"holdout-gate-{latest_rel}.json") if latest_rel else None
-    if gate_doc is None and latest_rel == "v1":
-        gate_doc = _load_json_safe(pack.pack_dir / "archive" / "pilots-v1" / "runs" / skill / "val-gate-v1.json")
-    has_export = bool(latest_rel and (exports_dir / latest_rel / "REPORT.md").is_file())
-    if not has_export and latest_rel:
-        alt = exports_dir / "REPORT.md"
-        legacy_arch = pack.pack_dir / "archive" / "pilots-v1" / "exports" / skill / f"val-{latest_rel}" / "REPORT.md"
-        if alt.is_file() or legacy_arch.is_file():
-            has_export = True
+    has_export = bool(
+        latest_rel
+        and ((exports_dir / latest_rel / "REPORT.md").is_file() or (exports_dir / "REPORT.md").is_file())
+    )
 
     stage = "uninitialized"
     verdict = "-"
@@ -379,10 +276,10 @@ def infer_skill_status(
 
     if last_decision and last_decision.get("verdict") == "adopt":
         stage = "adopted"
-        verdict = f"adopt ({last_decision.get('version', latest_rel or 'v1')})"
         ver = str(last_decision.get("version") or latest_rel or "v1")
+        verdict = f"adopt ({ver})"
         if (pack.deliveries_dir / skill / ver / f"{skill}-{ver}.patch").is_file():
-            next_cmd = f"已完成交付（全部完成后跑 batch-matrix）"
+            next_cmd = "已完成交付（全部完成后跑 batch-matrix）"
         else:
             next_cmd = f"python scripts/harness.py deliver --pack {pack.name} --skill {skill} --version {ver}"
     elif last_decision and last_decision.get("verdict") == "reject":

@@ -1,31 +1,27 @@
 #!/usr/bin/env python3
 """GEPA (Genetic-Pareto Reflective Evolution) optimizer for skill-prune-harness.
 
-Implements the core GEPA loop (arXiv:2507.19457) tailored to Agent Skills:
-  1. Seed Pareto frontier P with a linear structural candidate (e.g. `cand-1`) or original skill on `dev/`.
+Implements the core GEPA loop tailored to Agent Skills:
+  1. Seed Pareto frontier P with a linear structural candidate (e.g. `v1-rc1`) or original skill on `dev/`.
   2. Sample parent from P weighted by per-task Pareto frontier coverage.
   3. Run/read minibatch diagnostics (failed contracts, replies, tool_efficiency).
   4. Reflective mutation via LLM to diagnose failures & prune/rewrite SKILL.md.
-  5. Zero-cost static gate (total chars <= original, all required anchors intact).
+  5. Zero-cost static gate (total chars <= budget, all required anchors intact).
   6. Fast minibatch filter: only run full `dev/` when candidate improves on minibatch
      (or matches 100% pass with strictly fewer chars).
   7. Optional lineage-aware merge of complementary frontier candidates.
   8. Export winning candidate to `candidates/<skill>/<run-id>/` with evolution log.
 
-Strictly reads `datasets/<skill>/dev/` only; never accesses `holdout/`.
+Strictly reads development split (`dev/`) only; container evaluation is injected via `eval_fn`.
 """
 
 from __future__ import annotations
 
-import argparse
 import difflib
 import json
-import os
 import random
 import re
 import shutil
-import subprocess
-import sys
 import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
@@ -33,15 +29,18 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from check_static_gate import check_anchors, measure_skill_text
+from harness_core.evaluation.static_gate import check_anchors, measure_skill_text
+from harness_core.evaluation.token_metrics import summary_physical_token_stats
+from .protocol import OptimizedCandidateResult
 
 EXCLUDED_DIRS = {"scripts", "evals", "__pycache__", ".git"}
 
 REFLECT_SYSTEM_PROMPT = """你是资深 Agent Skill 优化专家，正在执行 GEPA（Genetic-Pareto）反思式演化。
 你会收到：
-1. 当前父代技能的 `SKILL.md` 全文；
-2. 必留词条清单与严格字符数上限（不得超过原版字符数）；
-3. 一小批开发集（dev）任务的真实执行反馈：包含失败的确定性检查项、Agent 实际回复摘要、以及工具效率低效调用明细。
+1. 当前父代技能的 `SKILL.md` 与可编辑的 `references/*.md`（如有）；
+2. 必留词条清单、严格字符数上限（不得超过原版字符数）与单轮局部编辑预算；
+3. 一小批开发集（dev）任务的真实执行反馈：包含题面（含多步指令）、失败的确定性检查项、Agent 实际回复摘要、以及工具效率低效调用明细；
+4. 既往被拒绝或引发回归的失败教训（避免重复犯错）。
 
 你的目标是在 **严格满足字符数上限且保留全部必留词条** 的前提下：
 - 精准修复暴露出的失败检查项（如未遵循模式边界、违反格式或转义规范、越界修改代码等）；
@@ -49,11 +48,22 @@ REFLECT_SYSTEM_PROMPT = """你是资深 Agent Skill 优化专家，正在执行 
 - 合并重复段落、精简冗长措辞，尽量在不损失能力的前提下缩短篇幅；
 - 保留 YAML frontmatter（`---` 块）中的 `name` 与准确的 `description`。
 
+重要操作约束：
+- **优先使用有界局部补丁 `edits`**（不超过给定轮次编辑预算），仅修改 `SKILL.md` 或已有 `references/*.md`，严禁修改 `templates/` 或 `scripts/`；
+- 每条补丁的 `target` 必须是对应文件当前全文中**唯一且精确匹配**的连续片段（含缩进与换行），删除段落时将 `replacement` 设为空字符串；
+- 避免整篇重写导致本已通过的条款被误伤。
+
 你必须仅输出合法 JSON，不要输出任何额外解释，格式如下：
 {
   "diagnosis": "不超过 120 字的简体中文错因与冗余诊断",
   "changes_summary": "不超过 80 字的简体中文修改摘要",
-  "skill_md": "完整的改写后 SKILL.md 全文（含 YAML frontmatter）"
+  "edits": [
+    {
+      "file": "SKILL.md",
+      "target": "原文中精确唯一的连续片段",
+      "replacement": "替换后的文本（删除则为空字符串）"
+    }
+  ]
 }"""
 
 MERGE_SYSTEM_PROMPT = """你是资深 Agent Skill 优化专家，正在执行 GEPA 谱系合并（Lineage Merge）。
@@ -79,6 +89,7 @@ class CandidateNode:
     task_scores: dict[str, float] = field(default_factory=dict)
     overall_pass_rate: float = 0.0
     avg_cost_usd: float | None = None
+    avg_physical_tokens: float = 0.0
     tool_efficiency_score: float | None = None
     summary_path: Path | None = None
     diagnosis: str = ""
@@ -98,7 +109,7 @@ def extract_frontmatter(md_text: str) -> str | None:
     return m.group(1).strip()
 
 
-def _materialize_candidate(base_dir: Path, dst_dir: Path, new_skill_md: str) -> None:
+def _copy_skill_tree(base_dir: Path, dst_dir: Path) -> None:
     if dst_dir.exists():
         shutil.rmtree(dst_dir)
     dst_dir.mkdir(parents=True, exist_ok=True)
@@ -113,8 +124,101 @@ def _materialize_candidate(base_dir: Path, dst_dir: Path, new_skill_md: str) -> 
         out_p = dst_dir / rel
         out_p.parent.mkdir(parents=True, exist_ok=True)
         out_p.write_bytes(p.read_bytes().replace(b"\r\n", b"\n"))
+
+
+def _materialize_candidate(base_dir: Path, dst_dir: Path, new_skill_md: str) -> None:
+    _copy_skill_tree(base_dir, dst_dir)
     normalized = new_skill_md.replace("\r\n", "\n").rstrip() + "\n"
     (dst_dir / "SKILL.md").write_text(normalized, encoding="utf-8")
+
+
+def _list_editable_files(skill_dir: Path) -> list[str]:
+    """Return editable relative POSIX paths: SKILL.md and existing references/**/*.md."""
+    files: list[str] = []
+    if (skill_dir / "SKILL.md").is_file():
+        files.append("SKILL.md")
+    refs_dir = skill_dir / "references"
+    if refs_dir.is_dir():
+        for p in sorted(refs_dir.rglob("*.md")):
+            if p.is_file():
+                files.append(p.relative_to(skill_dir).as_posix())
+    return files
+
+
+def _is_allowed_edit_path(rel_posix: str) -> bool:
+    """Allow only SKILL.md or references/**/*.md, rejecting traversal or protected dirs."""
+    norm = rel_posix.strip().replace("\\", "/")
+    while norm.startswith("./"):
+        norm = norm[2:]
+    if not norm or norm.startswith("/") or ":" in norm:
+        return False
+    parts = [part for part in norm.split("/") if part]
+    if any(part in {".", ".."} for part in parts):
+        return False
+    norm_clean = "/".join(parts)
+    return norm_clean == "SKILL.md" or (norm_clean.startswith("references/") and norm_clean.endswith(".md"))
+
+
+def _normalize_edit_path(rel_posix: str) -> str:
+    norm = rel_posix.strip().replace("\\", "/")
+    while norm.startswith("./"):
+        norm = norm[2:]
+    return "/".join(part for part in norm.split("/") if part)
+
+
+def apply_bounded_edits(
+    base_dir: Path,
+    dst_dir: Path,
+    edits: list[dict[str, Any]],
+    max_edits: int = 3,
+) -> tuple[bool, list[str], str]:
+    """Apply bounded exact-match edits to SKILL.md or existing references/**/*.md."""
+    _copy_skill_tree(base_dir, dst_dir)
+    if not edits:
+        return False, [], "局部编辑列表为空"
+    if len(edits) > max_edits:
+        return False, [], f"单轮局部编辑数超预算：{len(edits)} > 上限 {max_edits}"
+
+    file_cache: dict[str, str] = {}
+    modified_files: set[str] = set()
+
+    for idx, edit in enumerate(edits, start=1):
+        if not isinstance(edit, dict):
+            return False, [], f"第 {idx} 条编辑项不是对象"
+        raw_file = str(edit.get("file") or "SKILL.md")
+        if not _is_allowed_edit_path(raw_file):
+            return False, [], f"第 {idx} 条编辑目标路径不允许：{raw_file}（仅允许 SKILL.md 与 references/**/*.md）"
+        rel_path = _normalize_edit_path(raw_file)
+        target_file = dst_dir / rel_path
+        if not target_file.is_file():
+            return False, [], f"第 {idx} 条编辑目标文件不存在：{rel_path}"
+
+        target_raw = edit.get("target")
+        replacement_raw = edit.get("replacement")
+        if not isinstance(target_raw, str) or not target_raw:
+            return False, [], f"第 {idx} 条编辑缺少非空 target"
+        if not isinstance(replacement_raw, str):
+            return False, [], f"第 {idx} 条编辑缺少字符串 replacement"
+
+        target_txt = target_raw.replace("\r\n", "\n").replace("\r", "\n")
+        repl_txt = replacement_raw.replace("\r\n", "\n").replace("\r", "\n")
+
+        if rel_path not in file_cache:
+            file_cache[rel_path] = target_file.read_text(encoding="utf-8").replace("\r\n", "\n").replace("\r", "\n")
+        cur_txt = file_cache[rel_path]
+        hits = cur_txt.count(target_txt)
+        if hits == 0:
+            return False, [], f"第 {idx} 条编辑在 {rel_path} 中未找到匹配 target"
+        if hits > 1:
+            return False, [], f"第 {idx} 条编辑在 {rel_path} 中匹配到 {hits} 处（不唯一）"
+        file_cache[rel_path] = cur_txt.replace(target_txt, repl_txt, 1)
+        modified_files.add(rel_path)
+
+    for rel_path in modified_files:
+        out_file = dst_dir / rel_path
+        out_file.write_text(file_cache[rel_path].rstrip() + "\n", encoding="utf-8")
+
+    return True, sorted(modified_files), ""
 
 
 def validate_candidate_static_gate(
@@ -123,7 +227,7 @@ def validate_candidate_static_gate(
     required_anchors: list[str],
     locked_frontmatter: str | None = None,
 ) -> tuple[bool, int, int, list[str], str]:
-    """Run in-process Spec S-4 static gate check (incl. broken template Step headings & optional frontmatter lock)."""
+    """Run in-process static gate check (incl. broken template Step headings & optional frontmatter lock)."""
     base_stats = measure_skill_text(orig_dir)
     cand_stats = measure_skill_text(cand_dir)
     base_chars = int(base_stats["total_chars"])
@@ -164,7 +268,6 @@ def compute_pareto_frontier(nodes: list[CandidateNode], all_tasks: list[str]) ->
         return []
     frontier_ids: set[str] = set()
 
-    # 1. Per-task best performers (breaking ties by higher overall pass rate, then shorter chars)
     for t in all_tasks:
         best_score = max((n.task_scores.get(t, 0.0) for n in nodes), default=0.0)
         top_for_t = [n for n in nodes if n.task_scores.get(t, 0.0) >= best_score - 1e-9]
@@ -174,7 +277,6 @@ def compute_pareto_frontier(nodes: list[CandidateNode], all_tasks: list[str]) ->
                 if n.total_chars <= min_chars_among_top * 1.05 or n.overall_pass_rate >= max(x.overall_pass_rate for x in top_for_t) - 1e-9:
                     frontier_ids.add(n.cand_id)
 
-    # 2. Also preserve strict non-dominated (overall_pass_rate, -total_chars) points
     for a in nodes:
         dominated = False
         for b in nodes:
@@ -208,7 +310,6 @@ def sample_pareto_parent(
             best_s = max(x.task_scores.get(t, 0.0) for x in frontier)
             if n.task_scores.get(t, 0.0) >= best_s - 1e-9:
                 lead_cnt += 1
-        # Give every frontier node at least weight 1.0 so specialist branches stay alive
         weights.append(float(lead_cnt) + 1.0)
     return rng.choices(frontier, weights=weights, k=1)[0]
 
@@ -253,7 +354,7 @@ def find_complementary_merge_pair(
 
 def parse_llm_json(raw_text: str) -> dict[str, Any]:
     text = raw_text.strip()
-    fence_m = re.search(r"```(?:json)?\s*(\{.*\})\s*```", text, re.DOTALL)
+    fence_m = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", text, re.DOTALL)
     if fence_m:
         text = fence_m.group(1).strip()
     else:
@@ -261,12 +362,40 @@ def parse_llm_json(raw_text: str) -> dict[str, Any]:
         if brace_m:
             text = brace_m.group(0).strip()
     doc = json.loads(text)
-    if not isinstance(doc, dict) or not isinstance(doc.get("skill_md"), str) or not doc["skill_md"].strip():
-        raise ValueError("反思模型输出缺少非空 skill_md 字段")
+    if not isinstance(doc, dict):
+        raise ValueError("反思模型输出不是 JSON 对象")
+
+    raw_edits = doc.get("edits")
+    parsed_edits: list[dict[str, str]] | None = None
+    if isinstance(raw_edits, list) and len(raw_edits) > 0:
+        valid_edits: list[dict[str, str]] = []
+        for item in raw_edits:
+            if not isinstance(item, dict):
+                raise ValueError("反思模型输出 edits 元素必须为 JSON 对象")
+            t_val = item.get("target")
+            r_val = item.get("replacement")
+            if not isinstance(t_val, str) or not t_val:
+                raise ValueError("反思模型输出 edits 项缺少非空 target 字段")
+            if not isinstance(r_val, str):
+                raise ValueError("反思模型输出 edits 项缺少字符串 replacement 字段")
+            valid_edits.append({
+                "file": str(item.get("file") or "SKILL.md").strip() or "SKILL.md",
+                "target": t_val,
+                "replacement": r_val,
+            })
+        parsed_edits = valid_edits
+
+    raw_skill_md = doc.get("skill_md")
+    parsed_skill_md = raw_skill_md if isinstance(raw_skill_md, str) and raw_skill_md.strip() else None
+
+    if parsed_edits is None and parsed_skill_md is None:
+        raise ValueError("反思模型输出需包含非空 edits 列表或非空 skill_md 字段")
+
     return {
         "diagnosis": str(doc.get("diagnosis") or "").strip(),
         "changes_summary": str(doc.get("changes_summary") or "").strip(),
-        "skill_md": doc["skill_md"],
+        "edits": parsed_edits,
+        "skill_md": parsed_skill_md,
     }
 
 
@@ -315,6 +444,49 @@ def call_reflector_llm(
     }
 
 
+def _read_task_instruction(task_dir: Path, max_chars: int = 800) -> str:
+    """Read single-step instruction.md and/or multi-step steps/*/instruction.md."""
+    parts: list[str] = []
+    root_inst = task_dir / "instruction.md"
+    if root_inst.is_file():
+        txt = root_inst.read_text(encoding="utf-8", errors="replace").strip()
+        if txt:
+            parts.append(txt)
+    steps_dir = task_dir / "steps"
+    if steps_dir.is_dir():
+        for step_d in sorted(steps_dir.iterdir()):
+            if not step_d.is_dir():
+                continue
+            step_inst = step_d / "instruction.md"
+            if step_inst.is_file():
+                stxt = step_inst.read_text(encoding="utf-8", errors="replace").strip()
+                if stxt:
+                    parts.append(f"[Step {step_d.name}] {stxt}")
+    combined = "\n".join(parts).strip()
+    if len(combined) > max_chars:
+        return combined[:max_chars] + "..."
+    return combined
+
+
+def _format_replies_summary(replies: list[dict[str, Any]]) -> str:
+    if not replies:
+        return ""
+    if len(replies) == 1:
+        return str(replies[-1].get("reply") or "").strip()[:800]
+    per_step_cap = max(200, 1200 // len(replies))
+    chunks: list[str] = []
+    for idx, r in enumerate(replies, start=1):
+        step_lbl = str(r.get("step") or idx)
+        body = str(r.get("reply") or "").strip()
+        if len(body) > per_step_cap:
+            body = body[:per_step_cap] + "..."
+        chunks.append(f"[step {step_lbl}] {body or '（空）'}")
+    combined = "\n  ".join(chunks)
+    if len(combined) > 1200:
+        return combined[:1200] + "..."
+    return combined
+
+
 def build_diagnostic_feedback(
     summary_path: Path,
     task_names: list[str],
@@ -334,10 +506,7 @@ def build_diagnostic_feedback(
         failed_contracts = [k for k, v in sorted(contracts.items()) if float(v) < 1.0]
         passed_contracts = [k for k, v in sorted(contracts.items()) if float(v) >= 1.0]
 
-        inst_p = suite_dir / tname / "instruction.md"
-        inst_snip = ""
-        if inst_p.is_file():
-            inst_snip = inst_p.read_text(encoding="utf-8", errors="replace").strip()[:500]
+        inst_snip = _read_task_instruction(suite_dir / tname)
 
         reply_snip = ""
         meta_p = summary_path.parent / "artifacts" / tname / "attempt-1" / "meta.json"
@@ -345,8 +514,7 @@ def build_diagnostic_feedback(
             try:
                 meta = json.loads(meta_p.read_text(encoding="utf-8-sig"))
                 replies = meta.get("replies") or []
-                if replies:
-                    reply_snip = str(replies[-1].get("reply") or "").strip()[:800]
+                reply_snip = _format_replies_summary(replies)
             except Exception:
                 pass
 
@@ -370,96 +538,44 @@ def build_diagnostic_feedback(
     return "\n\n".join(chunks)
 
 
-def evaluate_execution_subset(
-    skill_name: str,
-    upstream_skill_dir: Path,
-    suite_dir: Path,
-    skill_dir: Path | None,
-    job_name: str,
-    jobs_dir: Path,
-    include_tasks: list[str] | None,
-    concurrent: int,
-    base_image: str = "skill-harness/base-agent:latest",
-    container_ro_root: str = "",
-    preserve_ro_subdirs: str = "",
-    agent_spec: str = "preinstalled_opencode:PreinstalledOpenCode",
-    model_name: str = "deepseek-compat/deepseek-flash",
-    agent_aks: list[str] | None = None,
-    api_base_env: str = "OPENAI_BASE_URL",
-    api_key_env: str = "OPENAI_API_KEY",
-    default_api_base: str = "https://api.deepseek.com/v1",
-    secrets_file: str = "",
-    venv_dir: str = "/srv/pilot/venv",
-    price_file: str = "/srv/pilot/configs/model-prices.json",
-    container_uid: int = 1000,
-) -> dict[str, Any]:
-    """Run Harbor execution suite on full dev or a minibatch subset."""
-    script_path = Path(__file__).resolve().parent / "run_execution_suite.sh"
-    cmd = [
-        str(script_path),
-        "--suite",
-        str(suite_dir),
-        "--job-name",
-        job_name,
-        "--skill-name",
-        skill_name,
-        "--upstream-skill-dir",
-        str(upstream_skill_dir),
-        "--base-image",
-        base_image,
-        "--container-ro-root",
-        container_ro_root,
-        "--preserve-ro-subdirs",
-        preserve_ro_subdirs,
-        "--agent-spec",
-        agent_spec,
-        "--model",
-        model_name,
-        "--api-base-env",
-        api_base_env,
-        "--api-key-env",
-        api_key_env,
-        "--default-api-base",
-        default_api_base,
-        "--secrets-file",
-        secrets_file,
-        "--venv-dir",
-        venv_dir,
-        "--price-file",
-        price_file,
-        "--container-uid",
-        str(container_uid),
-        "--attempts",
-        "1",
-        "--concurrent",
-        str(concurrent),
-        "--jobs-dir",
-        str(jobs_dir),
-    ]
-    for ak in (agent_aks or []):
-        cmd.extend(["--ak", ak])
-    if skill_dir is not None:
-        cmd.extend(["--skill-dir", str(skill_dir)])
-    if include_tasks:
-        for tid in include_tasks:
-            cmd.extend(["--include-task", tid])
-
-    proc = subprocess.run(cmd, check=False)
-    if proc.returncode != 0:
-        raise RuntimeError(f"run_execution_suite.sh 执行失败 (job={job_name}, rc={proc.returncode})")
-    summary_path = jobs_dir / job_name / "summary.json"
-    summary = json.loads(summary_path.read_text(encoding="utf-8-sig"))
-    summary["_summary_path"] = summary_path
-    return summary
-
-
 def pick_best_candidate(nodes: list[CandidateNode]) -> CandidateNode:
-    """Pick best candidate: highest pass rate -> shortest chars -> lowest cost."""
-    def _key(n: CandidateNode) -> tuple[float, int, float]:
+    """Pick best candidate: highest pass rate -> lowest avg physical tokens -> shortest chars -> lowest cost."""
+    def _key(n: CandidateNode) -> tuple[float, float, int, float]:
         cost = n.avg_cost_usd if n.avg_cost_usd is not None else 999.0
-        return (-n.overall_pass_rate, n.total_chars, cost)
+        phys = n.avg_physical_tokens if n.avg_physical_tokens > 0 else float("inf")
+        return (-n.overall_pass_rate, phys, n.total_chars, cost)
 
     return min(nodes, key=_key)
+
+
+def _extract_avg_physical_tokens(summary: dict[str, Any]) -> float:
+    avg_val = summary_physical_token_stats(summary).get("avg_physical_tokens")
+    return float(avg_val) if avg_val is not None else 0.0
+
+
+def _format_editable_references(skill_dir: Path, per_file_cap: int = 3000, total_cap: int = 12000) -> str:
+    refs = [p for p in _list_editable_files(skill_dir) if p != "SKILL.md"]
+    if not refs:
+        return ""
+    chunks: list[str] = []
+    used = 0
+    for rel in refs:
+        raw = (skill_dir / rel).read_text(encoding="utf-8").replace("\r\n", "\n")
+        truncated = False
+        if len(raw) > per_file_cap:
+            raw = raw[:per_file_cap]
+            truncated = True
+        remain = total_cap - used
+        if remain <= 0:
+            chunks.append(f"--- `{rel}` ---\n（因总篇幅上限略去）")
+            continue
+        if len(raw) > remain:
+            raw = raw[:remain]
+            truncated = True
+        suffix = "\n...[已截断]" if truncated else ""
+        chunks.append(f"--- `{rel}` ---\n{raw}{suffix}")
+        used += len(raw)
+    return "\n\n".join(chunks)
 
 
 def run_gepa_evolution(
@@ -479,11 +595,24 @@ def run_gepa_evolution(
     concurrent: int = 4,
     seed: int = 42,
     seed_summary_path: Path | None = None,
+    diagnosis_path: Path | None = None,
     lock_frontmatter: bool = True,
+    max_edits: int = 3,
     eval_kwargs: dict[str, Any] | None = None,
-    eval_fn: Any = evaluate_execution_subset,
+    eval_fn: Any = None,
     reflect_fn: Any = call_reflector_llm,
 ) -> dict[str, Any]:
+    if eval_fn is None:
+        raise ValueError("必须由上层编排器通过 eval_fn 注入开发集执行评测回调（L4 策略层禁止直接调起容器）")
+
+    diag_doc: dict[str, Any] | None = None
+    if diagnosis_path is not None and diagnosis_path.is_file():
+        diag_doc = json.loads(diagnosis_path.read_text(encoding="utf-8-sig"))
+        if diag_doc.get("split") != "dev":
+            raise PermissionError(
+                f"禁止使用非开发集诊断文件运行 GEPA: split={diag_doc.get('split')!r} ({diagnosis_path})"
+            )
+
     rng = random.Random(seed)
     all_tasks = sorted(p.name for p in dev_exec_suite.iterdir() if p.is_dir() and (p / "task.toml").is_file())
     if not all_tasks:
@@ -498,7 +627,6 @@ def run_gepa_evolution(
     base_stats = measure_skill_text(orig_dir)
     base_chars = int(base_stats["total_chars"])
 
-    # Step 1: Seed node (linear candidate e.g. v1-rc1 if provided, else upstream original)
     seed_src_dir = seed_cand_dir if (seed_cand_dir is not None and seed_cand_dir.is_dir()) else orig_dir
     is_custom_seed = seed_src_dir != orig_dir
     seed_label = f"seed-{seed_src_dir.name}" if is_custom_seed else "seed-original"
@@ -539,6 +667,7 @@ def run_gepa_evolution(
         task_scores={t: float((seed_sum.get("tasks") or {}).get(t, {}).get("pass_rate", 0.0)) for t in all_tasks},
         overall_pass_rate=float(seed_sum.get("overall_pass_rate", 0.0)),
         avg_cost_usd=seed_sum.get("avg_cost_usd"),
+        avg_physical_tokens=_extract_avg_physical_tokens(seed_sum),
         tool_efficiency_score=(seed_sum.get("tool_efficiency") or {}).get("score"),
         summary_path=seed_sum_path,
         diagnosis=f"初始种子（{seed_label}）",
@@ -562,7 +691,6 @@ def run_gepa_evolution(
         cand_id = f"gen-{r:02d}"
         cand_dir = cands_dir / cand_id
 
-        # Try lineage merge on even rounds >= 2 when complementary frontier pair exists
         merge_pair = find_complementary_merge_pair(frontier, all_tasks) if (r >= 2 and r % 2 == 0) else None
         is_merge = merge_pair is not None
 
@@ -594,13 +722,22 @@ def run_gepa_evolution(
             soft_cap_total = min(int(base_chars * 0.85), max(seed_chars, int(base_chars * 0.55)))
             target_chars_hint = max(1200, soft_cap_total - other_chars)
             fm_guard = "、保留原有 YAML frontmatter 块（严禁改动 name 与 description）" if locked_fm else ""
+            editable_files = _list_editable_files(parent_ref.skill_dir)
+            refs_section = _format_editable_references(parent_ref.skill_dir)
+            refs_block = (
+                f"\n=== 可编辑参考文档（references/*.md） ===\n{refs_section}\n"
+                if refs_section
+                else ""
+            )
             user_prompt = (
                 f"技能名称：{skill_name}\n"
                 f"当前父代：{parent_ref.cand_id}（全量 dev 通过率 {parent_ref.overall_pass_rate:.1%}，总字符数 {parent_ref.total_chars}，原版上限 {base_chars}）\n"
                 f"硬性限制：改写后总字符数不得超过 {base_chars}（当前配套非 SKILL.md 文件占 {other_chars} 字符，建议 SKILL.md 控制在 {target_chars_hint} 字符以内，保留已有的按需加载条件{fm_guard}并精准修好错题）；\n"
+                f"单轮编辑预算：优先输出 `edits` 局部补丁列表（最多 {max_edits} 处），可编辑文件：{json.dumps(editable_files, ensure_ascii=False)}；\n"
                 f"必留词条（必须全部出现在文本中）：{json.dumps(required_anchors, ensure_ascii=False)}\n\n"
                 f"=== 既往失败教训（避免重复犯错） ===\n{prior_fail_txt}\n\n"
-                f"=== 当前父代 SKILL.md ===\n{_read_skill_md(parent_ref.skill_dir)}\n\n"
+                f"=== 当前父代 SKILL.md ===\n{_read_skill_md(parent_ref.skill_dir)}\n"
+                f"{refs_block}\n"
                 f"=== 本轮抽样 Minibatch 诊断反馈（{minibatch}） ===\n{diag_fb}\n"
             )
             sys_prompt = REFLECT_SYSTEM_PROMPT
@@ -617,7 +754,31 @@ def run_gepa_evolution(
             print(f"[GEPA_R{r}] REFLECT_ERROR: {exc}")
             continue
 
-        _materialize_candidate(parent_ref.skill_dir, cand_dir, ref_out["skill_md"])
+        edits_list = ref_out.get("edits")
+        edit_mode = "patch" if edits_list else "full"
+        modified_files: list[str] = ["SKILL.md"]
+        if edits_list:
+            patch_ok, modified_files, patch_reason = apply_bounded_edits(
+                parent_ref.skill_dir, cand_dir, edits_list, max_edits=max_edits
+            )
+            if not patch_ok:
+                failed_hypotheses.append(f"{cand_id} 局部补丁应用失败：{patch_reason}")
+                history_log.append({
+                    "round": r,
+                    "cand_id": cand_id,
+                    "parent": parent_ids,
+                    "mode": "merge" if is_merge else "mutate",
+                    "edit_mode": edit_mode,
+                    "status": "rejected_patch_error",
+                    "reason": patch_reason,
+                    "diagnosis": ref_out["diagnosis"],
+                    "changes_summary": ref_out["changes_summary"],
+                })
+                print(f"[GEPA_R{r}] REJECTED_PATCH_ERROR ({cand_id}): {patch_reason}")
+                continue
+        else:
+            _materialize_candidate(parent_ref.skill_dir, cand_dir, str(ref_out["skill_md"]))
+
         sg_ok, c_chars, _, missing, sg_reason = validate_candidate_static_gate(
             cand_dir, orig_dir, required_anchors, locked_frontmatter=locked_fm
         )
@@ -628,6 +789,8 @@ def run_gepa_evolution(
                 "cand_id": cand_id,
                 "parent": parent_ids,
                 "mode": "merge" if is_merge else "mutate",
+                "edit_mode": edit_mode,
+                "modified_files": modified_files,
                 "status": "rejected_static_gate",
                 "chars": c_chars,
                 "reason": sg_reason,
@@ -637,7 +800,6 @@ def run_gepa_evolution(
             print(f"[GEPA_R{r}] REJECTED_STATIC_GATE ({cand_id}): {sg_reason}")
             continue
 
-        # Fast minibatch filter (for mutation when minibatch < all_tasks)
         if not is_merge and len(minibatch) < len(all_tasks):
             mb_sum = eval_fn(
                 skill_name,
@@ -665,6 +827,8 @@ def run_gepa_evolution(
                     "cand_id": cand_id,
                     "parent": parent_ids,
                     "mode": "mutate",
+                    "edit_mode": edit_mode,
+                    "modified_files": modified_files,
                     "minibatch": minibatch,
                     "status": "rejected_minibatch",
                     "parent_mb_rate": round(parent_mb_score, 4),
@@ -677,7 +841,6 @@ def run_gepa_evolution(
                 continue
             print(f"[GEPA_R{r}] MINIBATCH_PASS ({cand_id}): {parent_mb_score:.1%} -> {cand_mb_score:.1%}, 晋级全量 dev")
 
-        # Full dev evaluation
         full_sum = eval_fn(
             skill_name,
             orig_dir,
@@ -700,17 +863,46 @@ def run_gepa_evolution(
             task_scores={t: float((full_sum.get("tasks") or {}).get(t, {}).get("pass_rate", 0.0)) for t in all_tasks},
             overall_pass_rate=float(full_sum.get("overall_pass_rate", 0.0)),
             avg_cost_usd=full_sum.get("avg_cost_usd"),
+            avg_physical_tokens=_extract_avg_physical_tokens(full_sum),
             tool_efficiency_score=(full_sum.get("tool_efficiency") or {}).get("score"),
             summary_path=full_sum_path,
             diagnosis=ref_out["diagnosis"],
             changes_summary=ref_out["changes_summary"],
         )
         population.append(node)
+
+        if is_merge:
+            a, b = merge_pair
+            ref_scores = {t: max(a.task_scores.get(t, 0.0), b.task_scores.get(t, 0.0)) for t in all_tasks}
+        else:
+            ref_scores = parent_ref.task_scores
+        regressed_tasks = [t for t in all_tasks if node.task_scores.get(t, 0.0) < ref_scores.get(t, 0.0) - 1e-9]
+        improved_tasks = [t for t in all_tasks if node.task_scores.get(t, 0.0) > ref_scores.get(t, 0.0) + 1e-9]
+
+        if regressed_tasks:
+            reg_details: list[str] = []
+            for rt in regressed_tasks:
+                rt_trials = ((full_sum.get("tasks") or {}).get(rt) or {}).get("trials") or []
+                rt_contracts = (rt_trials[0].get("contracts") or {}) if rt_trials else {}
+                bad_c = [k for k, v in sorted(rt_contracts.items()) if float(v) < 1.0]
+                reg_details.append(f"{rt}(失败项:{bad_c})" if bad_c else rt)
+            failed_hypotheses.append(
+                f"{cand_id} 在全量 dev 引发回归（通过率 {parent_ref.overall_pass_rate:.1%} -> {node.overall_pass_rate:.1%}；"
+                f"退化题：{', '.join(reg_details)}；改进题：{improved_tasks or '无'}）；改动：{node.changes_summary}"
+            )
+        elif not is_merge and node.overall_pass_rate <= parent_ref.overall_pass_rate + 1e-9 and node.total_chars >= parent_ref.total_chars:
+            failed_hypotheses.append(
+                f"{cand_id} 在全量 dev 无净收益（通过率 {parent_ref.overall_pass_rate:.1%} -> {node.overall_pass_rate:.1%}，"
+                f"字数 {parent_ref.total_chars} -> {node.total_chars}）；改动：{node.changes_summary}"
+            )
+
         history_log.append({
             "round": r,
             "cand_id": cand_id,
             "parent": parent_ids,
             "mode": "merge" if is_merge else "mutate",
+            "edit_mode": edit_mode,
+            "modified_files": modified_files,
             "minibatch": minibatch,
             "status": "evaluated_full",
             "overall_pass_rate": node.overall_pass_rate,
@@ -718,6 +910,8 @@ def run_gepa_evolution(
             "avg_cost_usd": node.avg_cost_usd,
             "tool_efficiency_score": node.tool_efficiency_score,
             "task_scores": node.task_scores,
+            "regressed_tasks": regressed_tasks,
+            "improved_tasks": improved_tasks,
             "diagnosis": node.diagnosis,
             "changes_summary": node.changes_summary,
         })
@@ -730,8 +924,7 @@ def run_gepa_evolution(
     final_frontier = compute_pareto_frontier(population, all_tasks)
     winner = pick_best_candidate(final_frontier)
 
-    # Materialize winner to out_cand_dir
-    _materialize_candidate(winner.skill_dir, out_cand_dir, _read_skill_md(winner.skill_dir))
+    _copy_skill_tree(winner.skill_dir, out_cand_dir)
     changelog = [
         f"# GEPA Evolution Summary (`{run_id}`)",
         "",
@@ -744,15 +937,24 @@ def run_gepa_evolution(
     ]
     (out_cand_dir / "CHANGELOG.md").write_text("\n".join(changelog) + "\n", encoding="utf-8")
 
-    diff_txt = "".join(
-        difflib.unified_diff(
-            _read_skill_md(seed_dir).splitlines(keepends=True),
-            _read_skill_md(out_cand_dir).splitlines(keepends=True),
-            fromfile=f"{seed_node.cand_id}/{skill_name}/SKILL.md",
-            tofile=f"{run_id}/{skill_name}/SKILL.md",
+    diff_chunks: list[str] = []
+    all_editable = sorted(set(_list_editable_files(seed_dir)) | set(_list_editable_files(out_cand_dir)))
+    for rel in all_editable:
+        seed_f = seed_dir / rel
+        win_f = out_cand_dir / rel
+        old_lines = seed_f.read_text(encoding="utf-8").replace("\r\n", "\n").splitlines(keepends=True) if seed_f.is_file() else []
+        new_lines = win_f.read_text(encoding="utf-8").replace("\r\n", "\n").splitlines(keepends=True) if win_f.is_file() else []
+        file_diff = "".join(
+            difflib.unified_diff(
+                old_lines,
+                new_lines,
+                fromfile=f"{seed_node.cand_id}/{skill_name}/{rel}",
+                tofile=f"{run_id}/{skill_name}/{rel}",
+            )
         )
-    )
-    (work_dir / "winner.SKILL.md.diff").write_text(diff_txt, encoding="utf-8")
+        if file_diff:
+            diff_chunks.append(file_diff)
+    (work_dir / "winner.SKILL.md.diff").write_text("".join(diff_chunks), encoding="utf-8")
 
     trace_doc = {
         "run_id": run_id,
@@ -761,11 +963,13 @@ def run_gepa_evolution(
         "reflect_model": reflect_model,
         "max_rounds": max_rounds,
         "minibatch_size": minibatch_size,
+        "max_edits": max_edits,
         "original_chars": base_chars,
         "seed": {
             "cand_id": seed_node.cand_id,
             "overall_pass_rate": seed_node.overall_pass_rate,
             "total_chars": seed_node.total_chars,
+            "avg_physical_tokens": seed_node.avg_physical_tokens,
             "avg_cost_usd": seed_node.avg_cost_usd,
             "tool_efficiency_score": seed_node.tool_efficiency_score,
             "task_scores": seed_node.task_scores,
@@ -775,6 +979,7 @@ def run_gepa_evolution(
             "overall_pass_rate": winner.overall_pass_rate,
             "total_chars": winner.total_chars,
             "delta_chars_pct": round((winner.total_chars - base_chars) / base_chars * 100.0, 1),
+            "avg_physical_tokens": winner.avg_physical_tokens,
             "avg_cost_usd": winner.avg_cost_usd,
             "tool_efficiency_score": winner.tool_efficiency_score,
             "task_scores": winner.task_scores,
@@ -786,6 +991,7 @@ def run_gepa_evolution(
                 "cand_id": n.cand_id,
                 "overall_pass_rate": n.overall_pass_rate,
                 "total_chars": n.total_chars,
+                "avg_physical_tokens": n.avg_physical_tokens,
                 "avg_cost_usd": n.avg_cost_usd,
                 "tool_efficiency_score": n.tool_efficiency_score,
             }
@@ -795,6 +1001,7 @@ def run_gepa_evolution(
             "prompt_tokens": tot_ref_prompt,
             "completion_tokens": tot_ref_comp,
         },
+        "failed_hypotheses": list(failed_hypotheses),
         "history": history_log,
     }
     (work_dir / "evolution_trace.json").write_text(json.dumps(trace_doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -805,93 +1012,58 @@ def run_gepa_evolution(
     return trace_doc
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description="Run GEPA reflective evolution on a skill's dev execution suite.")
-    parser.add_argument("--skill", required=True)
-    parser.add_argument("--orig-dir", type=Path, required=True)
-    parser.add_argument("--seed-cand-dir", type=Path, default=None, help="Optional linear candidate dir (e.g. v1-rc1) as evolution seed.")
-    parser.add_argument("--dev-exec-suite", type=Path, required=True)
-    parser.add_argument("--manifest", type=Path, required=True)
-    parser.add_argument("--work-dir", type=Path, required=True)
-    parser.add_argument("--out-cand-dir", type=Path, required=True)
-    parser.add_argument("--run-id", default="v1-gepa")
-    parser.add_argument("--reflect-model", default="deepseek-reasoner")
-    parser.add_argument("--max-rounds", type=int, default=4)
-    parser.add_argument("--minibatch-size", type=int, default=2)
-    parser.add_argument("--concurrent", type=int, default=4)
-    parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--seed-summary", type=Path, default=None, help="Optional existing dev seed summary.json to reuse.")
-    parser.add_argument("--no-lock-frontmatter", action="store_true", help="Disable YAML frontmatter immutability guard during evolution.")
-    parser.add_argument("--meta-api-base-env", default="OPENAI_BASE_URL")
-    parser.add_argument("--meta-api-key-env", default="OPENAI_API_KEY")
-    parser.add_argument("--meta-default-api-base", default="https://api.deepseek.com/v1")
-    parser.add_argument("--base-image", default="skill-harness/base-agent:latest")
-    parser.add_argument("--container-ro-root", default="")
-    parser.add_argument("--preserve-ro-subdirs", default="")
-    parser.add_argument("--agent-spec", default="preinstalled_opencode:PreinstalledOpenCode")
-    parser.add_argument("--eval-model", default="deepseek-compat/deepseek-flash")
-    parser.add_argument("--ak", action="append", default=[])
-    parser.add_argument("--api-base-env", default="OPENAI_BASE_URL")
-    parser.add_argument("--api-key-env", default="OPENAI_API_KEY")
-    parser.add_argument("--default-api-base", default="https://api.deepseek.com/v1")
-    parser.add_argument("--secrets-file", default="")
-    parser.add_argument("--venv-dir", default="/srv/pilot/venv")
-    parser.add_argument("--price-file", default="/srv/pilot/configs/model-prices.json")
-    parser.add_argument("--container-uid", type=int, default=1000)
-    args = parser.parse_args()
+class GepaSkillOptimizer:
+    """Built-in L4 SkillOptimizerStrategy wrapping `run_gepa_evolution`."""
 
-    base_url = (
-        os.environ.get(args.meta_api_base_env)
-        or os.environ.get("OPENAI_BASE_URL")
-        or args.meta_default_api_base
-    )
-    api_key = (
-        os.environ.get(args.meta_api_key_env)
-        or os.environ.get("OPENAI_API_KEY")
-        or ""
-    )
-    if not base_url or not api_key:
-        print(f"错误：缺少反思模型 {args.meta_api_base_env} / {args.meta_api_key_env} 环境变量。", file=sys.stderr)
-        return 2
+    name = "builtin-gepa"
 
-    manifest = json.loads(args.manifest.read_text(encoding="utf-8-sig"))
-    anchors = list(manifest.get("required_anchors") or [])
-    run_gepa_evolution(
-        skill_name=args.skill,
-        orig_dir=args.orig_dir,
-        seed_cand_dir=args.seed_cand_dir,
-        dev_exec_suite=args.dev_exec_suite,
-        required_anchors=anchors,
-        work_dir=args.work_dir,
-        out_cand_dir=args.out_cand_dir,
-        run_id=args.run_id,
-        reflect_model=args.reflect_model,
-        base_url=base_url,
-        api_key=api_key,
-        max_rounds=args.max_rounds,
-        minibatch_size=args.minibatch_size,
-        concurrent=args.concurrent,
-        seed=args.seed,
-        seed_summary_path=args.seed_summary,
-        lock_frontmatter=not args.no_lock_frontmatter,
-        eval_kwargs={
-            "base_image": args.base_image,
-            "container_ro_root": args.container_ro_root,
-            "preserve_ro_subdirs": args.preserve_ro_subdirs,
-            "agent_spec": args.agent_spec,
-            "model_name": args.eval_model,
-            "agent_aks": args.ak,
-            "api_base_env": args.api_base_env,
-            "api_key_env": args.api_key_env,
-            "default_api_base": args.default_api_base,
-            "secrets_file": args.secrets_file,
-            "venv_dir": args.venv_dir,
-            "price_file": args.price_file,
-            "container_uid": args.container_uid,
-        },
-    )
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())
+    def optimize(
+        self,
+        *,
+        skill: str,
+        orig_dir: Path,
+        out_cand_dir: Path,
+        revision: str,
+        diagnosis_path: Path | None = None,
+        seed_cand_dir: Path | None = None,
+        extra: dict[str, Any] | None = None,
+    ) -> OptimizedCandidateResult:
+        opts = dict(extra or {})
+        if diagnosis_path is not None and diagnosis_path.is_file():
+            diag_doc = json.loads(diagnosis_path.read_text(encoding="utf-8-sig"))
+            if diag_doc.get("split") != "dev":
+                raise PermissionError(
+                    f"禁止使用非开发集诊断产物优化候选技能: split={diag_doc.get('split')!r} ({diagnosis_path})"
+                )
+        trace = run_gepa_evolution(
+            skill_name=skill,
+            orig_dir=orig_dir,
+            dev_exec_suite=Path(opts["dev_exec_suite"]),
+            required_anchors=list(opts.get("required_anchors") or []),
+            work_dir=Path(opts["work_dir"]),
+            out_cand_dir=out_cand_dir,
+            run_id=revision,
+            reflect_model=str(opts.get("reflect_model") or "deepseek-reasoner"),
+            base_url=str(opts["base_url"]),
+            api_key=str(opts["api_key"]),
+            seed_cand_dir=seed_cand_dir,
+            max_rounds=int(opts.get("max_rounds", 4)),
+            minibatch_size=int(opts.get("minibatch_size", 2)),
+            concurrent=int(opts.get("concurrent", 4)),
+            seed=int(opts.get("seed", 42)),
+            seed_summary_path=opts.get("seed_summary_path"),
+            diagnosis_path=diagnosis_path,
+            lock_frontmatter=bool(opts.get("lock_frontmatter", True)),
+            max_edits=int(opts.get("max_edits", 3)),
+            eval_kwargs=opts.get("eval_kwargs"),
+            eval_fn=opts.get("eval_fn"),
+            reflect_fn=opts.get("reflect_fn") or call_reflector_llm,
+        )
+        return OptimizedCandidateResult(
+            skill=skill,
+            revision=revision,
+            candidate_dir=out_cand_dir,
+            strategy_name=self.name,
+            changes_summary=str((trace.get("winner") or {}).get("changes_summary") or ""),
+            metadata=trace,
+        )

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""零成本静态预检（preflight，Spec S-2）：在消耗模型推理费用前拦截数据集、锚点与边界缺陷。"""
+"""零成本静态预检（preflight）：在消耗模型推理费用前拦截数据集、锚点与边界缺陷。"""
 
 from __future__ import annotations
 
@@ -8,9 +8,11 @@ import hashlib
 import json
 import re
 import sys
+import tomllib
 from pathlib import Path
+from typing import Any
 
-from check_static_gate import check_anchors, measure_skill_text
+from .static_gate import check_anchors, measure_skill_text
 
 
 def hash_workspace(ws_dir: Path) -> str:
@@ -54,21 +56,39 @@ def check_trigger_file(path: Path, skill: str, errors: list[str], notes: list[st
     notes.append(f"{path.parent.parent.name}/trigger: total={len(evals)} (pos={pos}, neg={neg})")
 
 
+def _read_task_family(task_toml_path: Path) -> str:
+    try:
+        doc = tomllib.loads(task_toml_path.read_text(encoding="utf-8-sig"))
+    except Exception:
+        return ""
+    meta = doc.get("metadata") if isinstance(doc.get("metadata"), dict) else {}
+    return str(meta.get("task_family") or doc.get("task_family") or "").strip()
+
+
 def check_execution_dir(
     exec_dir: Path,
     errors: list[str],
+    warnings: list[str],
     notes: list[str],
     global_hashes: dict[str, str],
-) -> None:
+) -> set[str]:
+    families: set[str] = set()
+    missing_family_tasks: list[str] = []
     if not exec_dir.is_dir():
         errors.append(f"缺少执行评测目录: {exec_dir}")
-        return
+        return families
     tasks = sorted(p for p in exec_dir.iterdir() if p.is_dir() and (p / "task.toml").is_file())
     if not tasks:
         errors.append(f"{exec_dir}: 未发现任何包含 task.toml 的任务目录")
-        return
+        return families
     for tdir in tasks:
         tid = tdir.name
+        fam = _read_task_family(tdir / "task.toml")
+        if fam:
+            families.add(fam)
+        else:
+            missing_family_tasks.append(tid)
+
         steps_dir = tdir / "steps"
         if steps_dir.is_dir():
             step_subs = sorted(p for p in steps_dir.iterdir() if p.is_dir())
@@ -95,7 +115,12 @@ def check_execution_dir(
             errors.append(f"{tid}: 工作区内容与 {global_hashes[ws_hash]} 完全重复（违反开发/留出及跨题唯一性约束）")
         else:
             global_hashes[ws_hash] = f"{exec_dir.parent.name}/{tid}"
+    if missing_family_tasks:
+        warnings.append(
+            f"{exec_dir.parent.name}/execution 中 {len(missing_family_tasks)} 题未在 task.toml 声明 metadata.task_family"
+        )
     notes.append(f"{exec_dir.parent.name}/execution: tasks={len(tasks)} (workspace hashes unique)")
+    return families
 
 
 def check_candidate_and_anchors(
@@ -105,6 +130,8 @@ def check_candidate_and_anchors(
     errors: list[str],
     warnings: list[str],
     notes: list[str],
+    goal_mode: str = "prune",
+    max_chars_budget: int | None = None,
 ) -> None:
     skill_md = candidate_dir / "SKILL.md"
     if not skill_md.is_file():
@@ -120,10 +147,13 @@ def check_candidate_and_anchors(
         base_chars = int(base_stats["total_chars"])
         delta = cand_chars - base_chars
         notes.append(f"static_length: {base_chars} -> {cand_chars} ({delta:+d} chars)")
-        if delta > 0:
+        if goal_mode == "prune" and delta > 0:
             errors.append(f"静态门失败：候选总字符数 ({cand_chars}) 大于原版 ({base_chars})")
     else:
         notes.append(f"static_length: {cand_chars} chars (no baseline specified)")
+
+    if max_chars_budget is not None and cand_chars > max_chars_budget:
+        errors.append(f"静态门失败：候选总字符数 ({cand_chars}) 超过字符预算 ({max_chars_budget})")
 
     missing = check_anchors(candidate_dir, anchors)
     if missing:
@@ -144,27 +174,28 @@ def check_candidate_and_anchors(
             warnings.append(f"templates/ 反向引用了 Step {broken}，但候选 SKILL.md 未匹配到对应标题锚点")
 
 
-def main() -> int:
-    ap = argparse.ArgumentParser(description="Skill 评测前零成本静态预检（preflight）")
-    ap.add_argument("--skill", required=True, help="目标技能名，例如 rust-tree")
-    ap.add_argument("--datasets-dir", default="", help="数据集目录，例如 datasets/rust-tree（留空则仅检查候选静态门）")
-    ap.add_argument("--candidate", default="", help="可选：待检候选或冻结目录")
-    ap.add_argument("--baseline", default="", help="可选：原版技能目录（用于核验长度不增加）")
-    args = ap.parse_args()
-
+def run_preflight(
+    skill: str,
+    datasets_dir: Path | None = None,
+    candidate_dir: Path | None = None,
+    baseline_dir: Path | None = None,
+    goal_mode: str = "prune",
+    max_chars_budget: int | None = None,
+    verbose: bool = True,
+) -> tuple[int, dict[str, Any]]:
     errors: list[str] = []
     warnings: list[str] = []
     notes: list[str] = []
     global_hashes: dict[str, str] = {}
     anchors: list[str] = []
 
-    if args.datasets_dir:
-        ds = Path(args.datasets_dir)
+    if datasets_dir is not None and str(datasets_dir):
+        ds = Path(datasets_dir)
         manifest_path = ds / "manifest.json"
         eval_profile = "standard"
         if manifest_path.is_file():
             try:
-                manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+                manifest = json.loads(manifest_path.read_text(encoding="utf-8-sig"))
                 anchors = list(manifest.get("required_anchors") or [])
                 eval_profile = str(manifest.get("eval_profile") or "standard").strip().lower()
                 notes.append(
@@ -173,9 +204,18 @@ def main() -> int:
             except Exception as exc:
                 errors.append(f"manifest.json 解析失败: {exc}")
 
+        split_families: dict[str, set[str]] = {}
         for split in ("dev", "holdout"):
-            check_trigger_file(ds / split / "trigger" / "evals.json", args.skill, errors, notes)
-            check_execution_dir(ds / split / "execution", errors, notes, global_hashes)
+            check_trigger_file(ds / split / "trigger" / "evals.json", skill, errors, notes)
+            split_families[split] = check_execution_dir(
+                ds / split / "execution", errors, warnings, notes, global_hashes
+            )
+
+        overlap = sorted(split_families.get("dev", set()) & split_families.get("holdout", set()))
+        if overlap:
+            errors.append(
+                f"dev/execution 与 holdout/execution 存在重叠 task_family（违反任务族隔离）: {overlap}"
+            )
 
         profile_min = {
             "standard": {"dev_trig": 8, "dev_exec": 6, "holdout_trig": 10, "holdout_exec": 8},
@@ -200,23 +240,55 @@ def main() -> int:
                     if n_ex < exec_min:
                         warnings.append(f"{split}/execution 仅 {n_ex} 题（{eval_profile} 档建议 >= {exec_min} 题）")
 
-    if args.candidate:
-        base_p = Path(args.baseline) if args.baseline else None
-        check_candidate_and_anchors(Path(args.candidate), base_p, anchors, errors, warnings, notes)
+    if candidate_dir is not None and str(candidate_dir):
+        check_candidate_and_anchors(
+            Path(candidate_dir),
+            baseline_dir,
+            anchors,
+            errors,
+            warnings,
+            notes,
+            goal_mode=goal_mode,
+            max_chars_budget=max_chars_budget,
+        )
 
-    print(f"=== Preflight Check: {args.skill} ===")
-    for n in notes:
-        print(f"  [OK] {n}")
-    for w in warnings:
-        print(f"  [WARN] {w}")
-    for e in errors:
-        print(f"  [ERR] {e}")
+    if verbose:
+        print(f"=== Preflight Check: {skill} ===")
+        for n in notes:
+            print(f"  [OK] {n}")
+        for w in warnings:
+            print(f"  [WARN] {w}")
+        for e in errors:
+            print(f"  [ERR] {e}")
+        if errors:
+            print(f"PREFLIGHT=FAIL (errors={len(errors)}, warnings={len(warnings)})")
+        else:
+            print(f"PREFLIGHT=PASS (errors=0, warnings={len(warnings)})")
 
-    if errors:
-        print(f"PREFLIGHT=FAIL (errors={len(errors)}, warnings={len(warnings)})")
-        return 1
-    print(f"PREFLIGHT=PASS (errors=0, warnings={len(warnings)})")
-    return 0
+    rc = 1 if errors else 0
+    return rc, {"errors": errors, "warnings": warnings, "notes": notes}
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description="Skill 评测前零成本静态预检（preflight）")
+    ap.add_argument("--skill", required=True, help="目标技能名，例如 rust-tree")
+    ap.add_argument("--datasets-dir", default="", help="数据集目录，例如 datasets/rust-tree（留空则仅检查候选静态门）")
+    ap.add_argument("--candidate", default="", help="可选：待检候选或冻结目录")
+    ap.add_argument("--baseline", default="", help="可选：原版技能目录（用于核验长度不增加）")
+    ap.add_argument("--goal-mode", choices=["prune", "enhance"], default="prune")
+    ap.add_argument("--max-chars-budget", type=int, default=None)
+    args = ap.parse_args(argv)
+
+    rc, _ = run_preflight(
+        skill=args.skill,
+        datasets_dir=Path(args.datasets_dir) if args.datasets_dir else None,
+        candidate_dir=Path(args.candidate) if args.candidate else None,
+        baseline_dir=Path(args.baseline) if args.baseline else None,
+        goal_mode=args.goal_mode,
+        max_chars_budget=args.max_chars_budget,
+        verbose=True,
+    )
+    return rc
 
 
 if __name__ == "__main__":

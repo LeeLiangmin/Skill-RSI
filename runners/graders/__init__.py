@@ -1,4 +1,4 @@
-"""Shared deterministic grader primitives for skill-prune-harness (Spec S-5).
+"""Shared deterministic grader primitives for skill-prune-harness.
 
 Provides reusable, anti-false-positive helpers for Harbor test.sh / Python verifiers:
 - ATIF trajectory loading across single-step and multi-step trials
@@ -104,7 +104,6 @@ def _split_subcommands(cmd: str) -> list[list[str]]:
             tokens = shlex.split(seg, posix=True)
         except ValueError:
             tokens = seg.split()
-        # Strip leading VAR=val assignments and common wrappers
         while tokens and ("=" in tokens[0] and not tokens[0].startswith("-")):
             tokens = tokens[1:]
         while tokens and tokens[0] in {"env", "time", "nice", "nohup"}:
@@ -126,7 +125,6 @@ def has_premature_cargo_exec(
             bin_name = Path(tokens[0]).name
             if bin_name != "cargo":
                 continue
-            # Find first non-toolchain/non-flag subcommand token (e.g. skip `+nightly`)
             rest = [t for t in tokens[1:] if not t.startswith("+")]
             if not rest:
                 continue
@@ -204,7 +202,6 @@ def strip_rust_comments_and_tests(source: str, strip_cfg_test: bool = True) -> s
     if not strip_cfg_test:
         return cleaned
 
-    # Remove #[cfg(test)] items (typically trailing `mod tests { ... }`)
     cfg_re = re.compile(r"#\s*\[\s*cfg\s*\(\s*test\s*\)\s*\]")
     while True:
         m = cfg_re.search(cleaned)
@@ -275,11 +272,7 @@ def write_harbor_rewards(
     workspace_dir: Path | str | None = "/workspace",
     snapshot_workspace: bool = True,
 ) -> dict[str, float]:
-    """Write Harbor 0.25.0 flat numeric reward.json and reward.txt, and snapshot workspace files.
-
-    Keys in `non_gating_keys` (e.g. telemetry like `skill_activated` when optional)
-    are recorded in reward.json without forcing `overall` to 0 if `overall` is auto-computed.
-    """
+    """Write Harbor 0.25.0 flat numeric reward.json and reward.txt, and snapshot workspace files."""
     non_gating = non_gating_keys or set()
     flat: dict[str, float] = {k: (1.0 if v is True else 0.0 if v is False else float(v)) for k, v in contracts.items()}
     if overall is None:

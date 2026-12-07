@@ -101,7 +101,6 @@ def resolve_harbor_agent_invocation(
 
     ak_list: list[str] = []
     default_api_base = resolved_api_base or target.default_api_base
-    # OpenCode compatible gateway auto-wiring when model uses `<provider>/<model_id>` with custom provider
     if target.preset == "opencode" and "/" in target.model and "opencode_config" not in target.agent_kwargs:
         prov, model_id = target.model.split("/", 1)
         if prov not in {"anthropic", "openai", "google"}:

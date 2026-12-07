@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import sys
@@ -10,7 +11,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
+REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 def slugify_fingerprint(agent: str, model: str) -> str:
@@ -18,6 +19,22 @@ def slugify_fingerprint(agent: str, model: str) -> str:
     a = re.sub(r"[^a-zA-Z0-9._-]+", "-", agent.strip()).strip("-").lower() or "agent"
     m = re.sub(r"[^a-zA-Z0-9._-]+", "-", model.strip()).strip("-").lower() or "model"
     return f"{a}__{m}"
+
+
+@dataclass
+class GoalSpec:
+    """Dual-mode optimization goal specification (`prune` vs `enhance`)."""
+
+    goal_mode: str = "prune"  # "prune" | "enhance"
+    min_token_reduction_pct: float = 5.0
+    max_chars_budget: int | None = None
+    max_tokens_budget: int | None = None
+
+    def validate(self) -> None:
+        mode = self.goal_mode.strip().lower()
+        if mode not in {"prune", "enhance"}:
+            raise ValueError(f"无效 goal_mode: {self.goal_mode!r}（仅支持 'prune' 或 'enhance'）")
+        self.goal_mode = mode
 
 
 @dataclass
@@ -88,6 +105,7 @@ class PackConfig:
     target: TargetSpec
     host: HostConfig
     meta_llm: MetaLLMSpec = field(default_factory=MetaLLMSpec)
+    goal: GoalSpec = field(default_factory=GoalSpec)
     eval_profile: str = "standard"
     default_trigger_workspace: dict[str, str] = field(default_factory=dict)
 
@@ -159,6 +177,33 @@ class PackConfig:
         raise FileNotFoundError(f"未找到冻结版本目录: {ver_arg} (亦不存在 {by_pack})")
 
 
+def resolve_skill_goal(pack: PackConfig, skill: str) -> GoalSpec:
+    """Resolve effective GoalSpec by merging `pack.toml [goal]` with `datasets/<skill>/manifest.json`."""
+    goal = GoalSpec(
+        goal_mode=pack.goal.goal_mode,
+        min_token_reduction_pct=pack.goal.min_token_reduction_pct,
+        max_chars_budget=pack.goal.max_chars_budget,
+        max_tokens_budget=pack.goal.max_tokens_budget,
+    )
+    manifest_p = pack.datasets_dir / skill / "manifest.json"
+    if manifest_p.is_file():
+        try:
+            mf = json.loads(manifest_p.read_text(encoding="utf-8-sig"))
+            if isinstance(mf, dict):
+                if mf.get("goal_mode"):
+                    goal.goal_mode = str(mf["goal_mode"]).strip().lower()
+                if mf.get("min_token_reduction_pct") is not None:
+                    goal.min_token_reduction_pct = float(mf["min_token_reduction_pct"])
+                if mf.get("max_chars_budget") is not None:
+                    goal.max_chars_budget = int(mf["max_chars_budget"])
+                if mf.get("max_tokens_budget") is not None:
+                    goal.max_tokens_budget = int(mf["max_tokens_budget"])
+        except Exception:
+            pass
+    goal.validate()
+    return goal
+
+
 def load_host_config(explicit_path: Path | None = None) -> HostConfig:
     cfg_path = explicit_path
     if cfg_path is None:
@@ -226,6 +271,15 @@ def load_pack_config(
     eval_profile = str(pk.get("eval_profile") or "standard").strip().lower()
     if eval_profile not in {"standard", "lite"}:
         raise ValueError(f"pack.toml 中 eval_profile 无效: {eval_profile!r}（仅支持 'standard' 或 'lite'）")
+
+    gl = raw.get("goal") or {}
+    goal = GoalSpec(
+        goal_mode=str(gl.get("goal_mode") or "prune").strip().lower(),
+        min_token_reduction_pct=float(gl.get("min_token_reduction_pct", 5.0)),
+        max_chars_budget=int(gl["max_chars_budget"]) if gl.get("max_chars_budget") is not None else None,
+        max_tokens_budget=int(gl["max_tokens_budget"]) if gl.get("max_tokens_budget") is not None else None,
+    )
+    goal.validate()
 
     up = raw.get("upstream") or {}
     raw_roots = up.get("roots") or []
@@ -308,6 +362,7 @@ def load_pack_config(
         target=target,
         host=hc,
         meta_llm=meta_llm,
+        goal=goal,
         eval_profile=eval_profile,
         default_trigger_workspace=default_trig_ws,
     )

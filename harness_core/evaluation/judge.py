@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Blind pairwise A/B LLM judge for holdout execution artifacts (Spec S-9).
+"""Blind pairwise A/B LLM judge for dev pre-freeze spot checks and holdout execution artifacts.
 
-Compares `original` vs `release` artifacts per (task, attempt) in both orders
+Compares `original` vs `candidate/release` artifacts per (task, attempt) in both orders
 (A=original, B=release and A=release, B=original) to eliminate position bias.
-Display-only: never modifies the Spec S-6 6-rule adoption gate.
 """
 
 from __future__ import annotations
@@ -93,11 +92,13 @@ def build_judge_user_prompt(
     instruction_text: str,
     cand_a_meta: dict[str, Any] | None,
     cand_b_meta: dict[str, Any] | None,
+    rubric_text: str = "",
 ) -> str:
     inst = _truncate(instruction_text, 2500) if instruction_text.strip() else "（未提供原始题面，请根据任务名与输出内容评判）"
+    rubric_sec = f"\n\n=== 评审要点（rubric.md） ===\n{_truncate(rubric_text, 2000)}" if rubric_text.strip() else ""
     return (
         f"任务标识：{task_name}\n\n"
-        f"=== 任务要求 ===\n{inst}\n\n"
+        f"=== 任务要求 ===\n{inst}{rubric_sec}\n\n"
         f"=== 方案 A ===\n{_format_candidate_artifact(cand_a_meta)}\n\n"
         f"=== 方案 B ===\n{_format_candidate_artifact(cand_b_meta)}\n"
     )
@@ -125,10 +126,7 @@ def reconcile_pairwise_orders(
     forward_winner_ab: str,
     reverse_winner_ab: str,
 ) -> tuple[str, bool, float]:
-    """Map forward (A=orig, B=rel) and reverse (A=rel, B=orig) verdicts into final outcome.
-
-    Returns (final_winner in {'release','original','tie'}, position_consistent, pair_score).
-    """
+    """Map forward (A=orig, B=rel) and reverse (A=rel, B=orig) verdicts into final outcome."""
     fwd_map = {"A": "original", "B": "release", "tie": "tie"}
     rev_map = {"A": "release", "B": "original", "tie": "tie"}
     fwd_arm = fwd_map.get(forward_winner_ab, "tie")
@@ -213,6 +211,15 @@ def _load_instruction(suite_dir: Path | None, task_name: str) -> str:
     return inst_p.read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n")
 
 
+def _load_rubric(suite_dir: Path | None, task_name: str) -> str:
+    if suite_dir is None:
+        return ""
+    rubric_p = suite_dir / task_name / "tests" / "rubric.md"
+    if not rubric_p.is_file():
+        return ""
+    return rubric_p.read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n")
+
+
 def judge_holdout_pair(
     orig_summary_path: Path,
     rel_summary_path: Path,
@@ -222,46 +229,82 @@ def judge_holdout_pair(
     api_key: str,
     max_attempts: int = 3,
     price_book: dict[str, dict[str, float]] | None = None,
-    call_fn: Any = call_openai_compatible_judge,
+    call_fn: Any = None,
+    tasks: list[str] | None = None,
 ) -> dict[str, Any]:
+    active_call_fn = call_fn or call_openai_compatible_judge
     ex_b = json.loads(orig_summary_path.read_text(encoding="utf-8-sig"))
     ex_c = json.loads(rel_summary_path.read_text(encoding="utf-8-sig"))
-    all_tasks = sorted(set(ex_b.get("tasks") or {}) & set(ex_c.get("tasks") or {}))
+    b_tasks = ex_b.get("tasks") or {}
+    c_tasks = ex_c.get("tasks") or {}
+
+    insufficient_tasks: list[str] = []
+    reproducible_regressions: list[str] = []
+
+    if tasks:
+        target_tasks: list[str] = []
+        for t in tasks:
+            ts = t.strip()
+            if not ts:
+                continue
+            if ts in b_tasks and ts in c_tasks:
+                if ts not in target_tasks:
+                    target_tasks.append(ts)
+            else:
+                if ts not in insufficient_tasks:
+                    insufficient_tasks.append(ts)
+    else:
+        target_tasks = sorted(set(b_tasks) & set(c_tasks))
 
     pairs: list[dict[str, Any]] = []
     tot_prompt = 0
     tot_cached = 0
     tot_comp = 0
 
-    for tname in all_tasks:
-        bt = ex_b["tasks"][tname]
-        ct = ex_c["tasks"][tname]
+    for tname in target_tasks:
+        bt = b_tasks[tname]
+        ct = c_tasks[tname]
         n_att = min(int(bt.get("attempts", 0)), int(ct.get("attempts", 0)), max_attempts)
         inst_txt = _load_instruction(suite_dir, tname)
+        rubric_txt = _load_rubric(suite_dir, tname)
         for att in range(1, n_att + 1):
             m_orig = _load_meta(orig_summary_path, tname, att)
             m_rel = _load_meta(rel_summary_path, tname, att)
-            if m_orig is None and m_rel is None:
-                continue
+            if m_orig is None or m_rel is None:
+                if tname not in insufficient_tasks:
+                    insufficient_tasks.append(tname)
+                if m_orig is None and m_rel is None:
+                    continue
 
-            fwd_prompt = build_judge_user_prompt(tname, inst_txt, m_orig, m_rel)
-            rev_prompt = build_judge_user_prompt(tname, inst_txt, m_rel, m_orig)
+            fwd_prompt = build_judge_user_prompt(tname, inst_txt, m_orig, m_rel, rubric_text=rubric_txt)
+            rev_prompt = build_judge_user_prompt(tname, inst_txt, m_rel, m_orig, rubric_text=rubric_txt)
 
-            fwd_res, fwd_tok = call_fn(base_url, api_key, model, fwd_prompt)
-            rev_res, rev_tok = call_fn(base_url, api_key, model, rev_prompt)
+            fwd_res, fwd_tok = active_call_fn(base_url, api_key, model, fwd_prompt)
+            rev_res, rev_tok = active_call_fn(base_url, api_key, model, rev_prompt)
 
             tot_prompt += fwd_tok["prompt_tokens"] + rev_tok["prompt_tokens"]
             tot_cached += fwd_tok["cached_tokens"] + rev_tok["cached_tokens"]
             tot_comp += fwd_tok["completion_tokens"] + rev_tok["completion_tokens"]
 
             final_winner, consistent, score = reconcile_pairwise_orders(fwd_res["winner"], rev_res["winner"])
-            reason = fwd_res["reason"] if consistent else f"正反顺序结论不一致记为平局（正序：{fwd_res['reason']}；反序：{rev_res['reason']}）"
+            ev_status = "sufficient" if (consistent and m_orig is not None and m_rel is not None) else "insufficient"
+            if ev_status == "insufficient" and tname not in insufficient_tasks:
+                insufficient_tasks.append(tname)
+            if consistent and final_winner == "original" and tname not in reproducible_regressions:
+                reproducible_regressions.append(tname)
+
+            reason = (
+                fwd_res["reason"]
+                if consistent
+                else f"正反顺序结论不一致记为证据不足（正序：{fwd_res['reason']}；反序：{rev_res['reason']}）"
+            )
             pairs.append({
                 "task": tname,
                 "attempt": att,
                 "forward_ab": fwd_res["winner"],
                 "reverse_ab": rev_res["winner"],
                 "position_consistent": consistent,
+                "evidence_status": ev_status,
                 "winner": final_winner,
                 "score": score,
                 "reason": reason,
@@ -292,6 +335,7 @@ def judge_holdout_pair(
         "protocol": "blind_pairwise_ab_swapped",
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "judge_model": model,
+        "tasks_filter": list(tasks) if tasks else None,
         "baseline_score": 50.0,
         "quality_score": quality_score,
         "delta_vs_baseline": round(quality_score - 50.0, 1) if quality_score is not None else None,
@@ -300,6 +344,8 @@ def judge_holdout_pair(
         "ties": ties,
         "original_wins": orig_wins,
         "position_consistent_pairs": consistent_cnt,
+        "reproducible_regressions": sorted(reproducible_regressions),
+        "insufficient_tasks": sorted(insufficient_tasks),
         "usage": {
             "prompt_tokens": tot_prompt,
             "cached_tokens": tot_cached,
@@ -310,11 +356,12 @@ def judge_holdout_pair(
     }
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description="Run blind pairwise A/B LLM judge on holdout execution artifacts.")
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Run blind pairwise A/B LLM judge on execution artifacts.")
     parser.add_argument("--holdout-exec-orig", type=Path, required=True)
     parser.add_argument("--holdout-exec-rel", type=Path, required=True)
     parser.add_argument("--suite-dir", type=Path, default=None)
+    parser.add_argument("--tasks", default="", help="Optional comma-separated task IDs to filter.")
     parser.add_argument("--model", default="deepseek-reasoner", help="Judge model name (default: deepseek-reasoner)")
     parser.add_argument("--max-attempts", type=int, default=3)
     parser.add_argument("--price-file", type=Path, default=None)
@@ -322,7 +369,7 @@ def main() -> int:
     parser.add_argument("--api-key-env", default="OPENAI_API_KEY")
     parser.add_argument("--default-api-base", default="https://api.deepseek.com/v1")
     parser.add_argument("--out", type=Path, required=True)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     base_url = (
         os.environ.get(args.api_base_env, "").strip()
@@ -341,6 +388,7 @@ def main() -> int:
     if args.price_file and args.price_file.is_file():
         price_book = json.loads(args.price_file.read_text(encoding="utf-8-sig"))
 
+    task_filter = [t.strip() for t in args.tasks.split(",") if t.strip()] if args.tasks else None
     result = judge_holdout_pair(
         orig_summary_path=args.holdout_exec_orig,
         rel_summary_path=args.holdout_exec_rel,
@@ -350,13 +398,14 @@ def main() -> int:
         api_key=api_key,
         max_attempts=args.max_attempts,
         price_book=price_book,
+        tasks=task_filter,
     )
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(
         f"[JUDGE_DONE] model={result['judge_model']} pairs={result['total_pairs']} "
         f"release_wins={result['release_wins']} ties={result['ties']} original_wins={result['original_wins']} "
-        f"quality_score={result['quality_score']} (consistent={result['position_consistent_pairs']}/{result['total_pairs']})"
+        f"quality_score={result['quality_score']} regressions={result['reproducible_regressions']}"
     )
     return 0
 

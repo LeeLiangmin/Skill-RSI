@@ -28,6 +28,10 @@ TRIG_CONCURRENT=8
 TRIG_MAX_STEPS=6
 CAND_CHARS=""
 BASE_CHARS=""
+GOAL_MODE="prune"
+MIN_TOKEN_REDUCTION_PCT="5.0"
+MAX_CHARS_BUDGET=""
+MAX_TOKENS_BUDGET=""
 SKIP_TRIG_ORIG=0
 SKIP_EXEC_ORIG=0
 DATASETS_DIR=""
@@ -60,6 +64,10 @@ while [[ $# -gt 0 ]]; do
     --trig-max-steps) TRIG_MAX_STEPS="$2"; shift 2 ;;
     --cand-chars) CAND_CHARS="$2"; shift 2 ;;
     --base-chars) BASE_CHARS="$2"; shift 2 ;;
+    --goal-mode) GOAL_MODE="$2"; shift 2 ;;
+    --min-token-reduction-pct) MIN_TOKEN_REDUCTION_PCT="$2"; shift 2 ;;
+    --max-chars-budget) MAX_CHARS_BUDGET="$2"; shift 2 ;;
+    --max-tokens-budget) MAX_TOKENS_BUDGET="$2"; shift 2 ;;
     --skip-trigger-original) SKIP_TRIG_ORIG=1; shift 1 ;;
     --skip-exec-original) SKIP_EXEC_ORIG=1; shift 1 ;;
     --datasets-dir) DATASETS_DIR="$2"; shift 2 ;;
@@ -73,7 +81,8 @@ if [ -z "$SKILL_NAME" ] || [ -z "$UPSTREAM_SKILLS_ROOT" ] || [ -z "$SKILL_DIR" ]
   exit 2
 fi
 
-SCRIPTS_ROOT="$(cd "$(dirname "$0")" && pwd)"
+RUNNERS_ROOT="$(cd "$(dirname "$0")" && pwd)"
+REPO_ROOT="$(dirname "$RUNNERS_ROOT")"
 EVALS_FILE="${DATASETS_DIR}/holdout/trigger/evals.json"
 EXEC_SUITE="${DATASETS_DIR}/holdout/execution"
 UPSTREAM_SKILL_DIR="${UPSTREAM_SKILLS_ROOT}/${SKILL_NAME}"
@@ -108,15 +117,21 @@ done
 T_ALL_START="$(date +%s)"
 
 echo "=== [0/5] 零成本 Preflight 自检 ==="
-"$VENV_DIR/bin/python" "$SCRIPTS_ROOT/preflight_skill.py" \
+PREFLIGHT_BUDGET_ARGS=()
+if [ -n "$MAX_CHARS_BUDGET" ]; then
+  PREFLIGHT_BUDGET_ARGS=(--max-chars-budget "$MAX_CHARS_BUDGET")
+fi
+PYTHONPATH="${REPO_ROOT}${PYTHONPATH:+:$PYTHONPATH}" "$VENV_DIR/bin/python" -m harness_core.evaluation.preflight \
   --skill "$SKILL_NAME" \
   --datasets-dir "$DATASETS_DIR" \
   --candidate "$SKILL_DIR" \
-  --baseline "$UPSTREAM_SKILL_DIR"
+  --baseline "$UPSTREAM_SKILL_DIR" \
+  --goal-mode "$GOAL_MODE" \
+  "${PREFLIGHT_BUDGET_ARGS[@]}"
 
 if [ "$SKIP_TRIG_ORIG" -eq 0 ]; then
   echo "=== [1/5] holdout/trigger 原版基线 (${JOB_TRIG_ORIG}) ==="
-  "$SCRIPTS_ROOT/run_trigger_suite.sh" \
+  "$RUNNERS_ROOT/run_trigger_suite.sh" \
     --evals "$EVALS_FILE" \
     --job-name "$JOB_TRIG_ORIG" \
     --upstream-skills-root "$UPSTREAM_SKILLS_ROOT" \
@@ -128,7 +143,7 @@ if [ "$SKIP_TRIG_ORIG" -eq 0 ]; then
 fi
 
 echo "=== [2/5] holdout/trigger 冻结版本 (${JOB_TRIG_REL}) ==="
-"$SCRIPTS_ROOT/run_trigger_suite.sh" \
+"$RUNNERS_ROOT/run_trigger_suite.sh" \
   --evals "$EVALS_FILE" \
   --job-name "$JOB_TRIG_REL" \
   --upstream-skills-root "$UPSTREAM_SKILLS_ROOT" \
@@ -141,7 +156,7 @@ echo "=== [2/5] holdout/trigger 冻结版本 (${JOB_TRIG_REL}) ==="
 
 if [ "$SKIP_EXEC_ORIG" -eq 0 ]; then
   echo "=== [3/5] holdout/execution 原版基线 (${JOB_EXEC_ORIG}) ==="
-  "$SCRIPTS_ROOT/run_execution_suite.sh" \
+  "$RUNNERS_ROOT/run_execution_suite.sh" \
     --suite "$EXEC_SUITE" \
     --job-name "$JOB_EXEC_ORIG" \
     --skill-name "$SKILL_NAME" \
@@ -153,7 +168,7 @@ if [ "$SKIP_EXEC_ORIG" -eq 0 ]; then
 fi
 
 echo "=== [4/5] holdout/execution 冻结版本 (${JOB_EXEC_REL}) ==="
-"$SCRIPTS_ROOT/run_execution_suite.sh" \
+"$RUNNERS_ROOT/run_execution_suite.sh" \
   --suite "$EXEC_SUITE" \
   --job-name "$JOB_EXEC_REL" \
   --skill-name "$SKILL_NAME" \
@@ -164,13 +179,19 @@ echo "=== [4/5] holdout/execution 冻结版本 (${JOB_EXEC_REL}) ==="
   --concurrent "$EXEC_CONCURRENT" \
   "${COMMON_ARGS[@]}"
 
-CHAR_ARGS=()
+CHAR_ARGS=(--goal-mode "$GOAL_MODE" --min-token-reduction-pct "$MIN_TOKEN_REDUCTION_PCT")
 if [ -n "$CAND_CHARS" ] && [ -n "$BASE_CHARS" ]; then
-  CHAR_ARGS=(--cand-chars "$CAND_CHARS" --base-chars "$BASE_CHARS")
+  CHAR_ARGS+=(--cand-chars "$CAND_CHARS" --base-chars "$BASE_CHARS")
+fi
+if [ -n "$MAX_CHARS_BUDGET" ]; then
+  CHAR_ARGS+=(--max-chars-budget "$MAX_CHARS_BUDGET")
+fi
+if [ -n "$MAX_TOKENS_BUDGET" ]; then
+  CHAR_ARGS+=(--max-tokens-budget "$MAX_TOKENS_BUDGET")
 fi
 
 echo "=== [5/5] 6 项确定性准入汇总 (${GATE_JSON}) ==="
-"$VENV_DIR/bin/python" "$SCRIPTS_ROOT/summarize_run.py" \
+PYTHONPATH="${REPO_ROOT}${PYTHONPATH:+:$PYTHONPATH}" "$VENV_DIR/bin/python" -m harness_core.evaluation.summarize_run \
   "${JOBS_DIR}/${JOB_EXEC_REL}" \
   --suite-dir "$EXEC_SUITE" \
   --skill "$SKILL_NAME" \

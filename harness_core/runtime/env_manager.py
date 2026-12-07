@@ -6,8 +6,8 @@ import subprocess
 from pathlib import Path
 
 from .agents import resolve_harbor_agent_invocation
-from .config import HostConfig, PackConfig, REPO_ROOT
-from .executor import BaseExecutor, make_executor
+from .config import PackConfig, REPO_ROOT
+from .executor import make_executor
 
 
 def run_env_doctor(pack: PackConfig) -> int:

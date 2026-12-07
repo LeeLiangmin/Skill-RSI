@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate a standardized holdout review package under exports/<skill>/<version>/ (Spec S-6 & S-8)."""
+"""Generate a standardized holdout review package under exports/<skill>/<version>/."""
 
 from __future__ import annotations
 
@@ -12,6 +12,8 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+
+from .token_metrics import compute_physical_token_comparison, get_trial_physical_tokens, summary_physical_token_stats
 
 
 def sha256_tree(root: Path) -> str:
@@ -41,15 +43,23 @@ def count_text_chars(root: Path) -> dict[str, int]:
 
 
 def avg_tokens(summary: dict[str, Any]) -> dict[str, float]:
-    trials = [t for task in summary["tasks"].values() for t in task["trials"] if t.get("tokens_ok")]
+    trials = [t for task in (summary.get("tasks") or {}).values() for t in (task.get("trials") or []) if t.get("tokens_ok", True)]
+    valid_phys = [v for v in (get_trial_physical_tokens(t) for t in trials) if v is not None]
     if not trials:
-        return {"uncached_in": 0.0, "cached_in": 0.0, "output_tokens": 0.0, "elapsed_s": 0.0}
+        return {
+            "physical_total_tokens": 0.0,
+            "uncached_in": 0.0,
+            "cached_in": 0.0,
+            "output_tokens": 0.0,
+            "elapsed_s": 0.0,
+        }
     n = len(trials)
     el = [t["elapsed_s"] for t in trials if t.get("elapsed_s") is not None]
     return {
-        "uncached_in": sum(t["uncached_in"] for t in trials) / n,
-        "cached_in": sum(t["cached_in"] for t in trials) / n,
-        "output_tokens": sum(t["output_tokens"] for t in trials) / n,
+        "physical_total_tokens": (sum(valid_phys) / len(valid_phys)) if valid_phys else 0.0,
+        "uncached_in": sum(float(t.get("uncached_in") or 0) for t in trials) / n,
+        "cached_in": sum(float(t.get("cached_in") or 0) for t in trials) / n,
+        "output_tokens": sum(float(t.get("output_tokens") or 0) for t in trials) / n,
         "elapsed_s": sum(el) / len(el) if el else 0.0,
     }
 
@@ -97,7 +107,7 @@ def build_scorecard(
     tok_c: dict[str, float],
     judge_doc: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Build Spec S-9 independent factual scorecard (no arbitrary weighted composite)."""
+    """Build independent factual scorecard (display only)."""
     tr_b_score = round(float(tr_b["overall_pass_rate"]) * 100.0, 1)
     tr_c_score = round(float(tr_c["overall_pass_rate"]) * 100.0, 1)
     tr_b_fn = int(((tr_b.get("contracts") or {}).get("false_negative") or {}).get("passed", 0))
@@ -115,6 +125,8 @@ def build_scorecard(
     te_b_score = te_b.get("score") if isinstance(te_b, dict) else None
     te_c_score = te_c.get("score") if isinstance(te_c, dict) else None
     te_delta = round(te_c_score - te_b_score, 1) if (te_b_score is not None and te_c_score is not None) else None
+
+    tok_cmp = compute_physical_token_comparison(ex_c, ex_b)
 
     return {
         "trigger": {
@@ -175,6 +187,11 @@ def build_scorecard(
         ),
         "cost_and_volume": {
             "chars_delta_pct": _pct_delta_num(float(cand_total), float(base_total)),
+            "physical_token_reduction_total_pct": tok_cmp["delta_total_pct"],
+            "physical_token_reduction_task_avg_pct": tok_cmp["delta_task_avg_pct"],
+            "avg_physical_tokens_delta_pct": _pct_delta_num(
+                tok_cmp["cand_avg_physical_tokens"], tok_cmp["base_avg_physical_tokens"]
+            ),
             "avg_cost_delta_pct": _pct_delta_num(ex_c.get("avg_cost_usd"), ex_b.get("avg_cost_usd")),
             "avg_elapsed_delta_pct": _pct_delta_num(tok_c.get("elapsed_s"), tok_b.get("elapsed_s")),
         },
@@ -187,7 +204,7 @@ def render_scorecard_lines(
     ex_c: dict[str, Any],
     judge_doc: dict[str, Any] | None = None,
 ) -> list[str]:
-    """Render Spec S-9 independent factual scorecard section for REPORT.md."""
+    """Render independent factual scorecard section for REPORT.md."""
     tr = scorecard["trigger"]
     ex = scorecard["execution"]
     te = scorecard["tool_efficiency"]
@@ -244,11 +261,16 @@ def render_scorecard_lines(
     def _fmt_pct(v: float | None) -> str:
         return f"{v:+.1f}%" if v is not None else "N/A"
 
-    cv_ev = (
-        f"字符数 {_fmt_pct(cv['chars_delta_pct'])}、单次均价 {_fmt_pct(cv['avg_cost_delta_pct'])}、"
-        f"单次平均耗时 {_fmt_pct(cv['avg_elapsed_delta_pct'])}"
+    tok_red_s = (
+        f"总降幅 {cv['physical_token_reduction_total_pct']:+.1f}% / 单题均值 {cv['physical_token_reduction_task_avg_pct']:+.1f}%"
+        if cv.get("physical_token_reduction_total_pct") is not None and cv.get("physical_token_reduction_task_avg_pct") is not None
+        else "N/A"
     )
-    lines.append(f"| 成本与体积变化 | 基线 | 相对变化 | {cv_ev} | 客观降幅不折算进百分制 |")
+    cv_ev = (
+        f"字符数 {_fmt_pct(cv['chars_delta_pct'])}、物理总 Token（{tok_red_s}）、"
+        f"平均耗时 {_fmt_pct(cv['avg_elapsed_delta_pct'])}（参考均价 {_fmt_pct(cv['avg_cost_delta_pct'])}）"
+    )
+    lines.append(f"| 体积与物理 Token 变化 | 基线 | 相对变化 | {cv_ev} | 客观资源变化不折算进百分制 |")
 
     orig_wasted = (ex_b.get("tool_efficiency") or {}).get("wasted_examples") or []
     rel_wasted = (ex_c.get("tool_efficiency") or {}).get("wasted_examples") or []
@@ -317,12 +339,14 @@ def _render_arm_attempt_section(
         return sec
 
     status_txt = "通过" if trial_summary.get("passed") else "未通过"
+    phys_tok = get_trial_physical_tokens(trial_summary)
+    tok_str = f"{phys_tok:,}" if phys_tok is not None else "N/A"
     cost_val = trial_summary.get("cost_usd")
     cost_str = f"${cost_val:.5f}" if cost_val is not None else "N/A"
     elapsed = trial_summary.get("elapsed_s")
     elapsed_str = f"{elapsed:.1f} s" if elapsed is not None else "N/A"
     sec.append(
-        f"### {arm_label} · 试次 {attempt_idx}（`{status_txt}`，费用 `{cost_str}`，耗时 `{elapsed_str}`）"
+        f"### {arm_label} · 试次 {attempt_idx}（`{status_txt}`，物理 Token `{tok_str}`，参考费用 `{cost_str}`，耗时 `{elapsed_str}`）"
     )
     sec.append("")
 
@@ -339,7 +363,6 @@ def _render_arm_attempt_section(
     replies = meta.get("replies") or []
     changed_files = meta.get("changed_files") or []
 
-    # Copy raw modified/added files into exports/<skill>/<ver>/artifacts/raw/<task>/<arm>/attempt-<n>/
     raw_rel_prefix = f"raw/{task_name}/{arm_slug}/attempt-{attempt_idx}"
     if raw_src_dir is not None and raw_src_dir.is_dir():
         dst_raw = export_raw_root / task_name / arm_slug / f"attempt-{attempt_idx}"
@@ -462,103 +485,103 @@ def export_task_artifact_comparisons(
     return links
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description="Export standardized holdout one-page human review package.")
-    parser.add_argument("--skill", required=True)
-    parser.add_argument("--version", "--run-id", dest="version", required=True)
-    parser.add_argument("--original-dir", "--base-dir", dest="original_dir", type=Path, required=True)
-    parser.add_argument("--release-dir", "--cand-dir", dest="release_dir", type=Path, required=True)
-    parser.add_argument("--holdout-exec-orig", "--val-wf-base", dest="holdout_exec_orig", type=Path, required=True)
-    parser.add_argument("--holdout-exec-rel", "--val-wf-cand", dest="holdout_exec_rel", type=Path, required=True)
-    parser.add_argument("--holdout-trig-orig", "--val-trig-base", dest="holdout_trig_orig", type=Path, required=True)
-    parser.add_argument("--holdout-trig-rel", "--val-trig-cand", dest="holdout_trig_rel", type=Path, required=True)
-    parser.add_argument("--gate-json", type=Path, required=True)
-    parser.add_argument("--judge-json", type=Path, default=None, help="Optional holdout-judge-<ver>.json from judge_artifacts.py")
-    parser.add_argument("--pack-name", default="default-pack")
-    parser.add_argument("--upstream-commit", default="untracked")
-    parser.add_argument("--host-label", default="Linux / Docker")
-    parser.add_argument("--agent-label", default="opencode")
-    parser.add_argument("--model-label", default="deepseek-compat/deepseek-flash")
-    parser.add_argument("--fingerprint", default="")
-    parser.add_argument("--price-label", default="configs/model-prices.json")
-    parser.add_argument("--image", default="skill-harness/base-agent:latest")
-    parser.add_argument(
-        "--image-digest",
-        default="",
-    )
-    parser.add_argument("--change-summary", required=True)
-    parser.add_argument("--out-dir", type=Path, required=True)
-    args = parser.parse_args()
-
-    ex_b = json.loads(args.holdout_exec_orig.read_text(encoding="utf-8-sig"))
-    ex_c = json.loads(args.holdout_exec_rel.read_text(encoding="utf-8-sig"))
-    tr_b = json.loads(args.holdout_trig_orig.read_text(encoding="utf-8-sig"))
-    tr_c = json.loads(args.holdout_trig_rel.read_text(encoding="utf-8-sig"))
-    gate_doc = json.loads(args.gate_json.read_text(encoding="utf-8-sig"))
+def export_review_pack(
+    skill: str,
+    version: str,
+    original_dir: Path,
+    release_dir: Path,
+    holdout_exec_orig: Path,
+    holdout_exec_rel: Path,
+    holdout_trig_orig: Path,
+    holdout_trig_rel: Path,
+    gate_json: Path,
+    change_summary: str,
+    out_dir: Path,
+    judge_json: Path | None = None,
+    pack_name: str = "default-pack",
+    upstream_commit: str = "untracked",
+    host_label: str = "Linux / Docker",
+    agent_label: str = "opencode",
+    model_label: str = "deepseek-compat/deepseek-flash",
+    fingerprint: str = "",
+    price_label: str = "configs/model-prices.json",
+    image: str = "skill-harness/base-agent:latest",
+    image_digest: str = "",
+) -> Path:
+    ex_b = json.loads(holdout_exec_orig.read_text(encoding="utf-8-sig"))
+    ex_c = json.loads(holdout_exec_rel.read_text(encoding="utf-8-sig"))
+    tr_b = json.loads(holdout_trig_orig.read_text(encoding="utf-8-sig"))
+    tr_c = json.loads(holdout_trig_rel.read_text(encoding="utf-8-sig"))
+    gate_doc = json.loads(gate_json.read_text(encoding="utf-8-sig"))
     gate = gate_doc.get("gate", gate_doc)
     judge_doc = (
-        json.loads(args.judge_json.read_text(encoding="utf-8-sig"))
-        if args.judge_json and args.judge_json.is_file()
+        json.loads(judge_json.read_text(encoding="utf-8-sig"))
+        if judge_json and judge_json.is_file()
         else None
     )
 
-    base_chars_map = count_text_chars(args.original_dir)
-    cand_chars_map = count_text_chars(args.release_dir)
+    base_chars_map = count_text_chars(original_dir)
+    cand_chars_map = count_text_chars(release_dir)
     base_total = sum(base_chars_map.values())
     cand_total = sum(cand_chars_map.values())
 
-    base_hash = sha256_tree(args.original_dir)
-    cand_hash = sha256_tree(args.release_dir)
+    base_hash = sha256_tree(original_dir)
+    cand_hash = sha256_tree(release_dir)
 
     tok_b = avg_tokens(ex_b)
     tok_c = avg_tokens(ex_c)
+    ex_b_phys = summary_physical_token_stats(ex_b)
+    ex_c_phys = summary_physical_token_stats(ex_c)
+    tr_b_phys = summary_physical_token_stats(tr_b)
+    tr_c_phys = summary_physical_token_stats(tr_c)
+    tok_cmp = compute_physical_token_comparison(ex_c, ex_b)
     scorecard = build_scorecard(tr_b, tr_c, ex_b, ex_c, base_total, cand_total, tok_b, tok_c, judge_doc=judge_doc)
 
-    args.out_dir.mkdir(parents=True, exist_ok=True)
+    out_dir.mkdir(parents=True, exist_ok=True)
 
-    base_skill = (args.original_dir / "SKILL.md").read_text(encoding="utf-8").replace("\r\n", "\n").splitlines(keepends=True)
-    cand_skill = (args.release_dir / "SKILL.md").read_text(encoding="utf-8").replace("\r\n", "\n").splitlines(keepends=True)
+    base_skill = (original_dir / "SKILL.md").read_text(encoding="utf-8").replace("\r\n", "\n").splitlines(keepends=True)
+    cand_skill = (release_dir / "SKILL.md").read_text(encoding="utf-8").replace("\r\n", "\n").splitlines(keepends=True)
     diff_txt = "".join(
         difflib.unified_diff(
             base_skill,
             cand_skill,
-            fromfile=f"original/{args.skill}/SKILL.md",
-            tofile=f"release/{args.skill}/SKILL.md",
+            fromfile=f"original/{skill}/SKILL.md",
+            tofile=f"release/{skill}/SKILL.md",
         )
     )
-    (args.out_dir / "SKILL.md.diff").write_text(diff_txt, encoding="utf-8")
+    (out_dir / "SKILL.md.diff").write_text(diff_txt, encoding="utf-8")
 
     artifact_links = export_task_artifact_comparisons(
-        out_dir=args.out_dir,
-        skill=args.skill,
-        version=args.version,
+        out_dir=out_dir,
+        skill=skill,
+        version=version,
         ex_b=ex_b,
         ex_c=ex_c,
-        orig_summary_path=args.holdout_exec_orig,
-        rel_summary_path=args.holdout_exec_rel,
+        orig_summary_path=holdout_exec_orig,
+        rel_summary_path=holdout_exec_rel,
     )
 
     manifest = {
-        "pack": args.pack_name,
-        "skill": args.skill,
-        "version": args.version,
-        "target_fingerprint": args.fingerprint or f"{args.agent_label}__{args.model_label}",
+        "pack": pack_name,
+        "skill": skill,
+        "version": version,
+        "target_fingerprint": fingerprint or f"{agent_label}__{model_label}",
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "environment": {
-            "host": args.host_label,
-            "image": args.image,
-            "image_digest": args.image_digest,
+            "host": host_label,
+            "image": image,
+            "image_digest": image_digest,
             "harbor": "0.25.0",
-            "agent": args.agent_label,
-            "model": args.model_label,
-            "price_file": args.price_label,
-            "upstream_commit": args.upstream_commit,
+            "agent": agent_label,
+            "model": model_label,
+            "price_file": price_label,
+            "upstream_commit": upstream_commit,
         },
         "releases": {
-            "original_dir": str(args.original_dir),
+            "original_dir": str(original_dir),
             "original_sha256": base_hash,
             "original_chars": base_total,
-            "release_dir": str(args.release_dir),
+            "release_dir": str(release_dir),
             "release_sha256": cand_hash,
             "release_chars": cand_total,
         },
@@ -566,19 +589,20 @@ def main() -> int:
         "verdict_code": gate.get("verdict_code"),
         "reasons_reject": gate.get("reasons_reject", []),
         "reasons_insufficient": gate.get("reasons_insufficient", []),
+        "token_comparison": tok_cmp,
         "scorecard": scorecard,
         "task_artifact_pages": artifact_links,
         "human_decision": "待人工确认",
         "decided_at": None,
     }
-    (args.out_dir / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (out_dir / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     lines: list[str] = []
-    lines.append(f"# `{args.skill}` 留出集最终验收审阅报告（`{args.version}`）")
+    lines.append(f"# `{skill}` 留出集最终验收审阅报告（`{version}`）")
     lines.append("")
     lines.append(
         f"**6 项准入条件自动判定结论：`{gate.get('verdict', '未知')}`**"
-        f"（技能包：`{args.pack_name}`，目标指纹：`{manifest['target_fingerprint']}`；最终是否采用由人工决定，本流程不自动修改上游仓库）。"
+        f"（技能包：`{pack_name}`，目标指纹：`{manifest['target_fingerprint']}`；最终是否采用由人工决定，本流程不自动修改上游仓库）。"
     )
     if gate.get("reasons_reject"):
         lines.append("")
@@ -616,8 +640,8 @@ def main() -> int:
             f"{(ex_c['activation_rate'] - ex_b['activation_rate'])*100:+.1f} pp |"
         )
     lines.append(
-        f"| 计费数据 | 缺少 token 记录的试次数（`missing_cost`） | {ex_b['missing_cost_trials'] + tr_b['missing_cost_trials']} | "
-        f"{ex_c['missing_cost_trials'] + tr_c['missing_cost_trials']} | 要求为 0 |"
+        f"| 统计完整度 | 缺少 Token 记录的试次数（`missing_token_trials`） | {ex_b_phys['missing_token_trials'] + tr_b_phys['missing_token_trials']} | "
+        f"{ex_c_phys['missing_token_trials'] + tr_c_phys['missing_token_trials']} | 要求为 0 |"
     )
     lines.append(
         f"| 文本长度 | 总字符数（含配套文本，不含 `scripts/`） | {base_total:,} | {cand_total:,} | {cand_total - base_total:+,} ({pct_delta(cand_total, base_total)}) |"
@@ -625,6 +649,18 @@ def main() -> int:
     lines.append(
         f"| 文本长度 | `SKILL.md` 字符数 | {base_chars_map.get('SKILL.md', 0):,} | {cand_chars_map.get('SKILL.md', 0):,} | "
         f"{cand_chars_map.get('SKILL.md', 0) - base_chars_map.get('SKILL.md', 0):+,} ({pct_delta(cand_chars_map.get('SKILL.md', 0), base_chars_map.get('SKILL.md', 0))}) |"
+    )
+    b_tot_tok_s = f"{ex_b_phys['total_physical_tokens']:,}"
+    c_tot_tok_s = f"{ex_c_phys['total_physical_tokens']:,}"
+    dt_pct_s = f"净降幅 {tok_cmp['delta_total_pct']:+.2f}%" if tok_cmp["delta_total_pct"] is not None else "N/A"
+    lines.append(
+        f"| 物理总 Token（主指标） | `holdout/execution` 物理总 Token（全部输入 + 输出） | {b_tot_tok_s} | {c_tot_tok_s} | {dt_pct_s} |"
+    )
+    b_avg_tok_s = f"{ex_b_phys['avg_physical_tokens']:.1f}" if ex_b_phys["avg_physical_tokens"] is not None else "N/A"
+    c_avg_tok_s = f"{ex_c_phys['avg_physical_tokens']:.1f}" if ex_c_phys["avg_physical_tokens"] is not None else "N/A"
+    dm_pct_s = f"单题相对降幅均值 {tok_cmp['delta_task_avg_pct']:+.2f}%" if tok_cmp["delta_task_avg_pct"] is not None else "N/A"
+    lines.append(
+        f"| 物理总 Token（主指标） | `holdout/execution` 单次均值 | {b_avg_tok_s} | {c_avg_tok_s} | {dm_pct_s} |"
     )
     orig_avg_cost = f"${ex_b['avg_cost_usd']:.5f}" if ex_b.get("avg_cost_usd") is not None else "未配置单价"
     rel_avg_cost = f"${ex_c['avg_cost_usd']:.5f}" if ex_c.get("avg_cost_usd") is not None else "未配置单价"
@@ -641,15 +677,15 @@ def main() -> int:
         else "N/A"
     )
     lines.append(
-        f"| 运行成本 | `holdout/execution` 单次均价（USD） | {orig_avg_cost} | {rel_avg_cost} | {avg_cost_delta} |"
+        f"| 费用参考（辅助展示） | `holdout/execution` 单次均价（USD） | {orig_avg_cost} | {rel_avg_cost} | {avg_cost_delta} |"
     )
     lines.append(
-        f"| 运行成本 | `holdout/execution` 总费用（USD） | {orig_tot_cost} | {rel_tot_cost} | {tot_cost_delta} |"
+        f"| 费用参考（辅助展示） | `holdout/execution` 总费用（USD） | {orig_tot_cost} | {rel_tot_cost} | {tot_cost_delta} |"
     )
     lines.append(
-        f"| Token 均值 | 未缓存输入 / 缓存命中 / 输出（tokens/次） | {tok_b['uncached_in']:.0f} / {tok_b['cached_in']:.0f} / {tok_b['output_tokens']:.0f} | "
+        f"| Token 拆解均值 | 未缓存输入 / 缓存命中 / 输出（tokens/次） | {tok_b['uncached_in']:.0f} / {tok_b['cached_in']:.0f} / {tok_b['output_tokens']:.0f} | "
         f"{tok_c['uncached_in']:.0f} / {tok_c['cached_in']:.0f} / {tok_c['output_tokens']:.0f} | "
-        f"未缓存 {pct_delta(tok_c['uncached_in'], tok_b['uncached_in'])} |"
+        f"物理总计 {pct_delta(tok_c['physical_total_tokens'], tok_b['physical_total_tokens'])} |"
     )
     lines.append(
         f"| 耗时 | `holdout/execution` 单次平均耗时 | {tok_b['elapsed_s']:.1f} s | {tok_c['elapsed_s']:.1f} s | {pct_delta(tok_c['elapsed_s'], tok_b['elapsed_s'])} |"
@@ -670,34 +706,48 @@ def main() -> int:
     lines.append("")
     lines.append("### 执行评测逐题")
     lines.append("")
-    lines.append("| 任务 | 原版通过 | 冻结通过 | 原版均价 | 冻结均价 | 费用变化 | 实际工作产物 |")
-    lines.append("| --- | --- | --- | --- | --- | --- | --- |")
+    lines.append("| 任务 | 原版通过 | 冻结通过 | 原版物理 Token 均值 | 冻结物理 Token 均值 | Token 变化 | 参考均价 | 实际工作产物 |")
+    lines.append("| --- | --- | --- | --- | --- | --- | --- | --- |")
     for tname in sorted(ex_b["tasks"]):
         bt = ex_b["tasks"][tname]
         ct = ex_c["tasks"][tname]
+        pt_row = (tok_cmp.get("per_task") or {}).get(tname) or {}
+        b_ptok = pt_row.get("base_avg_physical_tokens")
+        c_ptok = pt_row.get("cand_avg_physical_tokens")
+        b_ptok_s = f"{b_ptok:.0f}" if b_ptok is not None else "N/A"
+        c_ptok_s = f"{c_ptok:.0f}" if c_ptok is not None else "N/A"
+        tok_delta_s = pct_delta(float(c_ptok), float(b_ptok)) if (b_ptok and c_ptok is not None) else "N/A"
+        b_cost = f"${bt['avg_cost_usd']:.5f}" if bt.get("avg_cost_usd") is not None else "N/A"
+        c_cost = f"${ct['avg_cost_usd']:.5f}" if ct.get("avg_cost_usd") is not None else "N/A"
         art_link = f"[查看产物对比]({artifact_links[tname]})" if tname in artifact_links else "—"
         lines.append(
             f"| `{tname}` | {bt['passed']}/{bt['attempts']} | {ct['passed']}/{ct['attempts']} | "
-            f"${bt['avg_cost_usd']:.5f} | ${ct['avg_cost_usd']:.5f} | {pct_delta(ct['avg_cost_usd'], bt['avg_cost_usd'])} | {art_link} |"
+            f"{b_ptok_s} | {c_ptok_s} | {tok_delta_s} | {b_cost} → {c_cost} | {art_link} |"
         )
 
     lines.append("")
     lines.append("### 触发评测逐题（含技能包内全量竞争技能）")
     lines.append("")
-    lines.append("| 用例 | 原版通过 | 冻结通过 | 原版均价 | 冻结均价 |")
+    lines.append("| 用例 | 原版通过 | 冻结通过 | 原版物理 Token 均值 | 冻结物理 Token 均值 |")
     lines.append("| --- | --- | --- | --- | --- |")
+    tr_cmp = compute_physical_token_comparison(tr_c, tr_b)
     for tname in sorted(tr_b["tasks"]):
         bt = tr_b["tasks"][tname]
         ct = tr_c["tasks"][tname]
+        pt_row = (tr_cmp.get("per_task") or {}).get(tname) or {}
+        b_ptok = pt_row.get("base_avg_physical_tokens")
+        c_ptok = pt_row.get("cand_avg_physical_tokens")
+        b_ptok_s = f"{b_ptok:.0f}" if b_ptok is not None else "N/A"
+        c_ptok_s = f"{c_ptok:.0f}" if c_ptok is not None else "N/A"
         lines.append(
             f"| `{tname}` | {bt['passed']}/{bt['attempts']} | {ct['passed']}/{ct['attempts']} | "
-            f"${bt['avg_cost_usd']:.5f} | ${ct['avg_cost_usd']:.5f} |"
+            f"{b_ptok_s} | {c_ptok_s} |"
         )
 
     lines.append("")
     lines.append("## 5. 改写内容与测试范围说明")
     lines.append("")
-    lines.append(f"- **改动内容**：{args.change_summary}")
+    lines.append(f"- **改动内容**：{change_summary}")
     lines.append("- **技能文本 Diff**：见同目录 `SKILL.md.diff`。")
     lines.append("- **逐题实际工作产物对比**：见同目录 `artifacts/<task-id>.md`（含全部试次最终回复全文、文件变动 Diff 及 `artifacts/raw/` 完整原文件）。")
     lines.append(
@@ -708,11 +758,11 @@ def main() -> int:
     lines.append("")
     lines.append("## 6. 版本与环境清单")
     lines.append("")
-    lines.append(f"- 技能包：`{args.pack_name}`，上游基准提交：`{args.upstream_commit}`（原版文本 SHA-256：`{base_hash[:16]}...`）")
-    lines.append(f"- 冻结版本快照：`{args.release_dir}`（文本 SHA-256：`{cand_hash[:16]}...`）")
-    digest_sfx = f"（`{args.image_digest[:19]}...`）" if args.image_digest else ""
-    lines.append(f"- 基础镜像：`{args.image}`{digest_sfx}，执行底座：`Harbor 0.25.0`（宿主：`{args.host_label}`）")
-    lines.append(f"- Agent / 模型：`{args.agent_label}` + `{args.model_label}`，单价口径：`{args.price_label}`")
+    lines.append(f"- 技能包：`{pack_name}`，上游基准提交：`{upstream_commit}`（原版文本 SHA-256：`{base_hash[:16]}...`）")
+    lines.append(f"- 冻结版本快照：`{release_dir}`（文本 SHA-256：`{cand_hash[:16]}...`）")
+    digest_sfx = f"（`{image_digest[:19]}...`）" if image_digest else ""
+    lines.append(f"- 基础镜像：`{image}`{digest_sfx}，执行底座：`Harbor 0.25.0`（宿主：`{host_label}`）")
+    lines.append(f"- Agent / 模型：`{agent_label}` + `{model_label}`，单价口径：`{price_label}`")
     lines.append(f"- 原始运行目录：`{ex_b['job_dir']}`、`{ex_c['job_dir']}`、`{tr_b['job_dir']}`、`{tr_c['job_dir']}`")
     lines.append("")
     lines.append("## 7. 人工决定记录")
@@ -720,8 +770,59 @@ def main() -> int:
     lines.append("- 决定状态：`待人工确认`（可选：采用 / 退回 / 补测）")
     lines.append("- 审阅意见：")
 
-    (args.out_dir / "REPORT.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print(f"Exported review pack to {args.out_dir}")
+    (out_dir / "REPORT.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(f"Exported review pack to {out_dir}")
+    return out_dir
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Export standardized holdout one-page human review package.")
+    parser.add_argument("--skill", required=True)
+    parser.add_argument("--version", "--run-id", dest="version", required=True)
+    parser.add_argument("--original-dir", "--base-dir", dest="original_dir", type=Path, required=True)
+    parser.add_argument("--release-dir", "--cand-dir", dest="release_dir", type=Path, required=True)
+    parser.add_argument("--holdout-exec-orig", "--val-wf-base", dest="holdout_exec_orig", type=Path, required=True)
+    parser.add_argument("--holdout-exec-rel", "--val-wf-cand", dest="holdout_exec_rel", type=Path, required=True)
+    parser.add_argument("--holdout-trig-orig", "--val-trig-base", dest="holdout_trig_orig", type=Path, required=True)
+    parser.add_argument("--holdout-trig-rel", "--val-trig-cand", dest="holdout_trig_rel", type=Path, required=True)
+    parser.add_argument("--gate-json", type=Path, required=True)
+    parser.add_argument("--judge-json", type=Path, default=None, help="Optional holdout-judge-<ver>.json")
+    parser.add_argument("--pack-name", default="default-pack")
+    parser.add_argument("--upstream-commit", default="untracked")
+    parser.add_argument("--host-label", default="Linux / Docker")
+    parser.add_argument("--agent-label", default="opencode")
+    parser.add_argument("--model-label", default="deepseek-compat/deepseek-flash")
+    parser.add_argument("--fingerprint", default="")
+    parser.add_argument("--price-label", default="configs/model-prices.json")
+    parser.add_argument("--image", default="skill-harness/base-agent:latest")
+    parser.add_argument("--image-digest", default="")
+    parser.add_argument("--change-summary", required=True)
+    parser.add_argument("--out-dir", type=Path, required=True)
+    args = parser.parse_args(argv)
+
+    export_review_pack(
+        skill=args.skill,
+        version=args.version,
+        original_dir=args.original_dir,
+        release_dir=args.release_dir,
+        holdout_exec_orig=args.holdout_exec_orig,
+        holdout_exec_rel=args.holdout_exec_rel,
+        holdout_trig_orig=args.holdout_trig_orig,
+        holdout_trig_rel=args.holdout_trig_rel,
+        gate_json=args.gate_json,
+        change_summary=args.change_summary,
+        out_dir=args.out_dir,
+        judge_json=args.judge_json,
+        pack_name=args.pack_name,
+        upstream_commit=args.upstream_commit,
+        host_label=args.host_label,
+        agent_label=args.agent_label,
+        model_label=args.model_label,
+        fingerprint=args.fingerprint,
+        price_label=args.price_label,
+        image=args.image,
+        image_digest=args.image_digest,
+    )
     return 0
 
 

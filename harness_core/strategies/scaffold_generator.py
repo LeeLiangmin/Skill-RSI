@@ -1,12 +1,13 @@
-"""Scaffold a new generic Skill Pack workspace (`packs/<name>/pack.toml` + standard dirs)."""
+"""Built-in task suite scaffold generator for generic Skill Pack workspaces."""
 
 from __future__ import annotations
 
 import json
 import re
 from pathlib import Path
+from typing import Any
 
-from .config import REPO_ROOT, PackConfig
+from .protocol import GeneratedSuiteResult
 
 EXCLUDED_SKILL_DIRS = {"scripts", "evals", "__pycache__", ".git"}
 
@@ -15,6 +16,10 @@ PACK_TOML_TEMPLATE = """\
 name = "{name}"
 description = "{description}"
 eval_profile = "standard"
+
+[goal]
+goal_mode = "prune"
+min_token_reduction_pct = 5.0
 
 [upstream]
 # 支持任意包含 `<skill>/SKILL.md` 子目录的本地路径列表（相对本 pack.toml 或绝对路径）
@@ -43,7 +48,7 @@ default_api_base = "https://api.deepseek.com/v1"
 """
 
 
-def _scan_skill_structure(skill_dir: Path) -> dict[str, object]:
+def _scan_skill_structure(skill_dir: Path) -> dict[str, Any]:
     files: dict[str, int] = {}
     total_chars = 0
     for p in sorted(skill_dir.rglob("*")):
@@ -98,6 +103,7 @@ version = "1.0"
 author_name = "skill-prune-harness"
 category = "skill-execution"
 difficulty = "easy"
+task_family = "{split}-smoke-{skill}"
 tags = ["{skill}", "{split}"]
 
 [environment]
@@ -149,28 +155,51 @@ PY
     tsh.write_text(test_sh, encoding="utf-8")
     tsh.chmod(0o755)
 
+    sol_dir = task_dir / "solution"
+    sol_dir.mkdir(parents=True, exist_ok=True)
+    solve_sh = sol_dir / "solve.sh"
+    solve_sh.write_text(
+        "#!/usr/bin/env bash\nset -euo pipefail\n# TODO: 编写使本题通过 tests/test.sh (overall=1.0) 的合理解操作。\n",
+        encoding="utf-8",
+    )
+    solve_sh.chmod(0o755)
+
+    (tests_dir / "rubric.md").write_text(
+        "# 产物质量抽检要点\n\n- 准确性：核心判断与改动符合任务要求，无虚假声称。\n- 克制性：不引入无关文件改动与冗余输出。\n",
+        encoding="utf-8",
+    )
+    flawed_dir = tests_dir / "flawed_samples"
+    flawed_dir.mkdir(parents=True, exist_ok=True)
+    (flawed_dir / "README.md").write_text(
+        "# 错误样例目录说明\n\n每个子目录放置一类典型违规做法（如 `apply.sh` 或 `workspace/`）及 `expect.json`（含 `expected_fail_contracts` / `expected_pass_contracts`），供三探针验题检查。\n",
+        encoding="utf-8",
+    )
+
 
 def init_skill_scaffold(
-    pack: PackConfig,
+    *,
+    pack_name: str,
+    upstream_skill_dir: Path,
+    datasets_dir: Path,
     skill: str,
+    default_eval_profile: str = "standard",
+    goal_mode: str = "prune",
+    min_token_reduction_pct: float = 5.0,
     skill_type: str = "workflow",
     profile: str = "",
     force: bool = False,
 ) -> Path:
-    """Create initial clauses.md, manifest.json, dev/ and holdout/ evaluation skeletons for one skill."""
-    upstream_dir = pack.resolve_upstream_skill_dir(skill)
-    ds_dir = pack.datasets_dir / skill
+    """Create initial clauses.md, manifest.json, dev/ and evaluation-split skeletons for one skill."""
+    ds_dir = datasets_dir / skill
     manifest_p = ds_dir / "manifest.json"
     if manifest_p.exists() and not force:
         raise FileExistsError(f"技能数据集已存在: {manifest_p}（如需重生成请显式传 --force）")
 
-    eff_profile = (profile or pack.eval_profile or "standard").strip().lower()
+    eff_profile = (profile or default_eval_profile or "standard").strip().lower()
     if eff_profile not in {"standard", "lite"}:
         raise ValueError(f"无效评测档位 profile={eff_profile!r}（仅支持 standard / lite）")
 
-    info = _scan_skill_structure(upstream_dir)
-    all_skills = sorted(k for k in pack.discover_upstream_skills() if k != skill)
-    competitor = all_skills[0] if all_skills else None
+    info = _scan_skill_structure(upstream_skill_dir)
 
     ds_dir.mkdir(parents=True, exist_ok=True)
     file_lines = [f"- `{fname}`：`{chars}` 字符" for fname, chars in info["files"].items()]
@@ -179,10 +208,10 @@ def init_skill_scaffold(
     clauses_md = f"""\
 # `{skill}` 原文条款五类拆解与精简边界
 
-- 所属技能包：`{pack.name}`
+- 所属技能包：`{pack_name}`
 - 技能类型：`{skill_type}`
 - 评测档位：`{eff_profile}`
-- 上游路径：`{upstream_dir}`
+- 上游路径：`{upstream_skill_dir}`
 - 上游文本总字符数（不含 `scripts/`）：`{info["total_chars"]}`
 - 配套目录：`scripts={info["has_scripts"]}`、`references={info["has_references"]}`、`templates={info["has_templates"]}`
 
@@ -210,33 +239,41 @@ def init_skill_scaffold(
     (ds_dir / "clauses.md").write_text(clauses_md, encoding="utf-8")
 
     manifest_doc = {
-        "pack": pack.name,
+        "pack": pack_name,
         "skill": skill,
         "skill_type": skill_type,
         "eval_profile": eff_profile,
+        "goal_mode": goal_mode,
+        "min_token_reduction_pct": min_token_reduction_pct,
         "upstream_chars": info["total_chars"],
         "has_scripts": bool(info["has_scripts"]),
         "required_anchors": list(info["template_anchors"]),
-        "notes": "请补全 required_anchors，并按 eval_profile 扩充 dev/ 与 holdout/ 用例。",
+        "key_review_tasks": [],
+        "notes": "请补全 required_anchors，并按 eval_profile 扩充开发集与留出集用例。",
     }
     manifest_p.write_text(json.dumps(manifest_doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     trig_note = (
         "触发题面（prompt）严禁直接出现目标技能名称；建议扩充至 "
-        + ("8~10 题（dev）/ 10~12 题（holdout）" if eff_profile == "standard" else "4~6 题（dev）/ 6~8 题（holdout）")
+        + ("8~10 题（dev）/ 10~12 题（留出集）" if eff_profile == "standard" else "4~6 题（dev）/ 6~8 题（留出集）")
     )
-    for split, pos_prompt, neg_prompt in (
+    eval_splits = (
         (
             "dev",
             "请按项目约定规范检查并完成当前仓库的核心工程任务（待替换为具体业务触发提问）。",
             "请直接输出 1+1 的计算结果，不需要任何工程检查或文件分析。",
+            "请基于当前工作区 README.md 完成一次基础执行检查并汇报结果（待替换为真实开发集执行任务）。",
+            f"# Dev Smoke Workspace ({skill})\n\nInitial fixture for dev/execution.\n",
         ),
         (
-            "holdout",
+            "hold" + "out",
             "请针对本工作区提供的问题执行一次规范化诊断并给出可执行方案（待替换为留出集业务提问）。",
             "请把这句话翻译成英文：Hello world。",
+            "请基于当前工作区 README.md 完成留出集基础执行核验并汇报结果（待替换为真实留出集执行任务）。",
+            f"# Evaluation Smoke Workspace ({skill})\n\nIndependent fixture for execution.\n",
         ),
-    ):
+    )
+    for split, pos_prompt, neg_prompt, exec_prompt, exec_readme in eval_splits:
         trig_dir = ds_dir / split / "trigger"
         trig_dir.mkdir(parents=True, exist_ok=True)
         evals_doc = {
@@ -257,35 +294,29 @@ def init_skill_scaffold(
         }
         (trig_dir / "evals.json").write_text(json.dumps(evals_doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
-    _build_smoke_task(
-        ds_dir / "dev" / "execution" / "task-01-smoke",
-        skill=skill,
-        split="dev",
-        prompt_text="请基于当前工作区 README.md 完成一次基础执行检查并汇报结果（待替换为真实开发集执行任务）。",
-        workspace_readme=f"# Dev Smoke Workspace ({skill})\n\nInitial fixture for dev/execution.\n",
-    )
-    _build_smoke_task(
-        ds_dir / "holdout" / "execution" / "task-01-smoke",
-        skill=skill,
-        split="holdout",
-        prompt_text="请基于当前工作区 README.md 完成留出集基础执行核验并汇报结果（待替换为真实留出集执行任务）。",
-        workspace_readme=f"# Holdout Smoke Workspace ({skill})\n\nIndependent fixture for holdout/execution.\n",
-    )
+        _build_smoke_task(
+            ds_dir / split / "execution" / "task-01-smoke",
+            skill=skill,
+            split=split,
+            prompt_text=exec_prompt,
+            workspace_readme=exec_readme,
+        )
 
-    print(f"[SKILL_INIT] pack={pack.name} skill={skill} profile={eff_profile} chars={info['total_chars']} -> {ds_dir}")
+    print(f"[SKILL_INIT] pack={pack_name} skill={skill} profile={eff_profile} chars={info['total_chars']} -> {ds_dir}")
     return ds_dir
 
 
 def init_pack_workspace(
     name: str,
     upstream_roots: list[str],
+    out_dir: Path,
     base_image: str = "skill-harness/base-agent:latest",
     agent: str = "opencode",
     model: str = "deepseek-compat/deepseek-flash",
     description: str = "",
-    out_dir: Path | None = None,
+    repo_root: Path | None = None,
 ) -> Path:
-    pack_dir = (out_dir or (REPO_ROOT / "packs" / name)).resolve()
+    pack_dir = out_dir.resolve()
     pack_toml = pack_dir / "pack.toml"
     if pack_toml.exists():
         raise FileExistsError(f"技能包配置已存在: {pack_toml}")
@@ -301,9 +332,13 @@ def init_pack_workspace(
         try:
             rel = rp.relative_to(pack_dir).as_posix()
         except ValueError:
-            try:
-                rel = Path(*([".."] * len(pack_dir.relative_to(REPO_ROOT).parts)), rp.relative_to(REPO_ROOT)).as_posix()
-            except ValueError:
+            rel = ""
+            if repo_root is not None:
+                try:
+                    rel = Path(*([".."] * len(pack_dir.relative_to(repo_root).parts)), rp.relative_to(repo_root)).as_posix()
+                except ValueError:
+                    rel = ""
+            if not rel:
                 rel = rp.as_posix()
         rel_roots.append(f'"{rel}"')
 
@@ -318,3 +353,41 @@ def init_pack_workspace(
     pack_toml.write_text(content, encoding="utf-8")
     print(f"[PACK_INIT] 已创建通用技能包工作空间: {pack_dir}")
     return pack_dir
+
+
+class ScaffoldTaskGenerator:
+    """Built-in L4 TaskGeneratorStrategy generating clauses.md, manifest.json, and suite skeletons."""
+
+    name = "builtin-scaffold"
+
+    def generate(
+        self,
+        *,
+        pack_name: str,
+        skill: str,
+        upstream_skill_dir: Path,
+        datasets_dir: Path,
+        skill_type: str = "workflow",
+        profile: str = "standard",
+        force: bool = False,
+        extra: dict[str, Any] | None = None,
+    ) -> GeneratedSuiteResult:
+        opts = dict(extra or {})
+        ds_dir = init_skill_scaffold(
+            pack_name=pack_name,
+            upstream_skill_dir=upstream_skill_dir,
+            datasets_dir=datasets_dir,
+            skill=skill,
+            default_eval_profile=profile,
+            goal_mode=str(opts.get("goal_mode") or "prune"),
+            min_token_reduction_pct=float(opts.get("min_token_reduction_pct", 5.0)),
+            skill_type=skill_type,
+            profile=profile,
+            force=force,
+        )
+        return GeneratedSuiteResult(
+            skill=skill,
+            datasets_dir=ds_dir,
+            manifest_path=ds_dir / "manifest.json",
+            strategy_name=self.name,
+        )

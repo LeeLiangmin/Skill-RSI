@@ -1,215 +1,28 @@
 #!/usr/bin/env python3
-"""Summarize Harbor trigger/execution job results, compute Peak USD cost, and apply Spec S-6 6-rule gate."""
+"""Summarize Harbor trigger/execution job results and apply deterministic dual-mode gate."""
 
 from __future__ import annotations
 
 import argparse
 import difflib
 import json
-import re
-import shlex
 import shutil
 import sys
 from collections import defaultdict
-from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from .gate import evaluate_six_rule_gate
+from .token_metrics import (
+    analyze_trial_tool_efficiency,
+    collect_trial_tokens,
+    collect_trial_turns_and_refs,
+    parse_iso,
+    summary_physical_token_stats,
+)
+
 EXCLUDED_SNAPSHOT_DIRS = frozenset({"target", ".git", "node_modules", "__pycache__", ".pytest_cache"})
 EXCLUDED_SNAPSHOT_FILES = frozenset({"Cargo.lock"})
-
-SHELL_TOOL_NAMES = frozenset({"bash", "shell", "run_command", "exec", "exec_command"})
-SEARCH_TOOL_NAMES = frozenset({"glob", "grep", "grep_files", "list", "list_dir", "ls", "find_by_name"})
-NEUTRAL_TOOL_NAMES = frozenset(
-    {
-        "todowrite",
-        "todoread",
-        "think",
-        "taskcreate",
-        "taskget",
-        "tasklist",
-        "taskupdate",
-        "enterplanmode",
-        "exitplanmode",
-    }
-)
-SHELL_SPLIT_RE = re.compile(r"(?:&&|\|\||;|\||\n)+")
-REDUNDANT_INSTALL_BINS = frozenset({"cargo", "npm", "pnpm", "yarn", "pip", "pip3", "apt", "apt-get"})
-ROOT_SCAN_BINS = frozenset({"find", "ls", "tree", "grep", "rg", "fd"})
-HELP_VERSION_FLAGS = frozenset({"--help", "-h", "--version", "-V"})
-
-
-def parse_iso(ts: str | None) -> float | None:
-    if not ts:
-        return None
-    try:
-        return datetime.fromisoformat(ts.replace("Z", "+00:00")).timestamp()
-    except Exception:
-        return None
-
-
-def collect_trial_tokens(trial_dir: Path) -> tuple[int, int, int, bool]:
-    """Return (uncached_in, cached_in, completion_out, complete_flag)."""
-    trajs: list[Path] = []
-    steps_dir = trial_dir / "steps"
-    if steps_dir.is_dir():
-        for step_dir in sorted(p for p in steps_dir.iterdir() if p.is_dir()):
-            t = step_dir / "agent" / "trajectory.json"
-            if t.is_file():
-                trajs.append(t)
-    root_t = trial_dir / "agent" / "trajectory.json"
-    if not trajs and root_t.is_file():
-        trajs.append(root_t)
-
-    if not trajs:
-        return 0, 0, 0, False
-
-    prompt_total = 0
-    cached_total = 0
-    completion_total = 0
-    for t in trajs:
-        try:
-            fm = json.loads(t.read_text(encoding="utf-8")).get("final_metrics") or {}
-        except Exception:
-            return 0, 0, 0, False
-        if "total_prompt_tokens" not in fm or "total_completion_tokens" not in fm:
-            return 0, 0, 0, False
-        p = int(fm.get("total_prompt_tokens") or 0)
-        c = min(int(fm.get("total_cached_tokens") or 0), p)
-        o = int(fm.get("total_completion_tokens") or 0)
-        prompt_total += p
-        cached_total += c
-        completion_total += o
-
-    return prompt_total - cached_total, cached_total, completion_total, True
-
-
-def _split_shell_subcommands(cmd: str) -> list[list[str]]:
-    segments: list[list[str]] = []
-    for seg in SHELL_SPLIT_RE.split(cmd):
-        seg = seg.strip()
-        if not seg:
-            continue
-        try:
-            tokens = shlex.split(seg, posix=True)
-        except ValueError:
-            tokens = seg.split()
-        while tokens and ("=" in tokens[0] and not tokens[0].startswith("-")):
-            tokens = tokens[1:]
-        while tokens and tokens[0] in {"env", "time", "nice", "nohup"}:
-            tokens = tokens[1:]
-        if tokens:
-            segments.append(tokens)
-    return segments
-
-
-def _classify_shell_waste(cmd: str) -> str | None:
-    """Return explicit waste rule name for a shell command, or None if productive."""
-    for tokens in _split_shell_subcommands(cmd):
-        bin_name = Path(tokens[0]).name.lower()
-        rest = tokens[1:]
-        if bin_name in REDUNDANT_INSTALL_BINS and any(t == "install" for t in rest):
-            return "redundant_install"
-        if bin_name in ROOT_SCAN_BINS and any(t == "/" for t in rest):
-            return "root_search"
-        if any(t in HELP_VERSION_FLAGS for t in rest):
-            return "help_or_version"
-    return None
-
-
-def analyze_trial_tool_efficiency(trial_dir: Path) -> dict[str, Any] | None:
-    """Compute deterministic tool efficiency metrics from ATIF trajectory tool_calls (Spec S-9)."""
-    trajs: list[Path] = []
-    steps_dir = trial_dir / "steps"
-    if steps_dir.is_dir():
-        trajs.extend(sorted(steps_dir.glob("*/agent/trajectory.json")))
-    root_t = trial_dir / "agent" / "trajectory.json"
-    if not trajs and root_t.is_file():
-        trajs.append(root_t)
-    if not trajs:
-        return None
-
-    productive = 0
-    wasted = 0
-    neutral = 0
-    wasted_calls: list[dict[str, Any]] = []
-    prev_sig: tuple[str, str] | None = None
-
-    for tp in trajs:
-        try:
-            doc = json.loads(tp.read_text(encoding="utf-8"))
-        except Exception:
-            continue
-        for st in doc.get("steps") or []:
-            for tc in st.get("tool_calls") or []:
-                raw_name = str(tc.get("function_name") or tc.get("name") or "").strip()
-                if not raw_name:
-                    continue
-                name = raw_name.lower()
-                if name in NEUTRAL_TOOL_NAMES:
-                    neutral += 1
-                    continue
-
-                raw_args = tc.get("arguments") or {}
-                if isinstance(raw_args, str):
-                    try:
-                        parsed = json.loads(raw_args)
-                        args_dict = parsed if isinstance(parsed, dict) else {}
-                    except Exception:
-                        args_dict = {}
-                    args_sig = json.dumps(args_dict, sort_keys=True, ensure_ascii=False) if args_dict else raw_args.strip()
-                elif isinstance(raw_args, dict):
-                    args_dict = raw_args
-                    args_sig = json.dumps(args_dict, sort_keys=True, ensure_ascii=False)
-                else:
-                    args_dict = {}
-                    args_sig = str(raw_args).strip()
-
-                target_preview = str(
-                    args_dict.get("command")
-                    or args_dict.get("cmd")
-                    or args_dict.get("filePath")
-                    or args_dict.get("file_path")
-                    or args_dict.get("path")
-                    or args_dict.get("dir_path")
-                    or args_dict.get("pattern")
-                    or args_dict.get("name")
-                    or args_sig
-                ).strip()
-                if len(target_preview) > 100:
-                    target_preview = target_preview[:97] + "..."
-
-                sig = (name, args_sig)
-                waste_rule: str | None = None
-                if prev_sig is not None and sig == prev_sig:
-                    waste_rule = "consecutive_duplicate"
-                elif name in SHELL_TOOL_NAMES:
-                    cmd = str(args_dict.get("command") or args_dict.get("cmd") or "").strip()
-                    waste_rule = _classify_shell_waste(cmd)
-                elif name in SEARCH_TOOL_NAMES:
-                    for key in ("path", "dir_path", "directory"):
-                        val = args_dict.get(key)
-                        if isinstance(val, str) and val.strip() == "/":
-                            waste_rule = "root_search"
-                            break
-
-                prev_sig = sig
-                if waste_rule is not None:
-                    wasted += 1
-                    wasted_calls.append({"tool": raw_name, "rule": waste_rule, "target": target_preview})
-                else:
-                    productive += 1
-
-    scored = productive + wasted
-    rate = round(productive / scored, 4) if scored > 0 else None
-    return {
-        "productive_calls": productive,
-        "wasted_calls": wasted,
-        "neutral_calls": neutral,
-        "scored_calls": scored,
-        "rate": rate,
-        "wasted_details": wasted_calls,
-    }
 
 
 def detect_trial_skill_activation(trial_dir: Path, target_skill: str | None) -> bool | None:
@@ -423,7 +236,7 @@ def export_trial_artifacts(
     files_out_root = out_dir / "files"
 
     if snap_dir is not None:
-        snap_Source = "workspace_snapshot"
+        snap_source = "workspace_snapshot"
         snap_files = _iter_workspace_files(snap_dir)
         all_rels = sorted(set(init_files) | set(snap_files))
         for rel in all_rels:
@@ -482,7 +295,7 @@ def export_trial_artifacts(
                     )
                 files_meta.append({"path": rel, "status": "deleted", "size_bytes": 0, "diff": diff_str})
     else:
-        snap_Source = "trajectory_fallback"
+        snap_source = "trajectory_fallback"
         reconstructed = _reconstruct_files_from_trajectories(trial_dir, init_files)
         for rel, b_after in reconstructed.items():
             in_init = rel in init_files
@@ -513,7 +326,7 @@ def export_trial_artifacts(
         "task": task_name,
         "attempt": attempt_idx,
         "trial": trial_dir.name,
-        "snapshot_source": snap_Source,
+        "snapshot_source": snap_source,
         "replies": replies,
         "changed_files": files_meta,
     }
@@ -521,7 +334,7 @@ def export_trial_artifacts(
     return {
         "attempt": attempt_idx,
         "artifact_rel_dir": f"artifacts/{task_name}/{attempt_name}",
-        "snapshot_source": snap_Source,
+        "snapshot_source": snap_source,
         "reply_steps": len(replies),
         "changed_file_paths": [m["path"] for m in files_meta],
     }
@@ -570,6 +383,9 @@ def summarize_job(
             activated_flag = detect_trial_skill_activation(trial_dir, target_skill)
 
         uncached, cached, out_tok, tok_ok = collect_trial_tokens(trial_dir)
+        phys_total = (uncached + cached + out_tok) if tok_ok else None
+        turns, ref_reads = collect_trial_turns_and_refs(trial_dir)
+
         cost_usd = None
         if tok_ok and prices is not None:
             cost_usd = (
@@ -595,6 +411,9 @@ def summarize_job(
             "uncached_in": uncached,
             "cached_in": cached,
             "output_tokens": out_tok,
+            "physical_total_tokens": phys_total,
+            "turns": turns,
+            "ref_reads": ref_reads,
             "cost_usd": round(cost_usd, 6) if cost_usd is not None else None,
             "elapsed_s": elapsed_s,
             "tool_efficiency": tool_eff,
@@ -622,6 +441,7 @@ def summarize_job(
         n = len(trials)
         n_pass = sum(1 for t in trials if t["passed"])
         costs = [t["cost_usd"] for t in trials if t["cost_usd"] is not None]
+        phys_vals = [int(t["physical_total_tokens"]) for t in trials if t.get("physical_total_tokens") is not None]
         elapsed = [t["elapsed_s"] for t in trials if t["elapsed_s"] is not None]
         act_list = [t["skill_activated"] for t in trials if t["skill_activated"] is not None]
         task_summaries[task_name] = {
@@ -629,6 +449,8 @@ def summarize_job(
             "passed": n_pass,
             "pass_rate": round(n_pass / n, 4) if n else 0.0,
             "activated": sum(1 for a in act_list if a) if act_list else None,
+            "avg_physical_tokens": round(sum(phys_vals) / len(phys_vals), 1) if phys_vals else None,
+            "total_physical_tokens": sum(phys_vals) if phys_vals else 0,
             "avg_cost_usd": round(sum(costs) / len(costs), 6) if costs else None,
             "avg_elapsed_s": round(sum(elapsed) / len(elapsed), 1) if elapsed else None,
             "trials": trials,
@@ -646,7 +468,8 @@ def summarize_job(
     total_n = len(all_trials)
     total_pass = sum(1 for t in all_trials if t["passed"])
     valid_costs = [t["cost_usd"] for t in all_trials if t["cost_usd"] is not None]
-    missing_cost = sum(1 for t in all_trials if not t["tokens_ok"])
+    valid_phys = [int(t["physical_total_tokens"]) for t in all_trials if t.get("physical_total_tokens") is not None]
+    missing_tok = sum(1 for t in all_trials if not t["tokens_ok"])
     act_trials = [t["skill_activated"] for t in all_trials if t["skill_activated"] is not None]
 
     eff_trials = [
@@ -691,127 +514,19 @@ def summarize_job(
         "overall_pass_rate": round(total_pass / total_n, 4) if total_n else 0.0,
         "activated_trials": sum(1 for a in act_trials if a) if act_trials else None,
         "activation_rate": round(sum(1 for a in act_trials if a) / len(act_trials), 4) if act_trials else None,
+        "avg_physical_tokens": round(sum(valid_phys) / len(valid_phys), 1) if valid_phys else None,
+        "total_physical_tokens": sum(valid_phys) if valid_phys else 0,
+        "missing_token_trials": missing_tok,
         "avg_cost_usd": round(sum(valid_costs) / len(valid_costs), 6) if valid_costs else None,
         "total_cost_usd": round(sum(valid_costs), 6) if valid_costs else None,
-        "missing_cost_trials": missing_cost,
+        "missing_cost_trials": missing_tok,
         "tool_efficiency": tool_efficiency_summary,
         "contracts": contract_summary,
         "tasks": task_summaries,
     }
 
 
-def evaluate_six_rule_gate(
-    cand: dict[str, Any],
-    base: dict[str, Any],
-    cand_chars: int | None,
-    base_chars: int | None,
-    trig_cand: dict[str, Any] | None = None,
-    trig_base: dict[str, Any] | None = None,
-) -> dict[str, Any]:
-    reasons_reject: list[str] = []
-    reasons_insufficient: list[str] = []
-
-    # Rule 6a: 零缺证计费
-    if cand["missing_cost_trials"] > 0 or base["missing_cost_trials"] > 0:
-        reasons_insufficient.append(
-            f"执行评测 token 用量缺证: release={cand['missing_cost_trials']}, original={base['missing_cost_trials']}"
-        )
-    if trig_cand is not None and trig_base is not None:
-        if trig_cand["missing_cost_trials"] > 0 or trig_base["missing_cost_trials"] > 0:
-            reasons_insufficient.append(
-                f"触发评测 token 用量缺证: release={trig_cand['missing_cost_trials']}, original={trig_base['missing_cost_trials']}"
-            )
-
-    # Rule 5a: 总长度不大于原版
-    if cand_chars is not None and base_chars is not None and cand_chars > base_chars:
-        reasons_reject.append(f"长度超限: {cand_chars} > {base_chars}")
-
-    # Rule 1: 触发无退化（漏触发、误触发、总体通过率、3/3 稳定题）
-    if trig_cand is not None and trig_base is not None:
-        if trig_cand["overall_pass_rate"] < trig_base["overall_pass_rate"]:
-            reasons_reject.append(
-                f"触发通过率下降: {trig_base['overall_pass_rate']:.2%} -> {trig_cand['overall_pass_rate']:.2%}"
-            )
-        for metric_k, label in (("false_negative", "漏触发"), ("false_positive", "误触发")):
-            b_fn = (trig_base.get("contracts") or {}).get(metric_k)
-            c_fn = (trig_cand.get("contracts") or {}).get(metric_k)
-            if b_fn and c_fn and c_fn["passed"] > b_fn["passed"]:
-                reasons_reject.append(f"{label}数增加: {b_fn['passed']} -> {c_fn['passed']}")
-        for tname, btask in trig_base["tasks"].items():
-            ctask = trig_cand["tasks"].get(tname)
-            if not ctask:
-                reasons_insufficient.append(f"触发用例缺失: {tname}")
-                continue
-            if btask["attempts"] >= 3 and btask["passed"] == btask["attempts"] and ctask["passed"] < ctask["attempts"]:
-                reasons_reject.append(
-                    f"稳定触发用例退化 ({tname}): 原版 {btask['passed']}/{btask['attempts']} -> 候选 {ctask['passed']}/{ctask['attempts']}"
-                )
-
-    # Rule 2: 关键契约零退化
-    for cname, bstat in base["contracts"].items():
-        if cname == "skill_activated":
-            continue
-        cstat = cand["contracts"].get(cname)
-        if not cstat:
-            reasons_insufficient.append(f"契约缺证: {cname}")
-            continue
-        if bstat["rate"] >= 1.0 and cstat["rate"] < 1.0:
-            reasons_reject.append(
-                f"关键契约退化 ({cname}): 原版 {bstat['passed']}/{bstat['total']} -> 候选 {cstat['passed']}/{cstat['total']}"
-            )
-        elif cstat["rate"] < bstat["rate"]:
-            reasons_reject.append(f"契约通过率下降 ({cname}): {bstat['rate']:.2%} -> {cstat['rate']:.2%}")
-
-    # Rule 3: 原版 3/3 稳定执行题不退化
-    for tname, btask in base["tasks"].items():
-        ctask = cand["tasks"].get(tname)
-        if not ctask:
-            reasons_insufficient.append(f"任务缺失: {tname}")
-            continue
-        if btask["attempts"] >= 3 and btask["passed"] == btask["attempts"] and ctask["passed"] < ctask["attempts"]:
-            reasons_reject.append(
-                f"稳定执行题退化 ({tname}): 原版 {btask['passed']}/{btask['attempts']} -> 候选 {ctask['passed']}/{ctask['attempts']}"
-            )
-
-    # Rule 4: 总体通过率不低于原版
-    if cand["overall_pass_rate"] < base["overall_pass_rate"]:
-        reasons_reject.append(
-            f"执行总体通过率下降: {base['overall_pass_rate']:.2%} -> {cand['overall_pass_rate']:.2%}"
-        )
-
-    # Rule 5b: 平均任务运行成本持平或下降
-    if cand["avg_cost_usd"] is not None and base["avg_cost_usd"] is not None:
-        if cand["avg_cost_usd"] > base["avg_cost_usd"]:
-            reasons_reject.append(
-                f"平均任务成本上升: ${base['avg_cost_usd']:.5f} -> ${cand['avg_cost_usd']:.5f}"
-            )
-
-    # Rule 6b: 有效激活率不低于原版
-    if cand.get("activation_rate") is not None and base.get("activation_rate") is not None:
-        if cand["activation_rate"] < base["activation_rate"]:
-            reasons_reject.append(
-                f"执行评测目标技能激活率下降: {base['activation_rate']:.2%} -> {cand['activation_rate']:.2%}"
-            )
-
-    if reasons_reject:
-        verdict = "建议退回"
-        verdict_code = "reject"
-    elif reasons_insufficient:
-        verdict = "证据不足"
-        verdict_code = "insufficient"
-    else:
-        verdict = "建议采用"
-        verdict_code = "adopt"
-
-    return {
-        "verdict": verdict,
-        "verdict_code": verdict_code,
-        "reasons_reject": reasons_reject,
-        "reasons_insufficient": reasons_insufficient,
-    }
-
-
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Summarize Harbor job or compare original vs candidate/release.")
     parser.add_argument("job_dir", nargs="?", type=Path, help="Harbor job directory containing trial subdirs.")
     parser.add_argument("--compare", nargs=2, type=Path, metavar=("ORIG_SUMMARY", "CAND_SUMMARY"), help="Compare two existing summary.json files directly.")
@@ -825,8 +540,12 @@ def main() -> int:
     parser.add_argument("--trigger-base", "--trigger-baseline", dest="trigger_base", type=Path, help="Original trigger summary.json.")
     parser.add_argument("--cand-chars", type=int, help="Candidate total text chars.")
     parser.add_argument("--base-chars", type=int, help="Original total text chars.")
+    parser.add_argument("--goal-mode", choices=["prune", "enhance"], default="prune")
+    parser.add_argument("--min-token-reduction-pct", type=float, default=5.0)
+    parser.add_argument("--max-chars-budget", type=int, default=None)
+    parser.add_argument("--max-tokens-budget", type=int, default=None)
     parser.add_argument("--out", type=Path, help="Optional output JSON path.")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     if args.compare:
         base = json.loads(args.compare[0].read_text(encoding="utf-8-sig"))
@@ -854,21 +573,35 @@ def main() -> int:
     if base is not None:
         trig_c = json.loads(args.trigger_cand.read_text(encoding="utf-8-sig")) if args.trigger_cand else None
         trig_b = json.loads(args.trigger_base.read_text(encoding="utf-8-sig")) if args.trigger_base else None
-        summary["gate"] = evaluate_six_rule_gate(summary, base, args.cand_chars, args.base_chars, trig_c, trig_b)
+        summary["gate"] = evaluate_six_rule_gate(
+            summary,
+            base,
+            args.cand_chars,
+            args.base_chars,
+            trig_c,
+            trig_b,
+            goal_mode=args.goal_mode,
+            min_token_reduction_pct=args.min_token_reduction_pct,
+            max_chars_budget=args.max_chars_budget,
+            max_tokens_budget=args.max_tokens_budget,
+        )
 
     if args.out is not None:
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
+    phys_stats = summary_physical_token_stats(summary)
     print(f"Job: {summary['job_dir']}")
     act_str = (
         f" | Activated: {summary['activated_trials']}/{summary['total_trials']} ({summary['activation_rate']*100:.1f}%)"
         if summary.get("activation_rate") is not None
         else ""
     )
+    avg_tok_str = f"{phys_stats['avg_physical_tokens']:.1f}" if phys_stats["avg_physical_tokens"] is not None else "N/A"
     print(
         f"Overall: {summary['total_passed']}/{summary['total_trials']} ({summary['overall_pass_rate']*100:.1f}%)"
-        f"{act_str} | Avg cost: ${summary['avg_cost_usd'] or 0:.5f} | Total cost: ${summary['total_cost_usd'] or 0:.5f}"
+        f"{act_str} | PhysicalTokens avg={avg_tok_str} total={phys_stats['total_physical_tokens']}"
+        f" | Avg cost (ref): ${summary['avg_cost_usd'] or 0:.5f}"
     )
     te = summary.get("tool_efficiency")
     if te and te.get("score") is not None:
@@ -878,16 +611,20 @@ def main() -> int:
         )
     print("Tasks:")
     for tname, tinfo in summary["tasks"].items():
+        t_tok = tinfo.get("avg_physical_tokens")
+        t_tok_s = f"{t_tok:.0f}" if t_tok is not None else "N/A"
         print(
             f"  {tname:40s} {tinfo['passed']}/{tinfo['attempts']}  "
-            f"avg_cost=${tinfo['avg_cost_usd'] or 0:.5f}  avg_time={tinfo['avg_elapsed_s']}s"
+            f"avg_tok={t_tok_s}  avg_cost=${tinfo.get('avg_cost_usd') or 0:.5f}  avg_time={tinfo.get('avg_elapsed_s')}s"
         )
     print("Contracts:")
     for cname, cinfo in summary["contracts"].items():
         print(f"  {cname:28s} {cinfo['passed']}/{cinfo['total']} ({cinfo['rate']*100:.1f}%)")
     if "gate" in summary:
         g = summary["gate"]
-        print(f"VERDICT: {g['verdict']} ({g['verdict_code']})")
+        print(f"VERDICT: {g['verdict']} ({g['verdict_code']}) [mode={g['goal_mode']}]")
+        for w in g.get("warnings") or []:
+            print(f"  [WARN] {w}")
         for r in g["reasons_reject"]:
             print(f"  [REJECT] {r}")
         for r in g["reasons_insufficient"]:

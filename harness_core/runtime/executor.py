@@ -6,7 +6,7 @@ import io
 import shutil
 import subprocess
 import tarfile
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from .config import HostConfig, PackConfig, REPO_ROOT
 
@@ -78,6 +78,9 @@ class BaseExecutor:
     def push_trees(self, mappings: list[tuple[Path, str]]) -> int:
         raise NotImplementedError
 
+    def remove_path(self, rel_path: str) -> None:
+        raise NotImplementedError
+
     def pull_file(self, remote_path: str, local_path: Path) -> None:
         raise NotImplementedError
 
@@ -85,8 +88,16 @@ class BaseExecutor:
         raise NotImplementedError
 
 
+def _sanitize_rel_path(rel_path: str) -> str:
+    clean = rel_path.strip().replace("\\", "/").lstrip("/")
+    parts = [p for p in PurePosixPath(clean).parts if p not in {"", "."}]
+    if not parts or any(p == ".." for p in parts):
+        raise ValueError(f"非法相对路径: {rel_path!r}")
+    return "/".join(parts)
+
+
 class LocalExecutor(BaseExecutor):
-    """Native Linux/macOS (or inside-WSL) executor without wsl.exe hop."""
+    """Native Linux/macOS (or local test) executor without wsl.exe hop."""
 
     def run_bash(self, script: str, check: bool = True, capture: bool = False) -> subprocess.CompletedProcess[bytes]:
         payload = ("set -euo pipefail\n" + script.replace("\r\n", "\n") + "\n").encode("utf-8")
@@ -114,8 +125,22 @@ class LocalExecutor(BaseExecutor):
         root = Path(self.remote_root)
         root.mkdir(parents=True, exist_ok=True)
         with tarfile.open(fileobj=io.BytesIO(raw), mode="r:*") as tar:
-            tar.extractall(path=root)
+            try:
+                tar.extractall(path=root, filter="data")
+            except TypeError:
+                tar.extractall(path=root)
         return len(raw)
+
+    def remove_path(self, rel_path: str) -> None:
+        clean = _sanitize_rel_path(rel_path)
+        root = Path(self.remote_root).resolve()
+        target = (root / clean).resolve()
+        if root not in target.parents:
+            raise ValueError(f"拒绝越界删除路径: {target}")
+        if target.is_dir():
+            shutil.rmtree(target)
+        elif target.exists():
+            target.unlink()
 
     def pull_file(self, remote_path: str, local_path: Path) -> None:
         src = Path(remote_path)
@@ -183,6 +208,11 @@ class WslExecutor(BaseExecutor):
         if proc.returncode != 0:
             raise RuntimeError(f"同步至 WSL ({self.host.wsl_distro}) 失败 (exit={proc.returncode})")
         return len(tar_bytes)
+
+    def remove_path(self, rel_path: str) -> None:
+        clean = _sanitize_rel_path(rel_path)
+        remote_target = f"{self.remote_root.rstrip('/')}/{clean}"
+        self.run_bash(f"rm -rf {remote_target!r}")
 
     def pull_file(self, remote_path: str, local_path: Path) -> None:
         proc = subprocess.run(
@@ -262,10 +292,15 @@ def sync_pack_workspace(
     skill: str | None = None,
     include_all_releases: bool = False,
     include_upstream_skills: bool = True,
+    include_holdout: bool = False,
 ) -> int:
-    """Sync engine scripts, configs, pack workspace, and upstream skill catalog to execution root."""
+    """Sync runners, engine modules, configs, and skill workspace to execution root.
+
+    When `include_holdout=False` (default for dev workflows), `datasets/<skill>/holdout/`
+    is strictly excluded from the push payload and cleaned from the target root if present.
+    """
     mappings: list[tuple[Path, str]] = [
-        (REPO_ROOT / "scripts", "scripts"),
+        (REPO_ROOT / "runners", "runners"),
         (REPO_ROOT / "harness_core", "harness_core"),
         (REPO_ROOT / "configs", "configs"),
         (pack.pack_toml_path, f"packs/{pack.name}/pack.toml"),
@@ -276,8 +311,17 @@ def sync_pack_workspace(
             mappings.append((sdir, f"packs/{pack.name}/upstream-skills/{sname}"))
 
     if skill:
+        ds_skill = pack.datasets_dir / skill
+        if ds_skill.is_dir():
+            if include_holdout:
+                mappings.append((ds_skill, f"packs/{pack.name}/datasets/{skill}"))
+            else:
+                for child in sorted(ds_skill.iterdir()):
+                    if child.name == "holdout":
+                        continue
+                    mappings.append((child, f"packs/{pack.name}/datasets/{skill}/{child.name}"))
+
         for sub_name, base_d in (
-            ("datasets", pack.datasets_dir),
             ("candidates", pack.candidates_dir),
             ("releases", pack.releases_dir),
         ):
@@ -289,5 +333,12 @@ def sync_pack_workspace(
         mappings.append((pack.releases_dir, f"packs/{pack.name}/releases"))
 
     nbytes = executor.push_trees(mappings)
-    print(f"[SYNC] pack={pack.name} backend={pack.host.resolved_backend()} synced={nbytes:,} bytes -> {executor.remote_root}")
+    if skill and not include_holdout:
+        executor.remove_path(f"packs/{pack.name}/datasets/{skill}/holdout")
+
+    scope = "dev+holdout" if include_holdout else "dev-only"
+    print(
+        f"[SYNC] pack={pack.name} backend={pack.host.resolved_backend()} "
+        f"scope={scope} synced={nbytes:,} bytes -> {executor.remote_root}"
+    )
     return nbytes
