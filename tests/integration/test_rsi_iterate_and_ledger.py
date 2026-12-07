@@ -269,6 +269,95 @@ class RsiIterateAndLedgerTest(unittest.TestCase):
             self.assertNotIn("https://", html_txt)
             self.assertNotIn("http://", html_txt)
 
+    def test_iterate_wsl_backend_delegates_remote_rewrite_and_gepa(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            pack, _ = _setup_locked_workspace(root)
+            pack.host.backend = "wsl"
+            pack.host.wsl_distro = "MockWSL"
+            pack.host.secrets_env_file = "/root/.pilot-secrets/mock.env"
+            lock_skill_dataset(pack, "iter-skill")
+            runs_dir = local_skill_runs_dir(pack, "iter-skill")
+            runs_dir.mkdir(parents=True, exist_ok=True)
+            (runs_dir / "diagnosis-original.json").write_text(
+                json.dumps({"split": "dev", "ability": {"overall_pass_rate": 1.0}, "tokens": {"cand_avg_physical_tokens": 1000.0}, "routing_hint": "linear_fix"}),
+                encoding="utf-8",
+            )
+
+            sync_calls: list[bool] = []
+            bash_cmds: list[str] = []
+
+            class FakeWslExecutor:
+                def __init__(self, host):
+                    self.remote_root = host.remote_root
+
+                def push_trees(self, mappings):
+                    return len(mappings)
+
+                def run_bash(self, script, check=True, capture=False):
+                    bash_cmds.append(script)
+                    return subprocess.CompletedProcess([], 0, b"", b"")
+
+                def pull_dir(self, remote_dir, local_dir):
+                    local_dir.mkdir(parents=True, exist_ok=True)
+                    (local_dir / "SKILL.md").write_text(
+                        "---\nname: iter-skill\ndescription: Iter test skill.\n---\n# iter-skill\nANCHOR_KEEP\n",
+                        encoding="utf-8",
+                    )
+                    return True
+
+                def pull_file(self, remote_path, local_path):
+                    local_path.parent.mkdir(parents=True, exist_ok=True)
+                    local_path.write_text("{}", encoding="utf-8")
+
+            def fake_sync(_ex, _pack, skill=None, include_holdout=False, **_kw):
+                sync_calls.append(include_holdout)
+                return 1
+
+            def fake_check(_p, _s, rev, _attempts):
+                dp = runs_dir / f"diagnosis-{rev}.json"
+                next_hint = "run_gepa" if rev == "v1-rc1" else "ready_to_verify"
+                avg_tok = 800.0 if rev == "v1-rc1" else 700.0
+                dp.write_text(
+                    json.dumps({"split": "dev", "ability": {"overall_pass_rate": 1.0}, "tokens": {"cand_avg_physical_tokens": avg_tok}, "routing_hint": next_hint}),
+                    encoding="utf-8",
+                )
+                return dp
+
+            saved_env = {k: os.environ.pop(k, None) for k in ("OPENAI_API_KEY", pack.meta_llm.api_key_env)}
+            try:
+                out = run_rsi_iterate(
+                    pack,
+                    "iter-skill",
+                    IterateConfig(max_rounds=3),
+                    check_fn=fake_check,
+                    executor_factory=FakeWslExecutor,
+                    sync_fn=fake_sync,
+                )
+            finally:
+                for k, v in saved_env.items():
+                    if v is not None:
+                        os.environ[k] = v
+
+            self.assertEqual(out.status, "converged")
+            self.assertEqual(out.rounds_executed, 2)
+            self.assertEqual(out.best_revision, "v1-gepa-r2")
+            self.assertEqual(sync_calls, [False, False])
+            self.assertEqual(len(bash_cmds), 2)
+            self.assertIn("--remote-rewrite", bash_cmds[0])
+            self.assertIn("/root/.pilot-secrets/mock.env", bash_cmds[0])
+            self.assertIn("--remote-evolve", bash_cmds[1])
+
+    def test_win_long_path_helper_handles_deep_paths(self) -> None:
+        from skill_rsi.runtime.executor import _win_long_path
+
+        deep = Path("C:/" + "/".join(["segment1234567890"] * 18) + "/clippy.toml")
+        out = _win_long_path(deep)
+        if os.name == "nt":
+            self.assertTrue(str(out).startswith("\\\\?\\"))
+        else:
+            self.assertEqual(out, deep)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -138,6 +138,10 @@ class ObjectivesAndRewriterTest(unittest.TestCase):
             )
             self.assertTrue((res.candidate_dir / "SKILL.md").is_file())
             self.assertTrue((res.candidate_dir / "CHANGELOG.md").is_file())
+            from skill_rsi.evaluation.static_gate import evaluate_static_gate
+
+            sg = evaluate_static_gate(res.candidate_dir, baseline_dir=orig, anchors=["ANCHOR_REQ"])
+            self.assertTrue(sg["passed"], sg)
             self.assertNotIn("VERBOSE_LINE", (res.candidate_dir / "SKILL.md").read_text(encoding="utf-8"))
 
             # Frontmatter mutation must be rejected when lock_frontmatter=True

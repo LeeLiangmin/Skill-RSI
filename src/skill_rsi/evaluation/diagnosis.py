@@ -61,6 +61,7 @@ def compute_routing_hint(
     no_skill_summary: dict[str, Any] | None = None,
     gate: dict[str, Any] | None = None,
     goal_mode: str = "prune",
+    min_token_reduction_pct: float = 5.0,
     cand_chars: int | None = None,
     base_chars: int | None = None,
     is_baseline_run: bool = False,
@@ -93,8 +94,20 @@ def compute_routing_hint(
         return "switch_to_enhance"
 
     if n_fail == 0:
+        if is_baseline_run:
+            return "linear_fix"
         if gate is not None and gate.get("verdict_code") != "adopt":
             return "linear_fix"
+        if goal_mode == "prune" and base_summary is not None:
+            tok_cmp = compute_physical_token_comparison(cand_summary, base_summary)
+            delta_tot = tok_cmp.get("delta_total_pct")
+            delta_avg = tok_cmp.get("delta_task_avg_pct")
+            if delta_tot is not None and float(delta_tot) + 1e-9 < float(min_token_reduction_pct):
+                return "linear_fix"
+            if delta_avg is not None and float(delta_avg) <= 0.0:
+                return "linear_fix"
+            if cand_chars is not None and base_chars is not None and cand_chars > base_chars:
+                return "linear_fix"
         return "ready_to_verify"
 
     b_fail = len(_collect_failed_tasks(base_summary)) if base_summary is not None else n_fail
@@ -147,6 +160,7 @@ def build_dev_diagnosis_payload(
         no_skill_summary=no_skill_summary,
         gate=gate,
         goal_mode=goal_mode,
+        min_token_reduction_pct=min_token_reduction_pct,
         cand_chars=cand_chars,
         base_chars=base_chars,
         is_baseline_run=is_baseline_run,

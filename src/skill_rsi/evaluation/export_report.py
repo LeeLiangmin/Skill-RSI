@@ -8,11 +8,12 @@ import difflib
 import hashlib
 import html
 import json
-import shutil
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+
+from skill_rsi.core.fs import safe_copytree, safe_rmtree, win_long_path
 
 from .token_metrics import compute_physical_token_comparison, get_trial_physical_tokens, summary_physical_token_stats
 
@@ -367,16 +368,15 @@ def _render_arm_attempt_section(
     raw_rel_prefix = f"raw/{task_name}/{arm_slug}/attempt-{attempt_idx}"
     if raw_src_dir is not None and raw_src_dir.is_dir():
         dst_raw = export_raw_root / task_name / arm_slug / f"attempt-{attempt_idx}"
-        if dst_raw.exists():
-            shutil.rmtree(dst_raw)
-        shutil.copytree(raw_src_dir, dst_raw)
+        safe_rmtree(dst_raw)
+        safe_copytree(raw_src_dir, dst_raw)
 
     if changed_files:
         file_links = []
         for cf in changed_files:
             p = cf["path"]
             st = cf["status"]
-            if st in {"added", "modified"} and raw_src_dir is not None and (raw_src_dir / p).is_file():
+            if st in {"added", "modified"} and raw_src_dir is not None and win_long_path(raw_src_dir / p).is_file():
                 file_links.append(f"[`{p}`]({raw_rel_prefix}/{p})（{st}）")
             else:
                 file_links.append(f"`{p}`（{st}）")
@@ -407,7 +407,7 @@ def _render_arm_attempt_section(
         diff_txt = str(cf.get("diff") or "").rstrip("\n")
         raw_link = (
             f" · [查看完整原文件]({raw_rel_prefix}/{p})"
-            if st in {"added", "modified"} and raw_src_dir is not None and (raw_src_dir / p).is_file()
+            if st in {"added", "modified"} and raw_src_dir is not None and win_long_path(raw_src_dir / p).is_file()
             else ""
         )
         sec.append(f"**文件变动：`{p}`（`{st}`）{raw_link}**")
@@ -436,8 +436,7 @@ def export_task_artifact_comparisons(
 ) -> dict[str, str]:
     """Generate `exports/<skill>/<ver>/artifacts/<task-id>.md` + `raw/...` and return `{task_name: rel_md_link}`."""
     art_out_dir = out_dir / "artifacts"
-    if art_out_dir.exists():
-        shutil.rmtree(art_out_dir)
+    safe_rmtree(art_out_dir)
     art_out_dir.mkdir(parents=True, exist_ok=True)
     raw_root = art_out_dir / "raw"
 

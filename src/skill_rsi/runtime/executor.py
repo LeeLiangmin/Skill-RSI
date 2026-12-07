@@ -8,6 +8,8 @@ import subprocess
 import tarfile
 from pathlib import Path, PurePosixPath
 
+from skill_rsi.core.fs import safe_rmtree, win_long_path
+
 from .assets import get_configs_dir, get_package_root, get_runners_dir
 from .config import HostConfig, PackConfig
 
@@ -87,6 +89,9 @@ class BaseExecutor:
 
     def pull_dir(self, remote_dir: str, local_dir: Path) -> bool:
         raise NotImplementedError
+
+
+_win_long_path = win_long_path
 
 
 def _sanitize_rel_path(rel_path: str) -> str:
@@ -238,11 +243,12 @@ class WslExecutor(BaseExecutor):
         if proc.returncode != 0:
             err = proc.stderr.decode("utf-8", errors="replace").strip()
             raise RuntimeError(f"无法从 WSL ({distro}) 拉取 {remote_path}: {err}")
-        local_path.parent.mkdir(parents=True, exist_ok=True)
+        fs_local = _win_long_path(local_path)
+        fs_local.parent.mkdir(parents=True, exist_ok=True)
         raw = proc.stdout
         if raw.startswith(b"\xef\xbb\xbf"):
             raw = raw[3:]
-        local_path.write_bytes(raw.replace(b"\r\n", b"\n"))
+        fs_local.write_bytes(raw.replace(b"\r\n", b"\n"))
 
     def pull_dir(self, remote_dir: str, local_dir: Path) -> bool:
         distro = self._require_distro()
@@ -268,9 +274,9 @@ class WslExecutor(BaseExecutor):
             err = proc.stderr.decode("utf-8", errors="replace").strip()
             raise RuntimeError(f"无法从 WSL ({distro}) 拉取目录 {remote_dir}: {err}")
 
-        if local_dir.exists():
-            shutil.rmtree(local_dir)
-        local_dir.mkdir(parents=True, exist_ok=True)
+        safe_rmtree(local_dir)
+        fs_local_dir = _win_long_path(local_dir, always=True)
+        fs_local_dir.mkdir(parents=True, exist_ok=True)
         local_root_res = local_dir.resolve()
         with tarfile.open(fileobj=io.BytesIO(proc.stdout), mode="r:*") as tar:
             for member in tar.getmembers():
@@ -280,8 +286,9 @@ class WslExecutor(BaseExecutor):
                 target = (local_dir / rel).resolve()
                 if local_root_res not in target.parents and target != local_root_res:
                     continue
+                fs_target = _win_long_path(target)
                 if member.isdir():
-                    target.mkdir(parents=True, exist_ok=True)
+                    fs_target.mkdir(parents=True, exist_ok=True)
                 elif member.isfile():
                     fobj = tar.extractfile(member)
                     if fobj is None:
@@ -291,8 +298,8 @@ class WslExecutor(BaseExecutor):
                         data = data[3:]
                     if target.suffix.lower() in TEXT_SUFFIXES or target.name in {"Dockerfile", "Makefile"}:
                         data = data.replace(b"\r\n", b"\n")
-                    target.parent.mkdir(parents=True, exist_ok=True)
-                    target.write_bytes(data)
+                    fs_target.parent.mkdir(parents=True, exist_ok=True)
+                    fs_target.write_bytes(data)
         return True
 
 

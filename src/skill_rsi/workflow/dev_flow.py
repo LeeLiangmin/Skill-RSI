@@ -29,6 +29,7 @@ from skill_rsi.runtime.agents import resolve_harbor_agent_invocation
 from skill_rsi.runtime.config import resolve_skill_goal
 from skill_rsi.runtime.executor import make_executor, sync_pack_workspace
 from skill_rsi.strategies.cli_plugins import ExternalOptimizerPlugin
+from skill_rsi.strategies.diagnosis_rewriter import DiagnosisGuidedRewriter
 from skill_rsi.strategies.gepa import call_reflector_llm, run_gepa_evolution
 from skill_rsi.workflow.admin_flow import load_json, load_pack_from_args, resolve_rev_arg, run_preflight_local
 from skill_rsi.workflow.state import verify_holdout_lock
@@ -546,6 +547,11 @@ def cmd_evolve(
         cmd_parts.extend(["--seed-summary", f"{r_runs_base}/{args.reuse_seed_job}/summary.json"])
     diag_arg = str(getattr(args, "diagnosis", "") or "").strip()
     if diag_arg:
+        local_diag = Path(diag_arg)
+        if not local_diag.is_file():
+            local_diag = local_skill_runs_dir(pack, args.skill) / local_diag.name
+        if local_diag.is_file():
+            ex.push_trees([(local_diag, f"{skill_runs_rel(pack, args.skill)}/{local_diag.name}")])
         cmd_parts.extend(["--diagnosis", f"{r_runs_base}/{Path(diag_arg).name}" if not diag_arg.startswith("/") else diag_arg])
 
     secrets_src = meta_secrets_source_cmd(pack)
@@ -655,5 +661,67 @@ def remote_evolve_entry(argv: list[str] | None = None) -> int:
         },
         eval_fn=runner_execution_eval_fn,
         reflect_fn=call_reflector_llm,
+    )
+    return 0
+
+
+def remote_rewrite_entry(argv: list[str] | None = None) -> int:
+    """Remote L5 entry for DiagnosisGuidedRewriter running inside execution host (e.g., WSL2)."""
+    parser = argparse.ArgumentParser(description="Remote L5 DiagnosisGuidedRewriter host entry.")
+    parser.add_argument("--remote-rewrite", action="store_true")
+    parser.add_argument("--skill", required=True)
+    parser.add_argument("--orig-dir", type=Path, required=True)
+    parser.add_argument("--seed-cand-dir", type=Path, default=None)
+    parser.add_argument("--diagnosis", type=Path, required=True)
+    parser.add_argument("--manifest", type=Path, default=None)
+    parser.add_argument("--out-cand-dir", type=Path, required=True)
+    parser.add_argument("--revision", required=True)
+    parser.add_argument("--reflect-model", default="deepseek-reasoner")
+    parser.add_argument("--meta-api-base-env", default="OPENAI_BASE_URL")
+    parser.add_argument("--meta-api-key-env", default="OPENAI_API_KEY")
+    parser.add_argument("--meta-default-api-base", default="https://api.deepseek.com/v1")
+    parser.add_argument("--no-lock-frontmatter", action="store_true")
+    parser.add_argument("--goal-mode", default="prune")
+    parser.add_argument("--max-chars-budget", type=int, default=None)
+    args = parser.parse_args(argv)
+
+    base_url = (
+        os.environ.get(args.meta_api_base_env)
+        or os.environ.get("OPENAI_BASE_URL")
+        or args.meta_default_api_base
+    )
+    api_key = (
+        os.environ.get(args.meta_api_key_env)
+        or os.environ.get("OPENAI_API_KEY")
+        or ""
+    )
+    if not base_url or not api_key:
+        print(f"错误：缺少反思模型 {args.meta_api_base_env} / {args.meta_api_key_env} 环境变量。", file=sys.stderr)
+        return 2
+
+    anchors: list[str] = []
+    if args.manifest is not None and args.manifest.is_file():
+        manifest = json.loads(args.manifest.read_text(encoding="utf-8-sig"))
+        anchors = [str(a) for a in (manifest.get("required_anchors") or [])]
+
+    rewriter = DiagnosisGuidedRewriter(
+        reflect_model=args.reflect_model,
+        base_url=base_url,
+        api_key=api_key,
+        lock_frontmatter=not args.no_lock_frontmatter,
+    )
+    rewriter.optimize(
+        skill=args.skill,
+        orig_dir=args.orig_dir,
+        out_cand_dir=args.out_cand_dir,
+        revision=args.revision,
+        diagnosis_path=args.diagnosis,
+        seed_cand_dir=args.seed_cand_dir,
+        extra={
+            "required_anchors": anchors,
+            "goal_mode": args.goal_mode,
+            "max_chars_budget": args.max_chars_budget,
+            "lock_frontmatter": not args.no_lock_frontmatter,
+        },
     )
     return 0

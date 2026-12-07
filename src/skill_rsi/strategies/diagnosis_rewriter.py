@@ -33,7 +33,7 @@ class DiagnosisGuidedRewriter:
         reflect_model: str = "deepseek-reasoner",
         base_url: str = "",
         api_key: str = "",
-        max_edits: int = 3,
+        max_edits: int = 5,
         lock_frontmatter: bool = True,
         reflect_fn: Any = call_reflector_llm,
     ) -> None:
@@ -97,11 +97,21 @@ class DiagnosisGuidedRewriter:
         refs_block = f"\n=== 可编辑参考文档（references/*.md） ===\n{refs_section}\n" if refs_section else ""
         fm_guard = "、保留原有 YAML frontmatter 块（严禁改动 name 与 description）" if lock_fm else ""
         char_cap = eff_budget if eff_budget is not None else (base_chars if goal_mode == "prune" else src_chars)
+        min_red = float((diag_doc.get("goal") or {}).get("min_token_reduction_pct") or 5.0)
+        pass_rate_val = float(ability.get("overall_pass_rate") or 0.0)
+        prune_hint = ""
+        if goal_mode == "prune":
+            prune_hint = (
+                f"\n精简目标（重要）：要求总物理 Token 净降幅 >= {min_red:.1f}% 且总字符数严格低于 {char_cap}。"
+                f"当前通过率={'100%' if pass_rate_val >= 0.999 else f'{pass_rate_val:.1%}'}，"
+                "请勿只做微调：优先删除冗余 Mermaid 流程图、合并重复说明段落与啰嗦示例表、"
+                "简化导致低效 `--help`/`--version` 探测的繁琐前置指令，建议将总字符数实质性压低 15%–30%（同时保留全部必留词条与禁止越界硬规则）。"
+            )
 
         user_prompt = (
             f"技能名称：{skill}\n"
             f"目标模式：{goal_mode} | 路由建议：{routing_hint}\n"
-            f"当前版本字符数：{src_chars}（原版字符数：{base_chars}，本次上限：{char_cap}）\n"
+            f"当前版本字符数：{src_chars}（原版字符数：{base_chars}，本次上限：{char_cap}）{prune_hint}\n"
             f"单轮编辑预算：优先输出 `edits` 局部补丁列表（最多 {max_edits} 处），"
             f"可编辑文件：{json.dumps(editable_files, ensure_ascii=False)}{fm_guard}；\n"
             f"必留词条（必须全部保留）：{json.dumps(anchors, ensure_ascii=False)}\n\n"

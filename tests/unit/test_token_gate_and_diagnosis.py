@@ -238,6 +238,15 @@ class TokenGateAndDiagnosisTest(unittest.TestCase):
         self.assertEqual(diag["routing_hint"], "ready_to_verify")
         self.assertAlmostEqual(diag["tokens"]["delta_total_pct"], 20.0)
 
+        # baseline 100% pass must still route to linear_fix (prune hasn't run yet)
+        self.assertEqual(compute_routing_hint(base_ok, is_baseline_run=True, goal_mode="prune"), "linear_fix")
+        # candidate 100% pass with <5% token reduction in prune mode keeps optimizing
+        cand_insufficient = _make_summary({"t1": [980], "t2": [980]})
+        self.assertEqual(
+            compute_routing_hint(cand_insufficient, base_summary=base_ok, goal_mode="prune", min_token_reduction_pct=5.0),
+            "linear_fix",
+        )
+
         # linear_fix (1 task failing)
         cand_1fail = _make_summary({"t1": [800], "t2": [800]})
         cand_1fail["tasks"]["t2"]["passed"] = 0

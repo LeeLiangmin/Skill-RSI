@@ -34,6 +34,7 @@ from skill_rsi.workflow.dev_flow import (
     cmd_diagnose,
     cmd_freeze,
     remote_evolve_entry,
+    remote_rewrite_entry,
 )
 from skill_rsi.workflow.dev_flow import (
     cmd_dev as _dev_cmd_dev,
@@ -55,6 +56,7 @@ from skill_rsi.workflow.rsi_controller import IterateConfig, run_rsi_iterate
 
 _runner_execution_eval_fn = runner_execution_eval_fn
 _remote_evolve_entry = remote_evolve_entry
+_remote_rewrite_entry = remote_rewrite_entry
 
 __all__ = [
     "DEFAULT_FINGERPRINT",
@@ -239,4 +241,6 @@ def dispatch_cli(args: argparse.Namespace) -> int:
 if __name__ == "__main__":
     if "--remote-evolve" in sys.argv[1:]:
         sys.exit(_remote_evolve_entry(sys.argv[1:]))
+    if "--remote-rewrite" in sys.argv[1:]:
+        sys.exit(_remote_rewrite_entry(sys.argv[1:]))
     sys.exit(0)

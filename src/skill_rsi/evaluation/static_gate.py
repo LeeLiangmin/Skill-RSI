@@ -19,6 +19,7 @@ from skill_rsi.core.models import GoalSpec
 from skill_rsi.core.objectives import SUPPORTED_GOAL_MODES, build_objective
 
 EXCLUDED_DIRS = {"scripts", "evals", "__pycache__", ".git"}
+EXCLUDED_FILES = {"CHANGELOG.md"}
 
 
 def extract_frontmatter(md_text: str) -> str | None:
@@ -50,7 +51,7 @@ def measure_skill_text(skill_dir: Path) -> dict[str, Any]:
         if not path.is_file():
             continue
         rel = path.relative_to(skill_dir)
-        if any(part in EXCLUDED_DIRS for part in rel.parts):
+        if any(part in EXCLUDED_DIRS for part in rel.parts) or rel.as_posix() in EXCLUDED_FILES:
             continue
         raw = path.read_text(encoding="utf-8")
         normalized = raw.replace("\r\n", "\n").replace("\r", "\n")
@@ -75,7 +76,7 @@ def check_anchors(skill_dir: Path, anchors: list[str]) -> list[str]:
         if not path.is_file():
             continue
         rel = path.relative_to(skill_dir)
-        if any(part in EXCLUDED_DIRS for part in rel.parts):
+        if any(part in EXCLUDED_DIRS for part in rel.parts) or rel.as_posix() in EXCLUDED_FILES:
             continue
         corpus_parts.append(path.read_text(encoding="utf-8"))
     corpus = "\n".join(corpus_parts)

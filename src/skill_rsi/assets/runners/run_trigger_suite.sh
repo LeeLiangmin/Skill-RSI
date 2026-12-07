@@ -175,6 +175,8 @@ if skill_dir is not None and target_skill and target_skill != "__matrix__":
         shutil.rmtree(dst)
     shutil.copytree(skill_dir, dst)
     shutil.rmtree(dst / "scripts", ignore_errors=True)
+    if (dst / "CHANGELOG.md").is_file() and not (up_root / target_skill / "CHANGELOG.md").is_file():
+        (dst / "CHANGELOG.md").unlink()
     if orig_scripts.is_dir():
         shutil.copytree(orig_scripts, dst / "scripts")
 

@@ -133,6 +133,8 @@ if not no_skill:
     if cand_dir and cand_dir.is_dir():
         shutil.copytree(cand_dir, dst)
         shutil.rmtree(dst / "scripts", ignore_errors=True)
+        if (dst / "CHANGELOG.md").is_file() and not (up_dir and (up_dir / "CHANGELOG.md").is_file()):
+            (dst / "CHANGELOG.md").unlink()
         if up_dir and (up_dir / "scripts").is_dir():
             shutil.copytree(up_dir / "scripts", dst / "scripts")
     elif up_dir and up_dir.is_dir():

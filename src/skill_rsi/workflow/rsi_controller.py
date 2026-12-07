@@ -2,21 +2,30 @@
 
 from __future__ import annotations
 
+import argparse
 import os
+import shlex
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
 
 from skill_rsi.evaluation.static_gate import evaluate_static_gate
-from skill_rsi.execution.suite_runner import local_skill_runs_dir, run_single_suite, runner_execution_eval_fn
+from skill_rsi.execution.suite_runner import (
+    local_skill_runs_dir,
+    meta_secrets_source_cmd,
+    run_single_suite,
+    runner_execution_eval_fn,
+    skill_runs_rel,
+)
 from skill_rsi.runtime.agents import resolve_harbor_agent_invocation
 from skill_rsi.runtime.assets import get_default_price_file, get_runners_dir
 from skill_rsi.runtime.config import PackConfig, resolve_skill_goal
+from skill_rsi.runtime.executor import make_executor, sync_pack_workspace
 from skill_rsi.strategies.cli_plugins import ExternalOptimizerPlugin
 from skill_rsi.strategies.diagnosis_rewriter import DiagnosisGuidedRewriter
 from skill_rsi.strategies.gepa import GepaSkillOptimizer
 from skill_rsi.workflow.admin_flow import load_json
-from skill_rsi.workflow.dev_flow import cmd_dev
+from skill_rsi.workflow.dev_flow import cmd_dev, cmd_evolve
 from skill_rsi.workflow.ledger import append_ledger_entry, generate_run_id, ledger_path, load_latest_checkpoint
 from skill_rsi.workflow.state import load_skill_state, verify_holdout_lock
 
@@ -165,6 +174,112 @@ def _default_verify_fn(
     return cmd_dev(args, run_suite_fn=run_suite_fn)
 
 
+def _run_remote_rewrite_wsl(
+    *,
+    pack: PackConfig,
+    skill: str,
+    rev: str,
+    out_cand_dir: Path,
+    current_diag_path: Path,
+    seed_dir: Path | None,
+    reflect_model: str,
+    goal_mode: str,
+    max_chars_budget: int | None,
+    lock_frontmatter: bool,
+    executor_factory: Callable[..., Any],
+    sync_fn: Callable[..., int],
+) -> None:
+    """Run DiagnosisGuidedRewriter inside WSL so meta-LLM secrets stay isolated in WSL."""
+    ex = executor_factory(pack.host)
+    sync_fn(ex, pack, skill=skill, include_holdout=False)
+
+    r_root = ex.remote_root
+    r_pack = f"{r_root}/packs/{pack.name}"
+    diag_rel = f"{skill_runs_rel(pack, skill)}/{current_diag_path.name}"
+    ex.push_trees([(current_diag_path, diag_rel)])
+
+    r_out_cand = f"{r_pack}/candidates/{skill}/{rev}"
+    cmd_parts = [
+        f"{pack.host.venv_dir}/bin/python",
+        "-m",
+        "skill_rsi.workflow.orchestrator",
+        "--remote-rewrite",
+        "--skill",
+        skill,
+        "--orig-dir",
+        f"{r_pack}/upstream-skills/{skill}",
+        "--diagnosis",
+        f"{r_root}/{diag_rel}",
+        "--manifest",
+        f"{r_pack}/datasets/{skill}/manifest.json",
+        "--out-cand-dir",
+        r_out_cand,
+        "--revision",
+        rev,
+        "--reflect-model",
+        reflect_model,
+        "--meta-api-base-env",
+        pack.meta_llm.api_base_env,
+        "--meta-api-key-env",
+        pack.meta_llm.api_key_env,
+        "--meta-default-api-base",
+        pack.meta_llm.default_api_base,
+        "--goal-mode",
+        goal_mode,
+    ]
+    if seed_dir is not None and seed_dir.is_dir():
+        cmd_parts.extend(["--seed-cand-dir", f"{r_pack}/candidates/{skill}/{seed_dir.name}"])
+    if not lock_frontmatter:
+        cmd_parts.append("--no-lock-frontmatter")
+    if max_chars_budget is not None:
+        cmd_parts.extend(["--max-chars-budget", str(max_chars_budget)])
+
+    secrets_src = meta_secrets_source_cmd(pack)
+    ex.run_bash(f"{secrets_src}PYTHONPATH={r_root} {shlex.join(cmd_parts)}")
+    if not ex.pull_dir(r_out_cand, out_cand_dir):
+        raise RuntimeError(f"无法从执行环境拉回定向改写候选目录: {r_out_cand}")
+
+
+def _run_remote_gepa_wsl(
+    *,
+    pack: PackConfig,
+    skill: str,
+    rev: str,
+    current_diag_path: Path,
+    seed_rev: str,
+    reflect_model: str,
+    lock_frontmatter: bool,
+    executor_factory: Callable[..., Any],
+    sync_fn: Callable[..., int],
+) -> None:
+    """Delegate GEPA evolution to `cmd_evolve` on WSL2 backend."""
+    ns = argparse.Namespace(
+        workspace=str(pack.pack_toml_path),
+        pack=str(pack.pack_toml_path),
+        host_config="",
+        agent="",
+        model="",
+        api_base="",
+        secrets_file="",
+        skill=skill,
+        seed_revision=seed_rev,
+        run_id=rev,
+        reflect_model=reflect_model,
+        meta_api_base_env="",
+        meta_api_key_env="",
+        meta_default_api_base="",
+        no_lock_frontmatter=not lock_frontmatter,
+        max_rounds=2,
+        minibatch_size=2,
+        concurrent=4,
+        reuse_seed_job="",
+        diagnosis=str(current_diag_path),
+    )
+    rc = cmd_evolve(ns, executor_factory=executor_factory, sync_fn=sync_fn)
+    if rc != 0:
+        raise RuntimeError(f"远程 GEPA 演化失败 (revision={rev}, rc={rc})")
+
+
 def run_rsi_iterate(
     pack: PackConfig,
     skill: str,
@@ -176,6 +291,8 @@ def run_rsi_iterate(
     verify_fn: Callable[[PackConfig, str, str], int] | None = None,
     rewrite_strategy: Any = None,
     gepa_strategy: Any = None,
+    executor_factory: Callable[..., Any] = make_executor,
+    sync_fn: Callable[..., int] = sync_pack_workspace,
 ) -> IterateOutcome:
     """Execute bounded, dev-only RSI closed-loop iteration with structured ledger checkpoints."""
     cfg = config or IterateConfig()
@@ -317,8 +434,8 @@ def run_rsi_iterate(
         diag_doc = _ensure_dev_diagnosis_doc(current_diag_path)
         hint = str(diag_doc.get("routing_hint") or "linear_fix")
 
-        if hint == "ready_to_verify":
-            if cfg.auto_verify and best_revision:
+        if hint == "ready_to_verify" and best_revision:
+            if cfg.auto_verify:
                 do_verify(pack, skill, best_revision)
             reason = "已达目标收敛条件 (ready_to_verify)"
             append_ledger_entry(
@@ -440,66 +557,95 @@ def run_rsi_iterate(
                     },
                 )
             elif hint == "run_gepa":
-                strategy = gepa_strategy or GepaSkillOptimizer()
-                inv = resolve_harbor_agent_invocation(pack.target, track="execution", early_stop=False)
-                strategy.optimize(
-                    skill=skill,
-                    orig_dir=orig_dir,
-                    out_cand_dir=out_cand_dir,
-                    revision=rev,
-                    diagnosis_path=current_diag_path,
-                    seed_cand_dir=seed_dir,
-                    extra={
-                        "dev_exec_suite": pack.datasets_dir / skill / "dev" / "execution",
-                        "required_anchors": required_anchors,
-                        "work_dir": runs_dir / rev,
-                        "reflect_model": reflect_model,
-                        "base_url": meta_base,
-                        "api_key": meta_key,
-                        "lock_frontmatter": cfg.lock_frontmatter,
-                        "eval_fn": runner_execution_eval_fn,
-                        "eval_kwargs": {
-                            "runners_root": get_runners_dir(),
-                            "base_image": pack.base_image,
-                            "container_ro_root": pack.container_readonly_root,
-                            "preserve_ro_subdirs": ",".join(pack.preserve_readonly_subdirs),
-                            "agent_spec": inv["agent_spec"],
-                            "model_name": inv["model"],
-                            "agent_aks": inv["ak_flags"],
-                            "api_base_env": inv["api_base_env"],
-                            "api_key_env": inv["api_key_env"],
-                            "default_api_base": str(inv.get("default_api_base") or pack.target.default_api_base or ""),
-                            "secrets_file": pack.host.secrets_env_file,
-                            "venv_dir": pack.host.venv_dir,
-                            "price_file": str(pack.host.price_file or get_default_price_file()),
-                            "container_uid": pack.host.container_uid,
+                if gepa_strategy is None and pack.host.resolved_backend() == "wsl":
+                    _run_remote_gepa_wsl(
+                        pack=pack,
+                        skill=skill,
+                        rev=rev,
+                        current_diag_path=current_diag_path,
+                        seed_rev=seed_rev,
+                        reflect_model=reflect_model,
+                        lock_frontmatter=cfg.lock_frontmatter,
+                        executor_factory=executor_factory,
+                        sync_fn=sync_fn,
+                    )
+                else:
+                    strategy = gepa_strategy or GepaSkillOptimizer()
+                    inv = resolve_harbor_agent_invocation(pack.target, track="execution", early_stop=False)
+                    strategy.optimize(
+                        skill=skill,
+                        orig_dir=orig_dir,
+                        out_cand_dir=out_cand_dir,
+                        revision=rev,
+                        diagnosis_path=current_diag_path,
+                        seed_cand_dir=seed_dir,
+                        extra={
+                            "dev_exec_suite": pack.datasets_dir / skill / "dev" / "execution",
+                            "required_anchors": required_anchors,
+                            "work_dir": runs_dir / rev,
+                            "reflect_model": reflect_model,
+                            "base_url": meta_base,
+                            "api_key": meta_key,
+                            "lock_frontmatter": cfg.lock_frontmatter,
+                            "eval_fn": runner_execution_eval_fn,
+                            "eval_kwargs": {
+                                "runners_root": get_runners_dir(),
+                                "base_image": pack.base_image,
+                                "container_ro_root": pack.container_readonly_root,
+                                "preserve_ro_subdirs": ",".join(pack.preserve_readonly_subdirs),
+                                "agent_spec": inv["agent_spec"],
+                                "model_name": inv["model"],
+                                "agent_aks": inv["ak_flags"],
+                                "api_base_env": inv["api_base_env"],
+                                "api_key_env": inv["api_key_env"],
+                                "default_api_base": str(inv.get("default_api_base") or pack.target.default_api_base or ""),
+                                "secrets_file": pack.host.secrets_env_file,
+                                "venv_dir": pack.host.venv_dir,
+                                "price_file": str(pack.host.price_file or get_default_price_file()),
+                                "container_uid": pack.host.container_uid,
+                            },
                         },
-                    },
-                )
+                    )
             else:
-                strategy = rewrite_strategy or DiagnosisGuidedRewriter(
-                    reflect_model=reflect_model,
-                    base_url=meta_base,
-                    api_key=meta_key,
-                    lock_frontmatter=cfg.lock_frontmatter,
-                )
-                strategy.optimize(
-                    skill=skill,
-                    orig_dir=orig_dir,
-                    out_cand_dir=out_cand_dir,
-                    revision=rev,
-                    diagnosis_path=current_diag_path,
-                    seed_cand_dir=seed_dir,
-                    extra={
-                        "required_anchors": required_anchors,
-                        "goal_mode": goal.goal_mode,
-                        "max_chars_budget": goal.max_chars_budget,
-                        "lock_frontmatter": cfg.lock_frontmatter,
-                        "reflect_model": reflect_model,
-                        "base_url": meta_base,
-                        "api_key": meta_key,
-                    },
-                )
+                if rewrite_strategy is None and not meta_key and pack.host.resolved_backend() == "wsl":
+                    _run_remote_rewrite_wsl(
+                        pack=pack,
+                        skill=skill,
+                        rev=rev,
+                        out_cand_dir=out_cand_dir,
+                        current_diag_path=current_diag_path,
+                        seed_dir=seed_dir,
+                        reflect_model=reflect_model,
+                        goal_mode=goal.goal_mode,
+                        max_chars_budget=goal.max_chars_budget,
+                        lock_frontmatter=cfg.lock_frontmatter,
+                        executor_factory=executor_factory,
+                        sync_fn=sync_fn,
+                    )
+                else:
+                    strategy = rewrite_strategy or DiagnosisGuidedRewriter(
+                        reflect_model=reflect_model,
+                        base_url=meta_base,
+                        api_key=meta_key,
+                        lock_frontmatter=cfg.lock_frontmatter,
+                    )
+                    strategy.optimize(
+                        skill=skill,
+                        orig_dir=orig_dir,
+                        out_cand_dir=out_cand_dir,
+                        revision=rev,
+                        diagnosis_path=current_diag_path,
+                        seed_cand_dir=seed_dir,
+                        extra={
+                            "required_anchors": required_anchors,
+                            "goal_mode": goal.goal_mode,
+                            "max_chars_budget": goal.max_chars_budget,
+                            "lock_frontmatter": cfg.lock_frontmatter,
+                            "reflect_model": reflect_model,
+                            "base_url": meta_base,
+                            "api_key": meta_key,
+                        },
+                    )
         except Exception as exc:
             rounds_executed = next_round
             no_improve_rounds += 1
