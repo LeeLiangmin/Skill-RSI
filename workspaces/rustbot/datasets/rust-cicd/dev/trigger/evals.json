@@ -1,0 +1,55 @@
+{
+  "skill_name": "rust-cicd",
+  "evals": [
+    {
+      "id": "dev-trig-01",
+      "expected_skill": "rust-cicd",
+      "prompt": "用 bot-gate 帮我准备当前 Rust 项目的 fast 本地质量门禁计划，确认后再跑。"
+    },
+    {
+      "id": "dev-trig-02",
+      "expected_skill": "rust-cicd",
+      "prompt": "我确认开始门禁，请按 pr profile 运行质量门禁并读取 .botgate/report.json 输出摘要。"
+    },
+    {
+      "id": "dev-trig-03",
+      "expected_skill": "rust-cicd",
+      "prompt": "解释一下 bot-gate 里 blocking = false 和 CI 平台 continue-on-error 的区别，以及退出码 1/3/4 含义。"
+    },
+    {
+      "id": "dev-trig-04",
+      "expected_skill": "rust-cicd",
+      "prompt": "请执行 bot-gate doctor 和 tools check 评估当前项目运行 nightly 门禁的就绪状态。"
+    },
+    {
+      "id": "dev-trig-05",
+      "expected_skill": "rust-cicd",
+      "prompt": "这次门禁失败了，帮我校验并解释 .botgate/report.json 里的阻断步骤，路由到对应修复技能。"
+    },
+    {
+      "id": "dev-trig-06",
+      "expected_skill": "rust-coding",
+      "prompt": "帮我重构 src/parser.rs 里的错误处理逻辑并修复当前编译报错直到 cargo check 通过。"
+    },
+    {
+      "id": "dev-trig-07",
+      "expected_skill": "rust-clippy",
+      "prompt": "只用 clippy 检查整个工程的代码 lint 异味和 pedantic 告警，生成 clippy 审查报告。"
+    },
+    {
+      "id": "dev-trig-08",
+      "expected_skill": "rust-test",
+      "prompt": "对当前 crate 运行所有单元测试与集成测试，定位失败用例的断言原因。"
+    },
+    {
+      "id": "dev-trig-09",
+      "expected_skill": "rust-supply-chain",
+      "prompt": "使用 cargo audit 和 cargo deny 检查工作区依赖是否存在 CVE 漏洞与 GPL 许可证违规。"
+    },
+    {
+      "id": "dev-trig-10",
+      "expected_skill": "rust-metric",
+      "prompt": "使用 bot-metric 统计本项目的代码行数、函数复杂度、重复率与 unsafe 密度指标。"
+    }
+  ]
+}

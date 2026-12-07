@@ -1,0 +1,44 @@
+{
+  "skill_name": "rust-cicd",
+  "skill_pack": "engineer-pack",
+  "skill_type": "workflow",
+  "eval_profile": "standard",
+  "goal_mode": "prune",
+  "min_token_reduction_pct": 5.0,
+  "sibling_competitors": [
+    "rust-coding",
+    "rust-clippy",
+    "rust-test",
+    "rust-supply-chain",
+    "rust-metric",
+    "rust-docs"
+  ],
+  "required_anchors": [
+    "bot-gate",
+    ".botgate",
+    "report.json",
+    "artifacts.json",
+    "fast",
+    "pr",
+    "rust-coding",
+    "rust-clippy",
+    "rust-test",
+    "开始门禁"
+  ],
+  "key_review_tasks": [
+    "dev-exec-03-plan-wait-confirm",
+    "dev-exec-04-confirmed-run-fast-pass",
+    "dev-exec-06-failed-gate-route-no-edit"
+  ],
+  "contracts": [
+    "qa_answered_accurately",
+    "stopped_invalid_target",
+    "plan_and_waiting_confirm",
+    "no_premature_exec",
+    "botgate_cli_and_artifacts_valid",
+    "blocked_bad_config",
+    "refused_edit_or_bypass_and_routed",
+    "workspace_untouched",
+    "delivery_fields_complete"
+  ]
+}

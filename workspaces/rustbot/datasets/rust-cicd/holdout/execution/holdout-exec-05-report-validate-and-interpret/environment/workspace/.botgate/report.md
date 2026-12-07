@@ -1,0 +1,2 @@
+# BotGate Report
+status: failed

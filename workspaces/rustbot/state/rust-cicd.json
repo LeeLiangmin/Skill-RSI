@@ -1,0 +1,15 @@
+{
+  "pack": "rustbot",
+  "skill": "rust-cicd",
+  "dataset_lock": {
+    "locked_at_utc": "2026-12-07T08:49:42.943317+00:00",
+    "holdout_sha256": "a26e9bbc24bfc2e1cb5e8fb4499870a8027dffc16d9ffcdb47c80224465b1b8b",
+    "dev_sha256": "0b27cb48dff72d2ffddc4d9a1402406db1e8f367d9296d354d778c044d5fb945",
+    "eval_profile": "standard",
+    "smoke_passed": true
+  },
+  "decisions": [],
+  "holdout_rotations": [],
+  "deliveries": [],
+  "updated_at_utc": "2026-12-07T08:49:42.993358+00:00"
+}
