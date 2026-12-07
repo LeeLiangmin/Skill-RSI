@@ -1,7 +1,0 @@
-[package]
-name = "pay-a"
-version = "0.1.0"
-edition = "2021"
-
-[dependencies]
-sec-hash = { package = "sec-hash", path = "../../vendor/sec-hash-v2" }

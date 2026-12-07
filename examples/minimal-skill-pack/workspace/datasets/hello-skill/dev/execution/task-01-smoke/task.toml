@@ -1,0 +1,20 @@
+version = "1.0"
+
+[metadata]
+author_name = "skill-prune-harness"
+category = "skill-execution"
+difficulty = "easy"
+task_family = "dev-smoke-hello-skill"
+tags = ["hello-skill", "dev"]
+
+[environment]
+cpus = 2
+memory_mb = 2048
+storage_mb = 4096
+workdir = "/workspace"
+
+[agent]
+timeout_sec = 240.0
+
+[verifier]
+timeout_sec = 30.0

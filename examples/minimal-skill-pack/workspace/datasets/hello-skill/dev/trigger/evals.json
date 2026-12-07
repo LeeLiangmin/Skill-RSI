@@ -1,0 +1,16 @@
+{
+  "skill_name": "hello-skill",
+  "notes": "触发题面（prompt）严禁直接出现目标技能名称；建议扩充至 4~6 题（dev）/ 6~8 题（留出集）",
+  "evals": [
+    {
+      "id": "dev-trig-01-pos",
+      "prompt": "请按项目约定规范检查并完成当前仓库的核心工程任务（待替换为具体业务触发提问）。",
+      "expected_skill": "hello-skill"
+    },
+    {
+      "id": "dev-trig-02-neg",
+      "prompt": "请直接输出 1+1 的计算结果，不需要任何工程检查或文件分析。",
+      "expected_skill": null
+    }
+  ]
+}

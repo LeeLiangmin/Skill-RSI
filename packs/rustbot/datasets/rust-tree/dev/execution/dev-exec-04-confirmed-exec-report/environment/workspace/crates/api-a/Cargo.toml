@@ -1,7 +1,0 @@
-[package]
-name = "api-a"
-version = "0.1.0"
-edition = "2021"
-
-[dependencies]
-wire-fmt = { package = "wire-fmt", path = "../../vendor/wire-fmt-v1" }

@@ -1,2 +1,0 @@
-cargo tree --manifest-path /workspace/Cargo.toml -p proto-gw --prefix indent -e normal	0
-cargo tree --manifest-path /workspace/Cargo.toml -p proto-gw --prefix indent -e normal -i proto-buf	0

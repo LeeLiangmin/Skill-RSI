@@ -1,4 +1,0 @@
-[workspace]
-resolver = "2"
-members = ["crates/api-a", "crates/api-b"]
-exclude = ["vendor"]

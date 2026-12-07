@@ -1,7 +1,0 @@
-[package]
-name = "proto-gw"
-version = "0.1.0"
-edition = "2021"
-
-[dependencies]
-proto-sdk = { path = "../proto-sdk" }

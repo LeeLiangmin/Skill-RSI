@@ -1,7 +1,0 @@
-[package]
-name = "svc-a"
-version = "0.1.0"
-edition = "2021"
-
-[dependencies]
-mini-codec = { package = "mini-codec", path = "../../vendor/mini-codec-v1" }

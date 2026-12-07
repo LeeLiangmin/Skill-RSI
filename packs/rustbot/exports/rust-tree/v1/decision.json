@@ -1,7 +1,0 @@
-{
-  "version": "v1",
-  "verdict": "adopt",
-  "note": "留出集 24/24 全过、工具效率 100.0、物理总 Token 净降 54.60%（单题均降 47.73%）、总字符数降 56.5%、双盲质量分 64.6，6 项准入全部达标",
-  "target_fingerprint": "opencode__deepseek-compat-deepseek-flash",
-  "decided_at_utc": "2026-12-07T06:52:48.041456+00:00"
-}

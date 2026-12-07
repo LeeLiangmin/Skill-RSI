@@ -1,4 +1,0 @@
-[workspace]
-resolver = "2"
-members = ["crates/edge-a", "crates/edge-b"]
-exclude = ["vendor"]

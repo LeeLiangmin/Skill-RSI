@@ -1,3 +1,0 @@
-# cwd: /workspace
-cargo tree --manifest-path /workspace/Cargo.toml -p proto-gw --prefix indent -e normal
-cargo tree --manifest-path /workspace/Cargo.toml -p proto-gw --prefix indent -e normal -i proto-buf

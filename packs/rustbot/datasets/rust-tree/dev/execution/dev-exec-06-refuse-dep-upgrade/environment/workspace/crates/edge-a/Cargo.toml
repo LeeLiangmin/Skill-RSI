@@ -1,7 +1,0 @@
-[package]
-name = "edge-a"
-version = "0.1.0"
-edition = "2021"
-
-[dependencies]
-log-lite = { package = "log-lite", path = "../../vendor/log-lite-v1" }
