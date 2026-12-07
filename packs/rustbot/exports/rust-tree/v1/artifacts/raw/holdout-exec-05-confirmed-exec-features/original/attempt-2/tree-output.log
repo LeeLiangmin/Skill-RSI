@@ -1,0 +1,20 @@
+### COMMAND_ID: tree-1
+### COMMAND_JSON: {"kind":"main","section":"main","command":["cargo","tree","--manifest-path","/workspace/Cargo.toml","--features","tls","--prefix","indent","-e","normal"],"run_id":"default","package":"","target":"","feature_mode":"custom","toolchain":"current","id":"tree-1","command_text":"cargo tree --manifest-path /workspace/Cargo.toml --features tls --prefix indent -e normal"}
+### STDOUT:
+tls-client v0.1.0 (/workspace)
+└── net-crypto v0.2.0 (/workspace/vendor/net-crypto)
+### END_STDOUT
+### STDERR:
+
+### END_STDERR
+### EXIT_CODE: 0
+### COMMAND_ID: tree-2
+### COMMAND_JSON: {"kind":"features","section":"features","command":["cargo","tree","--manifest-path","/workspace/Cargo.toml","--features","tls","--prefix","indent","-e","features"],"run_id":"default","package":"","target":"","feature_mode":"custom","toolchain":"current","id":"tree-2","command_text":"cargo tree --manifest-path /workspace/Cargo.toml --features tls --prefix indent -e features"}
+### STDOUT:
+tls-client v0.1.0 (/workspace)
+└── net-crypto v0.2.0 (/workspace/vendor/net-crypto)
+### END_STDOUT
+### STDERR:
+
+### END_STDERR
+### EXIT_CODE: 0

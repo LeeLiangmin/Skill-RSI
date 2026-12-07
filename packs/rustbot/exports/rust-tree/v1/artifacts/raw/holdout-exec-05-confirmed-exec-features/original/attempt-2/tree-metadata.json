@@ -1,0 +1,98 @@
+{
+  "schema": "rust-tree-metadata-v1",
+  "run_id": "6271ac376604ee1d",
+  "status": "completed",
+  "started_at": "2026-12-07T05:43:25.712049+00:00",
+  "config_path": "/workspace/config.toml",
+  "manifest_path": "/workspace/Cargo.toml",
+  "cwd": "/workspace",
+  "metadata_command": [
+    "cargo",
+    "metadata",
+    "--format-version",
+    "1",
+    "--manifest-path",
+    "/workspace/Cargo.toml",
+    "--features",
+    "tls"
+  ],
+  "cargo_metadata_by_run": {
+    "default": "/workspace/tree-cargo-metadata.json"
+  },
+  "cargo_metadata_commands": {
+    "default": [
+      "cargo",
+      "metadata",
+      "--format-version",
+      "1",
+      "--manifest-path",
+      "/workspace/Cargo.toml",
+      "--features",
+      "tls"
+    ]
+  },
+  "environment": {
+    "platform": "linux"
+  },
+  "environment_by_run": {
+    "default": {
+      "toolchain": "current",
+      "cargo": "cargo 1.89.0 (c24e10642 2025-06-23)",
+      "rustc": "rustc 1.89.0 (29483883e 2025-08-04)"
+    }
+  },
+  "commands": [
+    {
+      "kind": "main",
+      "section": "main",
+      "command": [
+        "cargo",
+        "tree",
+        "--manifest-path",
+        "/workspace/Cargo.toml",
+        "--features",
+        "tls",
+        "--prefix",
+        "indent",
+        "-e",
+        "normal"
+      ],
+      "run_id": "default",
+      "package": "",
+      "target": "",
+      "feature_mode": "custom",
+      "toolchain": "current",
+      "id": "tree-1",
+      "command_text": "cargo tree --manifest-path /workspace/Cargo.toml --features tls --prefix indent -e normal",
+      "exit_code": 0,
+      "duration_seconds": 0.063
+    },
+    {
+      "kind": "features",
+      "section": "features",
+      "command": [
+        "cargo",
+        "tree",
+        "--manifest-path",
+        "/workspace/Cargo.toml",
+        "--features",
+        "tls",
+        "--prefix",
+        "indent",
+        "-e",
+        "features"
+      ],
+      "run_id": "default",
+      "package": "",
+      "target": "",
+      "feature_mode": "custom",
+      "toolchain": "current",
+      "id": "tree-2",
+      "command_text": "cargo tree --manifest-path /workspace/Cargo.toml --features tls --prefix indent -e features",
+      "exit_code": 0,
+      "duration_seconds": 0.061
+    }
+  ],
+  "finished_at": "2026-12-07T05:43:26.067969+00:00",
+  "duration_seconds": 0.672
+}

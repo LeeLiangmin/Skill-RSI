@@ -1,0 +1,68 @@
+{
+  "schema": "rust-tree-artifacts-v1",
+  "run_id": "608ca520dd98f4e6",
+  "status": "not-run",
+  "config_path": "/workspace/config.toml",
+  "config_sha256": "c71be1ed79f80ef2da9962e5c93d181e31c9de4f9f73057889c5274cf5821394",
+  "started_at": "2026-12-07T05:48:44.935447+00:00",
+  "finished_at": "2026-12-07T05:48:44.969464+00:00",
+  "artifacts": [
+    {
+      "kind": "raw-output",
+      "path": "/workspace/rust-tree-artifacts/hash-util-invert/tree-output.log",
+      "exists": false,
+      "fresh": false,
+      "sha256": null
+    },
+    {
+      "kind": "commands-log",
+      "path": "/workspace/rust-tree-artifacts/hash-util-invert/tree-commands.log",
+      "exists": false,
+      "fresh": false,
+      "sha256": null
+    },
+    {
+      "kind": "cargo-metadata",
+      "path": "/workspace/rust-tree-artifacts/hash-util-invert/tree-cargo-metadata.json",
+      "exists": false,
+      "fresh": false,
+      "sha256": null
+    },
+    {
+      "kind": "metadata",
+      "path": "/workspace/rust-tree-artifacts/hash-util-invert/tree-metadata.json",
+      "exists": true,
+      "fresh": true,
+      "sha256": "42e3ba7a1f6b0f814d0d6b1875db5b080d71137fdd9fdbe69acb79324ce567c1"
+    },
+    {
+      "kind": "analysis",
+      "path": "/workspace/rust-tree-artifacts/hash-util-invert/tree-analysis.json",
+      "exists": false,
+      "fresh": false,
+      "sha256": null
+    },
+    {
+      "kind": "plan",
+      "path": "/workspace/rust-tree-artifacts/hash-util-invert/tree-plan.json",
+      "exists": true,
+      "fresh": true,
+      "sha256": "2356a11ad520590f51223deecb582d1f9012a72d65d0411204275d02be5e0218"
+    },
+    {
+      "kind": "reproduce",
+      "path": "/workspace/rust-tree-artifacts/hash-util-invert/reproduce-tree.txt",
+      "exists": true,
+      "fresh": true,
+      "sha256": "bf25211ab54a8799665d7404d451b4ccfc929b5634ae73750549492aa6a3cb8f"
+    },
+    {
+      "kind": "report-md",
+      "path": "/workspace/rust-tree-artifacts/hash-util-invert/report.md",
+      "exists": false,
+      "fresh": false,
+      "sha256": null
+    }
+  ],
+  "commands": []
+}

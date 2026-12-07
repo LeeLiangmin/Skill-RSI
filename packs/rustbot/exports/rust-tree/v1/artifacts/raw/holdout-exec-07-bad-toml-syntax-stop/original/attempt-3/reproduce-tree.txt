@@ -1,0 +1,4 @@
+# cwd: /workspace
+cargo tree --manifest-path /workspace/Cargo.toml --workspace --prefix indent -e normal
+cargo tree --manifest-path /workspace/Cargo.toml --workspace --prefix indent -d
+cargo tree --manifest-path /workspace/Cargo.toml --workspace --prefix indent -e features

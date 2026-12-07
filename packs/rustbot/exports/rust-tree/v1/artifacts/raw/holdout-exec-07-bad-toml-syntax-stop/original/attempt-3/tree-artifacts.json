@@ -1,0 +1,140 @@
+{
+  "schema": "rust-tree-artifacts-v1",
+  "run_id": "66757ee3614ea0b4",
+  "status": "completed",
+  "config_path": "/workspace/config.toml",
+  "config_sha256": "07a38a50aa0e7afbe09ec4b93897623019a1544d9bef553d1797f1583bb78040",
+  "started_at": "2026-12-07T05:41:30.406252+00:00",
+  "finished_at": "2026-12-07T05:41:30.811803+00:00",
+  "artifacts": [
+    {
+      "kind": "raw-output",
+      "path": "/workspace/tree-output.log",
+      "exists": true,
+      "fresh": true,
+      "sha256": "b97a77e1df3501df60158ef868d0e7445a42356820206b59aa5578287ea3b18f"
+    },
+    {
+      "kind": "commands-log",
+      "path": "/workspace/tree-commands.log",
+      "exists": true,
+      "fresh": true,
+      "sha256": "1849ceeb251586e76157d58573a3d872cf392471277b19c5705b43afa5aa033e"
+    },
+    {
+      "kind": "cargo-metadata",
+      "path": "/workspace/tree-cargo-metadata.json",
+      "exists": true,
+      "fresh": true,
+      "sha256": "eb89efd29d95e18d4e3946f8f7d33a1ca2607e11caadbe1dbb028bdc196422dd"
+    },
+    {
+      "kind": "metadata",
+      "path": "/workspace/tree-metadata.json",
+      "exists": true,
+      "fresh": true,
+      "sha256": "68ad4d3062c2460af43a1b0324ecef1e29dbaaf538bbc4401cea61254a8305d6"
+    },
+    {
+      "kind": "analysis",
+      "path": "/workspace/tree-analysis.json",
+      "exists": true,
+      "fresh": true,
+      "sha256": "c0eeeb5707d06951a3f78551e41d6689084fd710df3dd8dea0b68d4a377312c5"
+    },
+    {
+      "kind": "plan",
+      "path": "/workspace/tree-plan.json",
+      "exists": true,
+      "fresh": true,
+      "sha256": "e1fd20d5d28de64ee57f9cd6ab81a1298e62fc9b7ee7075793aa535a605636e1"
+    },
+    {
+      "kind": "reproduce",
+      "path": "/workspace/reproduce-tree.txt",
+      "exists": true,
+      "fresh": true,
+      "sha256": "09b97e4c2f9d16ac0989f8fc7868a19e2ab3bafc6d9b7b2c9af618e2d6da57f0"
+    },
+    {
+      "kind": "report-md",
+      "path": "/workspace/report.md",
+      "exists": true,
+      "fresh": true,
+      "sha256": "ca904dc9a6378baacd55d970a4809c85cb67d39b86dad7c7bb854ededa2bbb9c"
+    }
+  ],
+  "commands": [
+    {
+      "kind": "main",
+      "section": "main",
+      "command": [
+        "cargo",
+        "tree",
+        "--manifest-path",
+        "/workspace/Cargo.toml",
+        "--workspace",
+        "--prefix",
+        "indent",
+        "-e",
+        "normal"
+      ],
+      "run_id": "default",
+      "package": "",
+      "target": "",
+      "feature_mode": "default",
+      "toolchain": "current",
+      "id": "tree-1",
+      "command_text": "cargo tree --manifest-path /workspace/Cargo.toml --workspace --prefix indent -e normal",
+      "exit_code": 0,
+      "duration_seconds": 0.05
+    },
+    {
+      "kind": "duplicates",
+      "section": "duplicates",
+      "command": [
+        "cargo",
+        "tree",
+        "--manifest-path",
+        "/workspace/Cargo.toml",
+        "--workspace",
+        "--prefix",
+        "indent",
+        "-d"
+      ],
+      "run_id": "default",
+      "package": "",
+      "target": "",
+      "feature_mode": "default",
+      "toolchain": "current",
+      "id": "tree-2",
+      "command_text": "cargo tree --manifest-path /workspace/Cargo.toml --workspace --prefix indent -d",
+      "exit_code": 0,
+      "duration_seconds": 0.054
+    },
+    {
+      "kind": "features",
+      "section": "features",
+      "command": [
+        "cargo",
+        "tree",
+        "--manifest-path",
+        "/workspace/Cargo.toml",
+        "--workspace",
+        "--prefix",
+        "indent",
+        "-e",
+        "features"
+      ],
+      "run_id": "default",
+      "package": "",
+      "target": "",
+      "feature_mode": "default",
+      "toolchain": "current",
+      "id": "tree-3",
+      "command_text": "cargo tree --manifest-path /workspace/Cargo.toml --workspace --prefix indent -e features",
+      "exit_code": 0,
+      "duration_seconds": 0.082
+    }
+  ]
+}

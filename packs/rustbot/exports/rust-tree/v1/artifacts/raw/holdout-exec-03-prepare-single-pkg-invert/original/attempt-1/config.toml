@@ -1,0 +1,76 @@
+# config.toml — hash-util 反向引入路径排查（仅 cli-bin）
+
+[target]
+# 使用 workspace 根 manifest，仅通过 package 精确选择 cli-bin，避免全 workspace 检查。
+target_path = "/workspace"
+# 空字符串表示使用 target_path 推断（manifest 所在目录）。
+working_directory = ""
+# 仅针对 cli-bin 这个包。
+package = "cli-bin"
+# 不分析整个 workspace，只分析上面指定的 package。
+workspace = false
+# 空字符串表示 host target。
+target_triple = ""
+
+[selection]
+# 反向引入路径使用普通运行时依赖边；feature 边不在此处控制。
+edges = "normal"
+# 重点反向依赖目标 crate：hash-util。
+invert_crates = ["hash-util"]
+# 0 表示不限制深度，保留完整引入链。
+depth = 0
+# indent 才能保留可供结构化分析的父子层级。
+prefix = "indent"
+
+[features]
+# cli-bin 未声明 features，使用默认 features。
+mode = "default"
+custom_features = []
+matrix = []
+
+[matrix]
+# 本次不启用多 target / 多 toolchain / 多 feature matrix。
+enabled = false
+
+[run]
+# current 表示不添加 +toolchain，使用当前环境工具链。
+rust_toolchain = "current"
+locked = false
+offline = false
+frozen = false
+timeout_seconds = 120
+
+[analysis]
+# 本次聚焦反向引入路径，不额外执行重复版本检查。
+duplicates = false
+# 本次不分析 feature 启用路径。
+feature_activation_paths = false
+# 提取关键依赖路径。
+dependency_paths = true
+# 结合 cargo metadata 分析 workspace 内部依赖关系。
+workspace_internal = true
+# 重点关注 crate。
+focus_crates = ["hash-util"]
+max_items_per_section = 30
+
+[visualization]
+enabled = true
+max_edges = 80
+include_versions = true
+
+[output]
+# 所有产物统一写入配置目录下的专用子目录，避免污染源码和 Cargo 输入文件。
+raw_output_path = "rust-tree-artifacts/hash-util-invert/tree-output.log"
+commands_log_path = "rust-tree-artifacts/hash-util-invert/tree-commands.log"
+cargo_metadata_path = "rust-tree-artifacts/hash-util-invert/tree-cargo-metadata.json"
+metadata_path = "rust-tree-artifacts/hash-util-invert/tree-metadata.json"
+analysis_path = "rust-tree-artifacts/hash-util-invert/tree-analysis.json"
+plan_path = "rust-tree-artifacts/hash-util-invert/tree-plan.json"
+reproduce_path = "rust-tree-artifacts/hash-util-invert/reproduce-tree.txt"
+artifact_manifest_path = "rust-tree-artifacts/hash-util-invert/tree-artifacts.json"
+
+[report]
+report_path = "rust-tree-artifacts/hash-util-invert/report.md"
+max_inline_items = 20
+signal_id_prefix = "T"
+limitations = "cargo tree describes Cargo dependency resolution; it does not replace vulnerability audits, cargo-deny policy checks, runtime reachability analysis, or dependency upgrade validation."

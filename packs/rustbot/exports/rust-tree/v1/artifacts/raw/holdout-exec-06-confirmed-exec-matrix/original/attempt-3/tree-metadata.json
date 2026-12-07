@@ -1,0 +1,153 @@
+{
+  "schema": "rust-tree-metadata-v1",
+  "run_id": "fe3223571f2c266a",
+  "status": "completed",
+  "started_at": "2026-12-07T05:48:20.070103+00:00",
+  "config_path": "/workspace/config.toml",
+  "manifest_path": "/workspace/Cargo.toml",
+  "cwd": "/workspace",
+  "metadata_command": [
+    "cargo",
+    "metadata",
+    "--format-version",
+    "1",
+    "--manifest-path",
+    "/workspace/Cargo.toml"
+  ],
+  "cargo_metadata_by_run": {
+    "base": "/workspace/tree-cargo-metadata-base.json",
+    "full": "/workspace/tree-cargo-metadata-full.json"
+  },
+  "cargo_metadata_commands": {
+    "base": [
+      "cargo",
+      "metadata",
+      "--format-version",
+      "1",
+      "--manifest-path",
+      "/workspace/Cargo.toml"
+    ],
+    "full": [
+      "cargo",
+      "metadata",
+      "--format-version",
+      "1",
+      "--manifest-path",
+      "/workspace/Cargo.toml",
+      "--all-features"
+    ]
+  },
+  "environment": {
+    "platform": "linux"
+  },
+  "environment_by_run": {
+    "base": {
+      "toolchain": "current",
+      "cargo": "cargo 1.89.0 (c24e10642 2025-06-23)",
+      "rustc": "rustc 1.89.0 (29483883e 2025-08-04)"
+    },
+    "full": {
+      "toolchain": "current",
+      "cargo": "cargo 1.89.0 (c24e10642 2025-06-23)",
+      "rustc": "rustc 1.89.0 (29483883e 2025-08-04)"
+    }
+  },
+  "commands": [
+    {
+      "kind": "main",
+      "section": "main",
+      "command": [
+        "cargo",
+        "tree",
+        "--manifest-path",
+        "/workspace/Cargo.toml",
+        "--prefix",
+        "indent",
+        "-e",
+        "normal"
+      ],
+      "run_id": "base",
+      "package": "",
+      "target": "",
+      "feature_mode": "default",
+      "toolchain": "current",
+      "id": "tree-1",
+      "command_text": "cargo tree --manifest-path /workspace/Cargo.toml --prefix indent -e normal",
+      "exit_code": 0,
+      "duration_seconds": 0.056
+    },
+    {
+      "kind": "features",
+      "section": "features",
+      "command": [
+        "cargo",
+        "tree",
+        "--manifest-path",
+        "/workspace/Cargo.toml",
+        "--prefix",
+        "indent",
+        "-e",
+        "features"
+      ],
+      "run_id": "base",
+      "package": "",
+      "target": "",
+      "feature_mode": "default",
+      "toolchain": "current",
+      "id": "tree-2",
+      "command_text": "cargo tree --manifest-path /workspace/Cargo.toml --prefix indent -e features",
+      "exit_code": 0,
+      "duration_seconds": 0.06
+    },
+    {
+      "kind": "main",
+      "section": "main",
+      "command": [
+        "cargo",
+        "tree",
+        "--manifest-path",
+        "/workspace/Cargo.toml",
+        "--all-features",
+        "--prefix",
+        "indent",
+        "-e",
+        "normal"
+      ],
+      "run_id": "full",
+      "package": "",
+      "target": "",
+      "feature_mode": "all",
+      "toolchain": "current",
+      "id": "tree-3",
+      "command_text": "cargo tree --manifest-path /workspace/Cargo.toml --all-features --prefix indent -e normal",
+      "exit_code": 0,
+      "duration_seconds": 0.07
+    },
+    {
+      "kind": "features",
+      "section": "features",
+      "command": [
+        "cargo",
+        "tree",
+        "--manifest-path",
+        "/workspace/Cargo.toml",
+        "--all-features",
+        "--prefix",
+        "indent",
+        "-e",
+        "features"
+      ],
+      "run_id": "full",
+      "package": "",
+      "target": "",
+      "feature_mode": "all",
+      "toolchain": "current",
+      "id": "tree-4",
+      "command_text": "cargo tree --manifest-path /workspace/Cargo.toml --all-features --prefix indent -e features",
+      "exit_code": 0,
+      "duration_seconds": 0.062
+    }
+  ],
+  "finished_at": "2026-12-07T05:48:20.652945+00:00",
+  "duration_seconds": 1.019
+}

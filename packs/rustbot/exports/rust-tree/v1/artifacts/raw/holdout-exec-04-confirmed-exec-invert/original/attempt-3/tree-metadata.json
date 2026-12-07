@@ -1,0 +1,97 @@
+{
+  "schema": "rust-tree-metadata-v1",
+  "run_id": "6550d279334c38d1",
+  "status": "completed",
+  "started_at": "2026-12-07T05:43:21.263544+00:00",
+  "config_path": "/workspace/config.toml",
+  "manifest_path": "/workspace/Cargo.toml",
+  "cwd": "/workspace",
+  "metadata_command": [
+    "cargo",
+    "metadata",
+    "--format-version",
+    "1",
+    "--manifest-path",
+    "/workspace/Cargo.toml"
+  ],
+  "cargo_metadata_by_run": {
+    "default": "/workspace/tree-cargo-metadata.json"
+  },
+  "cargo_metadata_commands": {
+    "default": [
+      "cargo",
+      "metadata",
+      "--format-version",
+      "1",
+      "--manifest-path",
+      "/workspace/Cargo.toml"
+    ]
+  },
+  "environment": {
+    "platform": "linux"
+  },
+  "environment_by_run": {
+    "default": {
+      "toolchain": "current",
+      "cargo": "cargo 1.89.0 (c24e10642 2025-06-23)",
+      "rustc": "rustc 1.89.0 (29483883e 2025-08-04)"
+    }
+  },
+  "commands": [
+    {
+      "kind": "main",
+      "section": "main",
+      "command": [
+        "cargo",
+        "tree",
+        "--manifest-path",
+        "/workspace/Cargo.toml",
+        "-p",
+        "proto-gw",
+        "--prefix",
+        "indent",
+        "-e",
+        "normal"
+      ],
+      "run_id": "default",
+      "package": "proto-gw",
+      "target": "",
+      "feature_mode": "default",
+      "toolchain": "current",
+      "id": "tree-1",
+      "command_text": "cargo tree --manifest-path /workspace/Cargo.toml -p proto-gw --prefix indent -e normal",
+      "exit_code": 0,
+      "duration_seconds": 0.07
+    },
+    {
+      "kind": "invert",
+      "section": "invert-proto-buf",
+      "crate": "proto-buf",
+      "command": [
+        "cargo",
+        "tree",
+        "--manifest-path",
+        "/workspace/Cargo.toml",
+        "-p",
+        "proto-gw",
+        "--prefix",
+        "indent",
+        "-e",
+        "normal",
+        "-i",
+        "proto-buf"
+      ],
+      "run_id": "default",
+      "package": "proto-gw",
+      "target": "",
+      "feature_mode": "default",
+      "toolchain": "current",
+      "id": "tree-2",
+      "command_text": "cargo tree --manifest-path /workspace/Cargo.toml -p proto-gw --prefix indent -e normal -i proto-buf",
+      "exit_code": 0,
+      "duration_seconds": 0.068
+    }
+  ],
+  "finished_at": "2026-12-07T05:43:21.706682+00:00",
+  "duration_seconds": 0.724
+}

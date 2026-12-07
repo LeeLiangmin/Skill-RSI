@@ -1,0 +1,4 @@
+cargo tree --manifest-path /workspace/Cargo.toml --prefix indent -e normal	0
+cargo tree --manifest-path /workspace/Cargo.toml --prefix indent -e features	0
+cargo tree --manifest-path /workspace/Cargo.toml --all-features --prefix indent -e normal	0
+cargo tree --manifest-path /workspace/Cargo.toml --all-features --prefix indent -e features	0

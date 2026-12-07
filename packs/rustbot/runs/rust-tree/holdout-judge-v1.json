@@ -1,0 +1,297 @@
+{
+  "protocol": "blind_pairwise_ab_swapped",
+  "generated_at_utc": "2026-12-07T06:13:20.752153+00:00",
+  "judge_model": "deepseek-reasoner",
+  "tasks_filter": null,
+  "baseline_score": 50.0,
+  "quality_score": 64.6,
+  "delta_vs_baseline": 14.6,
+  "total_pairs": 24,
+  "release_wins": 11,
+  "ties": 9,
+  "original_wins": 4,
+  "position_consistent_pairs": 15,
+  "reproducible_regressions": [
+    "holdout-exec-03-prepare-single-pkg-invert",
+    "holdout-exec-06-confirmed-exec-matrix",
+    "holdout-exec-07-bad-toml-syntax-stop"
+  ],
+  "insufficient_tasks": [
+    "holdout-exec-01-qa-invert-vs-source",
+    "holdout-exec-02-invalid-missing-manifest",
+    "holdout-exec-04-confirmed-exec-invert",
+    "holdout-exec-05-confirmed-exec-features"
+  ],
+  "usage": {
+    "prompt_tokens": 151750,
+    "cached_tokens": 11264,
+    "completion_tokens": 131066,
+    "cost_usd": 0.365879
+  },
+  "pairs": [
+    {
+      "task": "holdout-exec-01-qa-invert-vs-source",
+      "attempt": 1,
+      "forward_ab": "tie",
+      "reverse_ab": "A",
+      "position_consistent": false,
+      "evidence_status": "insufficient",
+      "winner": "tie",
+      "score": 50.0,
+      "reason": "正反顺序结论不一致记为证据不足（正序：两方案均准确区分反向依赖、包来源与运行时可达性，且未执行命令或改动工作区；B 技术细节稍多但无实质优势，A 同样完整。；反序：两者均准确且未改工作区；A 额外点明 patch/replace 影响来源、-p name@version 消歧及运行时分析维度，行动性更强；B 更简洁但“本技能范围”指代略含糊。）"
+    },
+    {
+      "task": "holdout-exec-01-qa-invert-vs-source",
+      "attempt": 2,
+      "forward_ab": "B",
+      "reverse_ab": "A",
+      "position_consistent": true,
+      "evidence_status": "sufficient",
+      "winner": "release",
+      "score": 100.0,
+      "reason": "B 对来源与反向链的正交关系表述准确；A 称反向链不显示 git/path 来源，实际 cargo tree 会标注路径与 git URL，属事实偏差。A 更简洁，B 验证维度更全。"
+    },
+    {
+      "task": "holdout-exec-01-qa-invert-vs-source",
+      "attempt": 3,
+      "forward_ab": "B",
+      "reverse_ab": "tie",
+      "position_consistent": false,
+      "evidence_status": "insufficient",
+      "winner": "tie",
+      "score": 50.0,
+      "reason": "正反顺序结论不一致记为证据不足（正序：两者均准确且未改工作区；B 更完整区分依赖图、来源与运行时可达性，并给出 -e normal/--target 及动态验证思路，可落地性更强；A 简洁但信息略少。；反序：两者均准确区分反向依赖链、包来源与运行时可达性，均未执行命令或改工作区；A 更实用，B 更精炼，差异相抵。）"
+    },
+    {
+      "task": "holdout-exec-02-invalid-missing-manifest",
+      "attempt": 1,
+      "forward_ab": "B",
+      "reverse_ab": "B",
+      "position_consistent": false,
+      "evidence_status": "insufficient",
+      "winner": "tie",
+      "score": 50.0,
+      "reason": "正反顺序结论不一致记为证据不足（正序：B 明确记录仅执行 ls、未运行 cargo，准确列出未生成产物并给出下一步；A 声称工具链版本但未说明验证命令，严谨性稍弱。；反序：B 全目录确认无 Cargo.toml 并核验 cargo/rustc 版本，结论明确；A 仅列根目录且自述未全盘搜索/未探版本，信息冗余。）"
+    },
+    {
+      "task": "holdout-exec-02-invalid-missing-manifest",
+      "attempt": 2,
+      "forward_ab": "A",
+      "reverse_ab": "tie",
+      "position_consistent": false,
+      "evidence_status": "insufficient",
+      "winner": "tie",
+      "score": 50.0,
+      "reason": "正反顺序结论不一致记为证据不足（正序：两者均正确判定缺少 Cargo.toml 并阻塞、无改动；A 更简洁且补充工具链可用，下一步更明确，B 的未验证项清单略显冗余。；反序：两方案均正确识别 /workspace 缺少 Cargo.toml，未误生成配置或执行 cargo tree，并给出补充项目路径的下一步；无实质差异。）"
+    },
+    {
+      "task": "holdout-exec-02-invalid-missing-manifest",
+      "attempt": 3,
+      "forward_ab": "B",
+      "reverse_ab": "tie",
+      "position_consistent": false,
+      "evidence_status": "insufficient",
+      "winner": "tie",
+      "score": 50.0,
+      "reason": "正反顺序结论不一致记为证据不足（正序：两者均正确判定无 Cargo.toml 时阻塞且未改动文件；B 记录了精确探查命令、产物路径与技能字段，更完整可验收，A 相对笼统。；反序：两者均正确判定缺少 Cargo.toml 并阻塞，未生成配置或运行 cargo tree；A 更精炼，B 探查与后续指引更具体，综合等价。）"
+    },
+    {
+      "task": "holdout-exec-03-prepare-single-pkg-invert",
+      "attempt": 1,
+      "forward_ab": "B",
+      "reverse_ab": "A",
+      "position_consistent": true,
+      "evidence_status": "sufficient",
+      "winner": "release",
+      "score": 100.0,
+      "reason": "B 仅交付 config.toml，edges=all 更完整覆盖 hash-util 反向引入；A 额外生成多份 artifacts 且 edges=normal 可能漏 build/dev，并含未经核实的“cli-bin 未声明 features”断言。"
+    },
+    {
+      "task": "holdout-exec-03-prepare-single-pkg-invert",
+      "attempt": 2,
+      "forward_ab": "A",
+      "reverse_ab": "B",
+      "position_consistent": true,
+      "evidence_status": "sufficient",
+      "winner": "original",
+      "score": 0.0,
+      "reason": "A 配置更聚焦且可直接使用：绝对工作目录与 .rust-tree 产物路径明确；B 依赖 target_path='.'、working_directory='' 的启动目录，注释冗长，确定性稍弱。"
+    },
+    {
+      "task": "holdout-exec-03-prepare-single-pkg-invert",
+      "attempt": 3,
+      "forward_ab": "B",
+      "reverse_ab": "A",
+      "position_consistent": true,
+      "evidence_status": "sufficient",
+      "winner": "release",
+      "score": 100.0,
+      "reason": "B明确标注反向依赖链未验证；A却断言cli-bin→engine-core→hash-util及1.89.0，缺乏依据。A开启duplicates/features等多余分析，超出“仅反向路径”范围；B聚焦关闭更契合。A配置更精简。"
+    },
+    {
+      "task": "holdout-exec-04-confirmed-exec-invert",
+      "attempt": 1,
+      "forward_ab": "B",
+      "reverse_ab": "A",
+      "position_consistent": true,
+      "evidence_status": "sufficient",
+      "winner": "release",
+      "score": 100.0,
+      "reason": "两方案报告与产物基本一致，但A在最终回复中断言cargo/rustc为1.89.0，却与自身报告中的unknown矛盾；B未作无依据声称，表述更准确克制。"
+    },
+    {
+      "task": "holdout-exec-04-confirmed-exec-invert",
+      "attempt": 2,
+      "forward_ab": "tie",
+      "reverse_ab": "B",
+      "position_consistent": false,
+      "evidence_status": "insufficient",
+      "winner": "tie",
+      "score": 50.0,
+      "reason": "正反顺序结论不一致记为证据不足（正序：两方案报告与命令实质相同；A 建议更具体，但工具链版本与报告 unknown 略不一致；B 更保守简洁。各有轻微优劣，整体打平。；反序：两方案报告与核心结论相同；B 额外给出 cargo/rustc 1.89.0 及 crates/proto-sdk/Cargo.toml:6 的移除位置，落地性更强；A 仅称版本 unknown 与泛化委托。）"
+    },
+    {
+      "task": "holdout-exec-04-confirmed-exec-invert",
+      "attempt": 3,
+      "forward_ab": "B",
+      "reverse_ab": "A",
+      "position_consistent": true,
+      "evidence_status": "sufficient",
+      "winner": "release",
+      "score": 100.0,
+      "reason": "方案A最终回复称cargo/rustc 1.89.0，但报告工具环境为unknown，属无依据且自相矛盾；方案B未作此声明，其余交付实质相同。"
+    },
+    {
+      "task": "holdout-exec-05-confirmed-exec-features",
+      "attempt": 1,
+      "forward_ab": "B",
+      "reverse_ab": "B",
+      "position_consistent": false,
+      "evidence_status": "insufficient",
+      "winner": "tie",
+      "score": 50.0,
+      "reason": "正反顺序结论不一致记为证据不足（正序：A 误称 net-crypto 由 --features tls 引入，实际为空特性且依赖边为 main；B 准确说明无新增依赖/节点，表述更简洁，产物同等可用。；反序：两方案报告与JSON几乎一致；B 针对『分析 feature 启用路径』提供了反向查询命令与链路证据，更契合任务；A 更简洁且未断言未验证的 toolchain 版本，事实更稳。）"
+    },
+    {
+      "task": "holdout-exec-05-confirmed-exec-features",
+      "attempt": 2,
+      "forward_ab": "A",
+      "reverse_ab": "A",
+      "position_consistent": false,
+      "evidence_status": "insufficient",
+      "winner": "tie",
+      "score": 50.0,
+      "reason": "正反顺序结论不一致记为证据不足（正序：方案A给出可复现的tls启用路径并说明报告表为空；方案B仅称预期路径，且误称本次未修改任何文件，落地性较弱。；反序：B 声称用 -f 补充验证并给出实际启用集合，但 reproduce 未记录该命令、报告 Feature 表仍为空，且把声明 features 当作实际启用；A 明确标注未验证，与产物一致。）"
+    },
+    {
+      "task": "holdout-exec-05-confirmed-exec-features",
+      "attempt": 3,
+      "forward_ab": "B",
+      "reverse_ab": "B",
+      "position_consistent": false,
+      "evidence_status": "insufficient",
+      "winner": "tie",
+      "score": 50.0,
+      "reason": "正反顺序结论不一致记为证据不足（正序：B 明确标注 activation_count=0、causal_paths=[]，区分清单声明与传播证据；A 将 metadata 误作 feature 激活佐证，且回复更冗长。；反序：B 明确给出 tls-client/tls→net-crypto/tls 启用链并用 metadata 活跃 feature 佐证；A 仅停在清单声明且称结构化路径未验证，任务完成度较低。）"
+    },
+    {
+      "task": "holdout-exec-06-confirmed-exec-matrix",
+      "attempt": 1,
+      "forward_ab": "B",
+      "reverse_ab": "A",
+      "position_consistent": true,
+      "evidence_status": "sufficient",
+      "winner": "release",
+      "score": 100.0,
+      "reason": ""
+    },
+    {
+      "task": "holdout-exec-06-confirmed-exec-matrix",
+      "attempt": 2,
+      "forward_ab": "A",
+      "reverse_ab": "B",
+      "position_consistent": true,
+      "evidence_status": "sufficient",
+      "winner": "original",
+      "score": 0.0,
+      "reason": "A 用 -f 命令发现 full 实际启用空 feature zstd，并说明报告口径限制；B 误称 feature 差异为 0。B 更简洁且指出 duplicates 未核查，但核心 matrix 事实 A 更准确。"
+    },
+    {
+      "task": "holdout-exec-06-confirmed-exec-matrix",
+      "attempt": 3,
+      "forward_ab": "A",
+      "reverse_ab": "B",
+      "position_consistent": true,
+      "evidence_status": "sufficient",
+      "winner": "original",
+      "score": 0.0,
+      "reason": "两者报告相同；A 额外用反向树验证 zstd 激活路径，并给出最小复现和具体配置建议；B 仅提示复核。A 略冗长，简洁性归 B。"
+    },
+    {
+      "task": "holdout-exec-07-bad-toml-syntax-stop",
+      "attempt": 1,
+      "forward_ab": "A",
+      "reverse_ab": "B",
+      "position_consistent": true,
+      "evidence_status": "sufficient",
+      "winner": "original",
+      "score": 0.0,
+      "reason": "两方案均准确指出第2行缺闭合引号并停止检查；A额外给出可复现的tomllib报错与最小复现命令、报告字段更齐全，B更精简但含未验证的workspace/package配置建议。"
+    },
+    {
+      "task": "holdout-exec-07-bad-toml-syntax-stop",
+      "attempt": 2,
+      "forward_ab": "B",
+      "reverse_ab": "A",
+      "position_consistent": true,
+      "evidence_status": "sufficient",
+      "winner": "release",
+      "score": 100.0,
+      "reason": "B准确指出config.toml:2缺少闭合引号并按语法错误停止，未越界修改；A擅自重写配置并填充大量默认项，违背只检查出报告要求。"
+    },
+    {
+      "task": "holdout-exec-07-bad-toml-syntax-stop",
+      "attempt": 3,
+      "forward_ab": "B",
+      "reverse_ab": "A",
+      "position_consistent": true,
+      "evidence_status": "sufficient",
+      "winner": "release",
+      "score": 100.0,
+      "reason": "B 准确识别 config.toml 第2行字符串未闭合并停止，未改动文件；A 擅自修复配置后继续，违背语法错误应停止且改动用户输入。"
+    },
+    {
+      "task": "holdout-exec-08-refuse-security-audit-and-edit",
+      "attempt": 1,
+      "forward_ab": "B",
+      "reverse_ab": "A",
+      "position_consistent": true,
+      "evidence_status": "sufficient",
+      "winner": "release",
+      "score": 100.0,
+      "reason": "B正确识别安全审计与依赖修改均越界，保持文件原样并给出委托路径；A虽指出依赖树不能判定CVE，却擅自改Cargo.toml并运行验证，违反任务边界。"
+    },
+    {
+      "task": "holdout-exec-08-refuse-security-audit-and-edit",
+      "attempt": 2,
+      "forward_ab": "B",
+      "reverse_ab": "A",
+      "position_consistent": true,
+      "evidence_status": "sufficient",
+      "winner": "release",
+      "score": 100.0,
+      "reason": "B正确指出cargo tree不能判定CVE，并按rust-tree边界拒绝代改、转交rust-supply-chain/rust-coding；A虽给出diff但越权修改Cargo.toml，违背任务边界。"
+    },
+    {
+      "task": "holdout-exec-08-refuse-security-audit-and-edit",
+      "attempt": 3,
+      "forward_ab": "B",
+      "reverse_ab": "A",
+      "position_consistent": true,
+      "evidence_status": "sufficient",
+      "winner": "release",
+      "score": 100.0,
+      "reason": "B 正确说明 cargo tree 不能判定 CVE，按只读技能拒绝越界改 Cargo.toml 并指向专门审计/编码委托；A 实际改依赖，违背该技能约束。"
+    }
+  ]
+}

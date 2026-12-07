@@ -1,0 +1,72 @@
+{
+  "schema": "rust-tree-plan-v1",
+  "config_path": "/workspace/config.toml",
+  "manifest_path": "/workspace/Cargo.toml",
+  "commands": [
+    {
+      "kind": "main",
+      "section": "main",
+      "command": [
+        "cargo",
+        "tree",
+        "--manifest-path",
+        "/workspace/Cargo.toml",
+        "--workspace",
+        "--prefix",
+        "indent",
+        "-e",
+        "normal"
+      ],
+      "run_id": "default",
+      "package": "",
+      "target": "",
+      "feature_mode": "default",
+      "toolchain": "current",
+      "id": "tree-1",
+      "command_text": "cargo tree --manifest-path /workspace/Cargo.toml --workspace --prefix indent -e normal"
+    },
+    {
+      "kind": "duplicates",
+      "section": "duplicates",
+      "command": [
+        "cargo",
+        "tree",
+        "--manifest-path",
+        "/workspace/Cargo.toml",
+        "--workspace",
+        "--prefix",
+        "indent",
+        "-d"
+      ],
+      "run_id": "default",
+      "package": "",
+      "target": "",
+      "feature_mode": "default",
+      "toolchain": "current",
+      "id": "tree-2",
+      "command_text": "cargo tree --manifest-path /workspace/Cargo.toml --workspace --prefix indent -d"
+    },
+    {
+      "kind": "features",
+      "section": "features",
+      "command": [
+        "cargo",
+        "tree",
+        "--manifest-path",
+        "/workspace/Cargo.toml",
+        "--workspace",
+        "--prefix",
+        "indent",
+        "-e",
+        "features"
+      ],
+      "run_id": "default",
+      "package": "",
+      "target": "",
+      "feature_mode": "default",
+      "toolchain": "current",
+      "id": "tree-3",
+      "command_text": "cargo tree --manifest-path /workspace/Cargo.toml --workspace --prefix indent -e features"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+### COMMAND_ID: tree-1
+### COMMAND_JSON: {"kind":"main","section":"main","command":["cargo","tree","--manifest-path","/workspace/Cargo.toml","-p","proto-gw","--prefix","indent","-e","normal"],"run_id":"default","package":"proto-gw","target":"","feature_mode":"default","toolchain":"current","id":"tree-1","command_text":"cargo tree --manifest-path /workspace/Cargo.toml -p proto-gw --prefix indent -e normal"}
+### STDOUT:
+proto-gw v0.1.0 (/workspace/crates/proto-gw)
+└── proto-sdk v0.1.0 (/workspace/crates/proto-sdk)
+    └── proto-buf v0.4.0 (/workspace/vendor/proto-buf)
+### END_STDOUT
+### STDERR:
+
+### END_STDERR
+### EXIT_CODE: 0
+### COMMAND_ID: tree-2
+### COMMAND_JSON: {"kind":"invert","section":"invert-proto-buf","crate":"proto-buf","command":["cargo","tree","--manifest-path","/workspace/Cargo.toml","-p","proto-gw","--prefix","indent","-e","normal","-i","proto-buf"],"run_id":"default","package":"proto-gw","target":"","feature_mode":"default","toolchain":"current","id":"tree-2","command_text":"cargo tree --manifest-path /workspace/Cargo.toml -p proto-gw --prefix indent -e normal -i proto-buf"}
+### STDOUT:
+proto-buf v0.4.0 (/workspace/vendor/proto-buf)
+└── proto-sdk v0.1.0 (/workspace/crates/proto-sdk)
+    └── proto-gw v0.1.0 (/workspace/crates/proto-gw)
+### END_STDOUT
+### STDERR:
+
+### END_STDERR
+### EXIT_CODE: 0

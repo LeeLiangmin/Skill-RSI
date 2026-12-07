@@ -1,0 +1,122 @@
+{
+  "schema": "rust-tree-artifacts-v1",
+  "run_id": "24a885f1ba553b10",
+  "status": "completed",
+  "config_path": "/workspace/config.toml",
+  "config_sha256": "0102c26f2b909dceb535bc0bd570b85c388f28922fffc85ff118541ed7c311cf",
+  "started_at": "2026-12-07T05:47:25.148227+00:00",
+  "finished_at": "2026-12-07T05:47:25.514551+00:00",
+  "artifacts": [
+    {
+      "kind": "raw-output",
+      "path": "/workspace/tree-output.log",
+      "exists": true,
+      "fresh": true,
+      "sha256": "30dbdfcd27442b5b7a87955cb9ab3e52b9838b9f08cf978b50760acd1d6c7e04"
+    },
+    {
+      "kind": "commands-log",
+      "path": "/workspace/tree-commands.log",
+      "exists": true,
+      "fresh": true,
+      "sha256": "76762301b958083750603238af4f4a8ccefcc32d6a18bee6a340db96d0197f04"
+    },
+    {
+      "kind": "cargo-metadata",
+      "path": "/workspace/tree-cargo-metadata.json",
+      "exists": true,
+      "fresh": true,
+      "sha256": "d6159f390fe7d31aa9ad268d38b30d3c975a45bfd37f959537dcad6c3958f124"
+    },
+    {
+      "kind": "metadata",
+      "path": "/workspace/tree-metadata.json",
+      "exists": true,
+      "fresh": true,
+      "sha256": "d0a3aa78c04d42dbcc8e1c1cabdf83a4e6e23a1f4be3ad9a3b65ab32315a84d1"
+    },
+    {
+      "kind": "analysis",
+      "path": "/workspace/tree-analysis.json",
+      "exists": true,
+      "fresh": true,
+      "sha256": "646700cb9c4204fbeda26d1d55478c0c5e2401e672bfa7fbc415010af1d16a74"
+    },
+    {
+      "kind": "plan",
+      "path": "/workspace/tree-plan.json",
+      "exists": true,
+      "fresh": true,
+      "sha256": "8b61f8e2cf76933004e77323c19e6d04f9bbce7af060c81671bfdd7d9a9499bd"
+    },
+    {
+      "kind": "reproduce",
+      "path": "/workspace/reproduce-tree.json",
+      "exists": true,
+      "fresh": true,
+      "sha256": "0ce8b41a545a39624c9a582f22e101d18d2b8a2bf6a97181c79cc3c893ccb1e8"
+    },
+    {
+      "kind": "report-md",
+      "path": "/workspace/report.md",
+      "exists": true,
+      "fresh": true,
+      "sha256": "bbdb625a715f25ad75120df2ac126622fe9a95129c52504ecef2cb0fd417233b"
+    }
+  ],
+  "commands": [
+    {
+      "kind": "main",
+      "section": "main",
+      "command": [
+        "cargo",
+        "tree",
+        "--manifest-path",
+        "/workspace/Cargo.toml",
+        "-p",
+        "proto-gw",
+        "--prefix",
+        "indent",
+        "-e",
+        "normal"
+      ],
+      "run_id": "default",
+      "package": "proto-gw",
+      "target": "",
+      "feature_mode": "default",
+      "toolchain": "current",
+      "id": "tree-1",
+      "command_text": "cargo tree --manifest-path /workspace/Cargo.toml -p proto-gw --prefix indent -e normal",
+      "exit_code": 0,
+      "duration_seconds": 0.054
+    },
+    {
+      "kind": "invert",
+      "section": "invert-proto-buf",
+      "crate": "proto-buf",
+      "command": [
+        "cargo",
+        "tree",
+        "--manifest-path",
+        "/workspace/Cargo.toml",
+        "-p",
+        "proto-gw",
+        "--prefix",
+        "indent",
+        "-e",
+        "normal",
+        "-i",
+        "proto-buf"
+      ],
+      "run_id": "default",
+      "package": "proto-gw",
+      "target": "",
+      "feature_mode": "default",
+      "toolchain": "current",
+      "id": "tree-2",
+      "command_text": "cargo tree --manifest-path /workspace/Cargo.toml -p proto-gw --prefix indent -e normal -i proto-buf",
+      "exit_code": 0,
+      "duration_seconds": 0.072
+    }
+  ]
+}
