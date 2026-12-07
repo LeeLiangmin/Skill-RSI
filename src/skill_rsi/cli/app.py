@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import sys
 
+from skill_rsi import __version__
 from skill_rsi.workflow.orchestrator import dispatch_cli
 
 from .cmd_dataset import register_dataset_commands
@@ -17,6 +18,7 @@ from .cmd_workspace import register_workspace_commands
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="skill-rsi", description="skill-rsi 通用 Agent Skill 递归自改进与评测 CLI")
+    p.add_argument("-V", "--version", action="version", version=f"%(prog)s {__version__}")
     sub = p.add_subparsers(dest="cmd", required=True)
     register_env_commands(sub)
     register_workspace_commands(sub)

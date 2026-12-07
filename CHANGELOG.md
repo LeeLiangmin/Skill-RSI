@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.0 (2026-12-07)
+
+### General Availability Release
+- Closed the qualitative `dev-judge` feedback loop (`DiagnosisGuidedRewriter`, `skill-rsi iterate --seed-revision`, task-level `summarize_judge_tasks` regression aggregation, and `parse_judge_json` malformed-quote recovery with automatic API retries in `evaluation/judge.py`).
+- Switched `evaluation` and `workflow` package `__init__.py` exports to PEP 562 lazy loading to eliminate `runpy` `RuntimeWarning` noise when executing submodules via `python -m`.
+- Completed end-to-end live WSL 2 + Docker verification across `rust-cicd` (`dev` 3x -> `freeze v1` -> `ship` 3x holdout -> blind A/B `judge` -> offline `REPORT.html` -> Human Gate 2 `reject` catching real `holdout-exec-03` overfitting) and cross-domain `py-ops` (`py-log-audit`).
+- Added top-level `skill-rsi -V` / `--version` CLI support and verified clean wheel/sdist builds plus external-venv installation smoke tests.
+
 ## 1.0.0a3 (2026-12-07)
 
 ### LLM Draft Generation & Cross-Domain Live Verification
