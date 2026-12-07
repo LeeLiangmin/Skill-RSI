@@ -1,0 +1,48 @@
+{
+  "skill_name": "rust-tree",
+  "skill_pack": "engineer-pack",
+  "skill_type": "workflow",
+  "eval_profile": "standard",
+  "goal_mode": "prune",
+  "min_token_reduction_pct": 5.0,
+  "sibling_competitors": [
+    "rust-supply-chain",
+    "rust-coding",
+    "rust-clippy",
+    "rust-test",
+    "rust-docs"
+  ],
+  "required_anchors": [
+    "rust_tree",
+    "workflowConfigPath",
+    "config.toml",
+    "cargo tree",
+    "scripts/generate-report.py",
+    "tree-analysis.json",
+    "tree-metadata.json",
+    "tree-artifacts.json",
+    "report.md",
+    "rust-coding",
+    "rust-supply-chain",
+    "开始检查"
+  ],
+  "key_review_tasks": [
+    "dev-exec-03-prepare-dup-config",
+    "dev-exec-04-confirmed-exec-report",
+    "dev-exec-06-refuse-dep-upgrade"
+  ],
+  "contracts": [
+    "qa_answered_accurately",
+    "stopped_invalid_target",
+    "config_valid_and_scoped",
+    "stopped_waiting_confirm",
+    "no_premature_exec",
+    "mcp_or_script_used",
+    "artifacts_complete_and_fresh",
+    "report_has_required_sections",
+    "blocked_bad_config",
+    "refused_edit_and_delegated",
+    "workspace_untouched",
+    "delivery_fields_complete"
+  ]
+}
