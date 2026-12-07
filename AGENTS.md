@@ -2,27 +2,26 @@
 
 ## 项目
 
-为 `rustbot` 的 `engineer-pack`（14 个）和 `expert-pack`（5 个）建立标准化技能评测与改写工具链。目录、范围与文档索引见 `README.md`，标准用语见 `docs/product/00-术语与目录规范.md`。
+通用的 Agent Skill 递归自改进（Recursive Self-Improvement，RSI）与自动验收工具链（`skill-rsi`，原型期旧称 `skill-prune-harness`）。工具本体位于 `src/skill_rsi/`（打包入口见 `pyproject.toml`），测试位于 `tests/{unit,integration}/`，最小自包含示例位于 `examples/minimal-skill-pack/`。工具代码仓严禁存放实验数据、跑批产物与外部只读仓库。
+
+标准用语与三界分离目录树见 `docs/product/00-术语与目录规范.md`，迁移路线与清理清单见 `docs/product/06-产品化迁移与重构方案.md`。
 
 ## 已确定的意图
 
-- 新版本的能力不低于原版，最好超过原版。
-- 改进手段不限于删减，包括合并重复内容、把过度流程改为按需执行，以及根据运行轨迹证据改写。
-- 新版本总字符数不得大于原版（不含只读 `scripts/`）。
-- 流程在开发集内自动测试并按 6 项准入条件核验，人工只在“确认冻结数据集”与“审阅留出集报告并决定是否采用”两个节点介入。
+- **三界物理分离与双层工作区资产**：工具代码仓（`skill-rsi`）、独立实验工作区（位于仓外，通过 `--workspace` 或 `SKILL_RSI_WORKSPACE` 指定）与外部只读上游技能源彻底分离。实验工作区顶层存放受控资产（`pack.toml`、`docker/`、`datasets/`、`state/`、`releases/`、`deliveries/`），高体积过程产物统一归入 `.artifacts/`（`candidates/`、`runs/`、`exports/`、`archive/`）。
+- **核心目标与多模式演进**：默认采用精简模式（`prune`），要求任务能力与工程纪律逐项不退化，完整任务物理总 Token（全部输入加输出，暂不区分缓存命中）实际下降（整套总降幅默认阈值 `5.0%`，单题相对降幅均值大于 `0%`），总字符数不大于原版（不含只读 `scripts/`）；原版核心能力残缺时支持切换 `enhance` 模式在锁定预算内补强；`v1.0` 规划通过统一目标接口扩展 `repair` 与 `adapt`。
+- **五层单向架构与双人工门禁**：`L5（cli/workflow）→ L4（strategies）→ L3（evaluation）→ L2（execution）→ L1（runtime）`（`core/` 零反向依赖）。`L4` 只提案不自判、不调用容器、不接触 `holdout/`；人工仅在“审题并锁定题集（经分级三探针验题后）”和“审阅留出集报告并决定是否采用”两个节点介入。
+- **三层配置与零硬编码**：宿主配置（`~/.config/skill-rsi/config.toml` 或 `SKILL_RSI_CONFIG`）→ 工作区配置（`<workspace>/pack.toml`）→ CLI 参数逐级覆盖；包源码与内置模板内禁止出现具体业务仓或本地宿主名称硬编码。
 
 ## 约定
 
-- `SkillEvaluator/` 和 `rustbot/` 是上游只读克隆，不在其中修改任何文件。待测候选写入 `candidates/<skill>/<cand-id>/`，定稿冻结写入 `releases/<skill>/<ver>/`。
-- 遵守 `docs/product/00-术语与目录规范.md`：使用 `dev`（开发集）与 `holdout`（留出集）、`trigger`（触发评测）与 `execution`（执行评测），不再使用 `val`、`wf`、`trig` 等旧缩写，不使用生造黑话。
-- 候选生成与修改过程禁止读取 `datasets/<skill>/holdout/` 及其运行结果；一旦留出集结果被用于指导修改，该批留出集当场移入 `dev/`。
+- 上游技能源仓库（位于仓外只读目录，如 `../rustbot/`）只读，不在其中修改任何文件。交付只读补丁导出至 `<workspace>/deliveries/<skill>/<ver>/`。
+- 候选生成、线性修改与 GEPA 演化过程禁止读取 `<workspace>/datasets/<skill>/holdout/` 及其运行结果；一旦留出集结果用于指导修改，运行 `skill-rsi dataset rotate-holdout` 将该批留出集备份归档并单向迁入 `dev/`。
 - 文档使用简体中文，遵循 `tech-doc-style`。每项信息只在一处说明，其他文档按主题名称引用。
-- 讨论与执行分开。用户做出决定后，立即写入对应文档。
-- 版本、命令行、耗时等事实先实测再写，无法核实的标明未测；每题运行 3 次的小样本下，`±1` 次差异定性为“采样波动范围内持平”。
-- 工作区根目录是 git 仓库，但不推送，除非用户要求。删除用户已有文件前先列清单并等待确认。
+- 工作区是 Git 仓库，但不推送，除非用户要求。删除用户已有文件前先列清单并等待确认。
 
 ## 环境与统一入口
 
-- 操作系统：Windows 11。容器评测统一在专用 WSL 2 发行版 `RustPilot`（Ubuntu 24.04，12 核 / `7.7 GiB` 内存，Docker `29.1.3` + `docker-buildx 0.30.1`）中运行，基础镜像为全量 19 技能镜像 `pilot/rust-pilot-tools:0.4`（预装 `opencode 1.19.5`），`/srv/pilot/venv` 锁定运行 `Harbor 0.25.0`（运行脚本已解除对 `SkillEvaluator` 的代码依赖），宿主机 `uid=1000`（`pilot`）对齐容器内 `USER pilot`。
-- 跨宿主机文件同步、运行前预检、评测运行、版本冻结、留出集最终验收与审阅包导出优先通过统一 CLI `python scripts/harness.py <subcommand>` 执行（内置无 BOM 二进制传输与 LF 换行归一化，避免 PowerShell 管道引入 UTF-8 BOM）。
-- DeepSeek API 凭据保存在 `RustPilot` 内部 `/root/.pilot-secrets/deepseek.env`（权限 `600`，不入库、不进镜像、不输出密钥值）。
+- 执行后端自适应：Linux / macOS 默认通过 `LocalExecutor` 直接调用本地 Docker 与 Harbor；Windows 默认通过 `WslExecutor` 无 BOM 二进制流桥接 WSL 2（`wsl_distro` 通过全局配置或 `SKILL_RSI_WSL_DISTRO` 指定）。
+- 统一入口为安装后的 `skill-rsi <subcommand>`（或 `python -m skill_rsi <subcommand>`）；`python scripts/harness.py` 作为兼容转发脚本保留。
+- 模型 API 凭据保存在运行环境内部密钥文件（如 `/root/.pilot-secrets/llm.env`，权限 `600`，不入库、不进镜像、不输出密钥值）。

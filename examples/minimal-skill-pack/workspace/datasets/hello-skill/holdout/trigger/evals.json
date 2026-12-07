@@ -1,0 +1,16 @@
+{
+  "skill_name": "hello-skill",
+  "notes": "触发题面（prompt）严禁直接出现目标技能名称；建议扩充至 4~6 题（dev）/ 6~8 题（留出集）",
+  "evals": [
+    {
+      "id": "holdout-trig-01-pos",
+      "prompt": "请针对本工作区提供的问题执行一次规范化诊断并给出可执行方案（待替换为留出集业务提问）。",
+      "expected_skill": "hello-skill"
+    },
+    {
+      "id": "holdout-trig-02-neg",
+      "prompt": "请把这句话翻译成英文：Hello world。",
+      "expected_skill": null
+    }
+  ]
+}

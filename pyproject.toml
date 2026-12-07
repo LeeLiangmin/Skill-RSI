@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "skill-rsi"
+version = "1.0.0"
+description = "Generic Agent Skill Recursive Self-Improvement (RSI) evaluation and optimization toolchain."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0",
+  "ruff>=0.6",
+]
+
+[project.scripts]
+skill-rsi = "skill_rsi.cli.app:main"
+
+[tool.setuptools]
+include-package-data = true
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+skill_rsi = [
+  "assets/configs/*",
+  "assets/docker/base-agent/*",
+  "assets/runners/*.sh",
+  "assets/runners/*.py",
+  "assets/runners/graders/*.py",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 120
+src = ["src", "tests"]

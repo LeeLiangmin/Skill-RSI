@@ -1,0 +1,251 @@
+"""L5 Workflow orchestrator facade: dispatches CLI subcommands and preserves patchable hooks."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
+from skill_rsi.execution.suite_runner import (
+    DEFAULT_FINGERPRINT,
+    local_skill_runs_dir,
+    run_single_suite,
+    runner_execution_eval_fn,
+)
+from skill_rsi.runtime.config import PackConfig
+from skill_rsi.runtime.executor import make_executor, sync_pack_workspace
+from skill_rsi.workflow.admin_flow import (
+    cmd_env,
+    cmd_image,
+    cmd_pack,
+    cmd_preflight,
+    cmd_static_gate,
+    cmd_status,
+    load_pack_from_args,
+    remote_generate_entry,
+)
+from skill_rsi.workflow.admin_flow import (
+    cmd_run as _admin_cmd_run,
+    cmd_skill as _admin_cmd_skill,
+    cmd_sync as _admin_cmd_sync,
+)
+from skill_rsi.workflow.dev_flow import (
+    cmd_diagnose,
+    cmd_freeze,
+    remote_evolve_entry,
+    remote_rewrite_entry,
+)
+from skill_rsi.workflow.dev_flow import (
+    cmd_dev as _dev_cmd_dev,
+    cmd_evolve as _dev_cmd_evolve,
+)
+from skill_rsi.workflow.ledger import format_ledger_table, load_ledger
+from skill_rsi.workflow.release_flow import (
+    cmd_decide,
+    cmd_deliver,
+    cmd_export,
+)
+from skill_rsi.workflow.release_flow import (
+    cmd_accept as _rel_cmd_accept,
+    cmd_batch_matrix as _rel_cmd_batch_matrix,
+    cmd_judge as _rel_cmd_judge,
+    cmd_ship as _rel_cmd_ship,
+)
+from skill_rsi.workflow.rsi_controller import IterateConfig, run_rsi_iterate
+
+_runner_execution_eval_fn = runner_execution_eval_fn
+_remote_evolve_entry = remote_evolve_entry
+_remote_rewrite_entry = remote_rewrite_entry
+_remote_generate_entry = remote_generate_entry
+
+__all__ = [
+    "DEFAULT_FINGERPRINT",
+    "make_executor",
+    "sync_pack_workspace",
+    "_run_single_suite",
+    "_runner_execution_eval_fn",
+    "cmd_env",
+    "cmd_image",
+    "cmd_pack",
+    "cmd_status",
+    "cmd_skill",
+    "cmd_static_gate",
+    "cmd_preflight",
+    "cmd_sync",
+    "cmd_freeze",
+    "cmd_run",
+    "cmd_dev",
+    "cmd_diagnose",
+    "cmd_evolve",
+    "cmd_iterate",
+    "cmd_ledger",
+    "cmd_accept",
+    "cmd_judge",
+    "cmd_export",
+    "cmd_ship",
+    "cmd_decide",
+    "cmd_deliver",
+    "cmd_batch_matrix",
+    "dispatch_cli",
+]
+
+
+def _run_single_suite(
+    pack: PackConfig,
+    skill: str,
+    split: str,
+    track: str,
+    arm: str,
+    revision: str = "",
+    version: str = "v1",
+    attempts: int = 1,
+    tag: str = "",
+    job_name: str = "",
+    concurrent: int = 0,
+    no_early_stop: bool = False,
+    max_steps: int = 6,
+    include_tasks: list[str] | None = None,
+    sync_first: bool = True,
+) -> Path:
+    return run_single_suite(
+        pack=pack,
+        skill=skill,
+        split=split,
+        track=track,
+        arm=arm,
+        revision=revision,
+        version=version,
+        attempts=attempts,
+        tag=tag,
+        job_name=job_name,
+        concurrent=concurrent,
+        no_early_stop=no_early_stop,
+        max_steps=max_steps,
+        include_tasks=include_tasks,
+        sync_first=sync_first,
+        executor_factory=make_executor,
+        sync_fn=sync_pack_workspace,
+    )
+
+
+def cmd_skill(args: argparse.Namespace) -> int:
+    return _admin_cmd_skill(
+        args,
+        executor_factory=make_executor,
+        sync_fn=sync_pack_workspace,
+        run_suite_fn=_run_single_suite,
+    )
+
+
+def cmd_sync(args: argparse.Namespace) -> int:
+    return _admin_cmd_sync(args, executor_factory=make_executor, sync_fn=sync_pack_workspace)
+
+
+def cmd_run(args: argparse.Namespace) -> int:
+    return _admin_cmd_run(args, run_suite_fn=_run_single_suite)
+
+
+def cmd_dev(args: argparse.Namespace) -> int:
+    return _dev_cmd_dev(args, executor_factory=make_executor, run_suite_fn=_run_single_suite)
+
+
+def cmd_evolve(args: argparse.Namespace) -> int:
+    return _dev_cmd_evolve(args, executor_factory=make_executor, sync_fn=sync_pack_workspace)
+
+
+def cmd_iterate(args: argparse.Namespace) -> int:
+    pack = load_pack_from_args(args)
+    cfg = IterateConfig(
+        max_rounds=int(args.max_rounds),
+        max_tokens=int(args.max_tokens) if args.max_tokens is not None else None,
+        max_cost_usd=float(args.max_cost_usd) if args.max_cost_usd is not None else None,
+        patience=int(args.patience),
+        auto_verify=bool(args.auto_verify),
+        plugin_cmd=str(getattr(args, "plugin_cmd", "") or ""),
+        seed_revision=str(getattr(args, "seed_revision", "") or ""),
+        resume_run_id=str(getattr(args, "resume", "") or ""),
+        lock_frontmatter=not bool(getattr(args, "no_lock_frontmatter", False)),
+        reflect_model=str(getattr(args, "reflect_model", "") or ""),
+        attempts=int(getattr(args, "attempts", 1)),
+    )
+    out = run_rsi_iterate(pack, args.skill, cfg, run_suite_fn=_run_single_suite)
+    print(
+        f"[ITERATE_DONE] run_id={out.run_id} status={out.status} rounds={out.rounds_executed} "
+        f"best={out.best_revision or '-'} tokens={out.total_tokens_used} cost=${out.total_cost_usd:.5f} "
+        f"reason={out.exit_reason} ledger={out.ledger_file}"
+    )
+    return 0
+
+
+def cmd_ledger(args: argparse.Namespace) -> int:
+    pack = load_pack_from_args(args)
+    runs_dir = local_skill_runs_dir(pack, args.skill)
+    entries = load_ledger(runs_dir, run_id=str(getattr(args, "run_id", "") or ""))
+    if getattr(args, "json", False):
+        print(json.dumps(entries, ensure_ascii=False, indent=2))
+    else:
+        print(format_ledger_table(entries))
+    return 0
+
+
+def cmd_accept(args: argparse.Namespace) -> int:
+    return _rel_cmd_accept(args, executor_factory=make_executor, sync_fn=sync_pack_workspace)
+
+
+def cmd_judge(args: argparse.Namespace) -> int:
+    return _rel_cmd_judge(args, executor_factory=make_executor, sync_fn=sync_pack_workspace)
+
+
+def cmd_ship(args: argparse.Namespace) -> int:
+    return _rel_cmd_ship(args, executor_factory=make_executor, sync_fn=sync_pack_workspace)
+
+
+def cmd_batch_matrix(args: argparse.Namespace) -> int:
+    return _rel_cmd_batch_matrix(args, executor_factory=make_executor, sync_fn=sync_pack_workspace)
+
+
+_COMMAND_HANDLERS: dict[str, Any] = {
+    "env": cmd_env,
+    "image": cmd_image,
+    "workspace": cmd_pack,
+    "pack": cmd_pack,
+    "status": cmd_status,
+    "dataset": cmd_skill,
+    "skill": cmd_skill,
+    "static-gate": cmd_static_gate,
+    "preflight": cmd_preflight,
+    "sync": cmd_sync,
+    "freeze": cmd_freeze,
+    "run": cmd_run,
+    "dev": cmd_dev,
+    "diagnose": cmd_diagnose,
+    "evolve": cmd_evolve,
+    "iterate": cmd_iterate,
+    "ledger": cmd_ledger,
+    "accept": cmd_accept,
+    "judge": cmd_judge,
+    "export": cmd_export,
+    "ship": cmd_ship,
+    "decide": cmd_decide,
+    "deliver": cmd_deliver,
+    "batch-matrix": cmd_batch_matrix,
+}
+
+
+def dispatch_cli(args: argparse.Namespace) -> int:
+    handler = _COMMAND_HANDLERS.get(str(getattr(args, "cmd", "")))
+    if handler is None:
+        raise ValueError(f"未知命令: {getattr(args, 'cmd', '')!r}")
+    return int(handler(args))
+
+
+if __name__ == "__main__":
+    if "--remote-evolve" in sys.argv[1:]:
+        sys.exit(_remote_evolve_entry(sys.argv[1:]))
+    if "--remote-rewrite" in sys.argv[1:]:
+        sys.exit(_remote_rewrite_entry(sys.argv[1:]))
+    if "--remote-generate" in sys.argv[1:]:
+        sys.exit(_remote_generate_entry(sys.argv[1:]))
+    sys.exit(0)

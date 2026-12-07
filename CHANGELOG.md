@@ -1,0 +1,37 @@
+# Changelog
+
+## 1.0.0 (2026-12-07)
+
+### General Availability Release
+- Closed the qualitative `dev-judge` feedback loop (`DiagnosisGuidedRewriter`, `skill-rsi iterate --seed-revision`, task-level `summarize_judge_tasks` regression aggregation, and `parse_judge_json` malformed-quote recovery with automatic API retries in `evaluation/judge.py`).
+- Switched `evaluation` and `workflow` package `__init__.py` exports to PEP 562 lazy loading to eliminate `runpy` `RuntimeWarning` noise when executing submodules via `python -m`.
+- Completed end-to-end live WSL 2 + Docker verification across `rust-cicd` (`dev` 3x -> `freeze v1` -> `ship` 3x holdout -> blind A/B `judge` -> offline `REPORT.html` -> Human Gate 2 `reject` catching real `holdout-exec-03` overfitting) and cross-domain `py-ops` (`py-log-audit`).
+- Added top-level `skill-rsi -V` / `--version` CLI support and verified clean wheel/sdist builds plus external-venv installation smoke tests.
+
+## 1.0.0a3 (2026-12-07)
+
+### LLM Draft Generation & Cross-Domain Live Verification
+- Added built-in L4 LLM-assisted dataset generator `DraftTaskGenerator` (`src/skill_rsi/strategies/draft_generator.py`) with automatic clause extraction, disjoint `task_family` and workspace hash enforcement, `run_preflight` validation, and WSL `--remote-generate` delegation (`skill-rsi dataset generate --mode llm --verify-probes`).
+- Added Windows extended-length path helpers (`src/skill_rsi/core/fs.py`) to prevent `MAX_PATH` (`WinError 3`) failures during deep container artifact pulls and export tree copies.
+- Added WSL remote rewrite bridge (`--remote-rewrite` in `workflow/dev_flow.py`, `orchestrator.py`, and `rsi_controller.py`) so host-isolated secrets in WSL remain inaccessible to Windows.
+- Fixed baseline `ready_to_verify` early-exit bug (`evaluation/diagnosis.py`, `workflow/rsi_controller.py`), excluded generated candidate `CHANGELOG.md` from `evaluation/static_gate.py` and runner active skill copies, and verified cross-domain end-to-end closed loops on both `rust-cicd` and non-Rust `py-log-audit` (`skill-harness/base-agent:latest`).
+
+## 1.0.0a2 (2026-12-07)
+
+### Core Architecture & RSI Loop
+- Added unified `Objective` contract (`src/skill_rsi/core/objectives.py`) supporting `prune`, `enhance`, `repair`, and `adapt` modes across static and 6-rule dynamic gates.
+- Split monolithic `strategies/gepa.py` into reusable `patcher.py`, `pareto.py`, and `reflector.py` modules while preserving backward-compatible re-exports.
+- Added built-in `DiagnosisGuidedRewriter` (`strategies/diagnosis_rewriter.py`) for dev-only targeted single-round optimization.
+- Split `workflow/orchestrator.py` into `execution/suite_runner.py`, `workflow/admin_flow.py`, `workflow/dev_flow.py`, `workflow/release_flow.py`, and modular `cli/cmd_*.py` subpackages.
+- Implemented `skill-rsi iterate` controlled closed-loop controller (`workflow/rsi_controller.py`) with budget/patience early stopping, AC-10.2 static-gate pre-check, holdout lock enforcement, and JSONL checkpoint ledger (`workflow/ledger.py`, `skill-rsi ledger`).
+- Enhanced `export_review_pack()` to emit zero-external-dependency offline `REPORT.html` alongside `REPORT.md`.
+
+## 1.0.0a1 (2026-12-07)
+
+### Architecture & Packaging
+- Reorganized engine from prototype `harness_core/` + `scripts/harness.py` into standard `src/skill_rsi/` package with `pyproject.toml` and `skill-rsi` CLI entrypoint.
+- Packaged `runners/`, `docker/base-agent/`, and default config templates as internal `skill_rsi.assets` located via `runtime.assets` without `REPO_ROOT` assumptions.
+- Physically separated tool repository from experimental workspaces (`skill-rsi-experiments/`) and external upstream/reference repos (`rustbot/`, `SkillEvaluator/`).
+- Introduced `.artifacts/` process artifact layout (`candidates/`, `runs/`, `exports/`, `archive/`) separated from controlled workspace assets (`pack.toml`, `datasets/`, `state/`, `releases/`, `deliveries/`), with backward compatibility for flat legacy directories.
+- Implemented three-layer host/workspace/CLI config resolution (`~/.config/skill-rsi/config.toml` / `SKILL_RSI_CONFIG` -> `--workspace` / `SKILL_RSI_WORKSPACE` / upward `pack.toml` -> CLI flags) and removed `rustbot` / `RustPilot` hardcoding.
+- Added `examples/minimal-skill-pack/` and GitHub Actions CI workflow.
