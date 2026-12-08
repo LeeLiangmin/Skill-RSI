@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Monorepo consolidation
+- Merged the former standalone `skill-rsi-experiments` repository into `experiments/` with full history preserved; moved `research/` to `docs/research/`; added `docs/guide/端到端讲解手册.md`.
+- Added `${NAME}` path variables in `pack.toml` (environment variable first, then host config `[paths]` table); `env doctor` and `status` warn on unresolved variables. `rustbot` workspace now locates its out-of-repo upstream via `SKILL_RSI_RUSTBOT_ROOT`.
+- Fixed OS-dependent ordering in `compute_dir_tree_sha256` that made Windows-created holdout locks report `holdout_tampered` on Linux/macOS; ordering is now case-insensitive per path component, so existing locks verify unchanged on all platforms.
+- Consolidated built-in model/endpoint defaults into `skill_rsi.core.defaults`; shell runners now require an explicit `--model`.
+- Scaffolded `clauses.md` records the upstream path relative to the workspace instead of a host absolute path.
+- Added architecture checks (package must not reference `experiments/`; workspace relative paths must stay in-repo), hash-lock integrity tests for in-repo experiments, and CI checks for `py-ops` preflight and wheel/sdist exclusion of `experiments/`. CI now runs `pytest`.
+
 ## 1.0.0 (2026-12-07)
 
 ### General Availability Release
