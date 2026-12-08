@@ -103,7 +103,7 @@ a{color:var(--sys)}footer{color:var(--mute);font-size:14px}footer code{font-size
 </div></section>
 
 <footer class="band"><div class="wrap">
-实例：<a href="端到端实例-rust-tree.html">端到端实例：rust-tree</a>（真实产物原文）；逐字段说明见 <code>docs/guide/端到端样板与产物说明.md</code>，判定标准见 <code>docs/product/02-规格.md</code>，生成模块对应 <code>src/skill_rsi/</code> 下的源码路径。
+实例：<a href="端到端实例-rust-tree.html">端到端实例：rust-tree</a>（真实产物原文）；流程文字版见 <a href="端到端讲解手册.md">端到端讲解手册</a>，出卷与判卷见 <a href="../product/03-出卷与判卷.md">出卷与判卷</a>，产物路径规则见 <a href="../product/00-术语与目录规范.md">术语与目录规范</a>，逐字段说明见 <a href="端到端样板与产物说明.md">样板与产物说明</a>；生成模块对应 <code>src/skill_rsi/</code> 下的源码路径。
 </div></footer>
 
 <script>
@@ -119,7 +119,7 @@ const S=[
 {n:"出题与验题",cmd:"skill-rsi dataset generate --workspace <ws> --skill <s> --mode llm --verify-probes",hk:"auto",
  h:"无需人工。产出的是题集草案，等待步骤 2 审阅。",
  what:"L4 出题器拆解上游 SKILL.md 条款，生成触发题和执行题；L3 在容器里对每道执行题跑三探针：空跑必须失败、合理解必须通过、错误解必须在指定分项失败。",
- L:{L5:"workflow/admin_flow.py",L4:"strategies/draft_generator.py（或脚手架、外部插件）",L3:"evaluation/dataset_probes.py、preflight.py",L2:"runners/verify_dataset_probes.sh",L1:"runtime/executor.py"},
+ L:{L5:"workflow/admin_flow.py",L4:"strategies/draft_generator.py（或脚手架、外部插件）",L3:"evaluation/dataset_probes.py、preflight.py",L2:"assets/runners/verify_dataset_probes.sh",L1:"runtime/executor.py"},
  inp:"上游 SKILL.md 与配套文本、<ws>/pack.toml",
  A:[["<ws>/datasets/<s>/manifest.json","技能类型、竞争技能、必留词条、关键审阅题、契约列表","L4 strategies/draft_generator.py",1,""],
     ["<ws>/datasets/<s>/clauses.md","SKILL.md 条款拆解与精简边界","L4 strategies/draft_generator.py",1,""],
@@ -135,14 +135,15 @@ const S=[
 {n:"基线与改写",cmd:"skill-rsi dev baseline --workspace <ws> --skill <s>\n# 手动路径：写候选后\nskill-rsi dev check --workspace <ws> --skill <s> --revision v1-rc1\n# 自动路径\nskill-rsi iterate --workspace <ws> --skill <s> --max-rounds 4 --patience 2",hk:"op",
  h:"二选一：手动路径由人（或外部 Agent）按诊断写候选，用 dev check 评测；自动路径交给 iterate 无人值守迭代。全程只读 dev，不碰 holdout。",
  what:"先在 dev 上跑原版基线并生成诊断；每个候选先过静态门（字符数、必留词条、不含 scripts/），再在容器里评测、诊断，并给出分流建议（继续改写或进入复核）。",
- L:{H:"手动路径时写候选",L5:"workflow/dev_flow.py、rsi_controller.py、ledger.py",L4:"strategies/diagnosis_rewriter.py、gepa.py、外部插件",L3:"evaluation/summarize_run.py、diagnosis.py、static_gate.py",L2:"execution/suite_runner.py、runners/run_*_suite.sh",L1:"runtime/executor.py"},
+ L:{H:"手动路径时写候选",L5:"workflow/dev_flow.py、rsi_controller.py、ledger.py",L4:"strategies/diagnosis_rewriter.py、gepa.py、外部插件",L3:"evaluation/summarize_run.py、diagnosis.py、static_gate.py",L2:"execution/suite_runner.py、assets/runners/run_*_suite.sh",L1:"runtime/executor.py"},
  inp:"dev/ 题集、上游原版、上一轮诊断与取证快照（不读 holdout/）",
- A:[["<ws>/.artifacts/runs/<s>/dev-execution-<rev>/summary.json","执行评测汇总：通过率、契约、物理 Token、费用、工具效率、逐试次明细","L3 evaluation/summarize_run.py",0,""],
-    ["<ws>/.artifacts/runs/<s>/dev-execution-<rev>/artifacts/<task>/attempt-N/","取证快照：meta.json（最终回复、文件改动 diff）与 files/","L2 execution/suite_runner.py",0,""],
-    ["<ws>/.artifacts/runs/<s>/dev-trigger-<rev>/summary.json","触发评测汇总：漏触、误触","L3 evaluation/summarize_run.py",0,""],
+ A:[["<ws>/.artifacts/runs/<s>/dev-execution-<rev>[-Nx]/summary.json","执行评测汇总：通过率、契约、物理 Token、费用、工具效率、逐试次明细","L3 evaluation/summarize_run.py",0,""],
+    ["<ws>/.artifacts/runs/<s>/dev-execution-<rev>[-Nx]/artifacts/<task>/attempt-N/","取证快照：meta.json（最终回复、文件改动 diff）与 files/","L2 execution/suite_runner.py",0,""],
+    ["<ws>/.artifacts/runs/<s>/dev-trigger-<rev>[-Nx]/summary.json","触发评测汇总：漏触、误触（候选改了 frontmatter 或加 --with-trigger 时才跑）","L3 evaluation/summarize_run.py",0,""],
     ["<ws>/.artifacts/runs/<s>/diagnosis-<rev>.json","诊断：失败题与契约、Token 对比、字符数、分流建议 routing_hint","L3 evaluation/diagnosis.py",0,""],
     ["<ws>/.artifacts/candidates/<s>/v1-rcN/","候选：SKILL.md、配套文本与 CHANGELOG.md（改动说明）","L4 改写器，或人工",0,"",1],
-    ["<ws>/.artifacts/runs/<s>/ledger.jsonl","iterate 台账：每轮候选、累计 Token 与费用、停止原因（仅自动路径）","L5 workflow/ledger.py",0,""]]},
+    ["<ws>/.artifacts/runs/<s>/ledger.jsonl","iterate 台账：每轮候选、累计 Token 与费用、停止原因（仅自动路径）","L5 workflow/ledger.py",0,""],
+    ["<ws>/.artifacts/runs/<s>/evolve-<rev>/","GEPA 演化工作目录：evolution_trace.json、winner.SKILL.md.diff（仅 evolve）","L4 strategies/gepa.py",0,""]]},
 {n:"dev 复核",cmd:"skill-rsi dev verify --workspace <ws> --skill <s> --revision <rev>",hk:"auto",
  h:"无需人工。盲审判为证据不足的题会列出来，带入步骤 7 由人审阅。",
  what:"原版与候选在 dev 上各跑 3 次执行评测和触发评测，按 6 项准入条件判定；对关键审阅题做正反序双盲产物对照（反思与裁判模型独立配置）。",
@@ -150,7 +151,8 @@ const S=[
  inp:"dev/ 题集、原版与待复核候选",
  A:[["<ws>/.artifacts/runs/<s>/dev-{execution,trigger}-<rev>-3x/summary.json","3 次复核汇总（原版 original-3x 同理）","L3 evaluation/summarize_run.py",0,""],
     ["<ws>/.artifacts/runs/<s>/dev-gate-<rev>.json","dev 准入：verdict、reasons_reject、warnings、token_comparison","L3 evaluation/gate.py",0,""],
-    ["<ws>/.artifacts/runs/<s>/dev-judge-<rev>.json","双盲评审：quality_score、胜平负、可复现退化、证据不足题","L3 evaluation/judge.py",0,""]]},
+    ["<ws>/.artifacts/runs/<s>/dev-judge-<rev>.json","双盲评审：quality_score、胜平负、可复现退化、证据不足题","L3 evaluation/judge.py",0,""],
+    ["<ws>/.artifacts/runs/<s>/diagnosis-<rev>-3x.json","按 3x 结果生成的诊断（含 gate 与盲审回归），不覆盖 dev check 的 diagnosis-<rev>.json","L3 evaluation/diagnosis.py",0,""]]},
 {n:"冻结",cmd:"skill-rsi freeze --workspace <ws> --skill <s> --revision <rev> --version v1",hk:"op",
  h:"由操作者选定要冻结的候选并执行命令；不涉及评判，评判在步骤 7。",
  what:"再次核验哈希锁和静态门，把候选复制为只读定稿。",
@@ -160,9 +162,9 @@ const S=[
 {n:"留出集终验",cmd:"skill-rsi ship --workspace <ws> --skill <s> --version v1 --judge --change-summary \"<改写摘要>\"",hk:"auto",
  h:"无需人工。审阅包是给步骤 7 用的。",
  what:"依次执行：哈希锁校验 → accept（留出集上原版与定稿各跑 3 次执行评测和触发评测，自动判定 6 项准入）→ judge（双盲产物评审）→ export（导出审阅包）。",
- L:{L5:"workflow/release_flow.py",L3:"evaluation/summarize_run.py、gate.py、judge.py、export_report.py",L2:"runners/run_holdout_pair.sh",L1:"runtime/executor.py"},
+ L:{L5:"workflow/release_flow.py",L3:"evaluation/summarize_run.py、gate.py、judge.py、export_report.py",L2:"assets/runners/run_holdout_pair.sh",L1:"runtime/executor.py"},
  inp:"holdout/ 题集、上游原版、冻结定稿",
- A:[["<ws>/.artifacts/runs/<s>/holdout-{execution,trigger}-{original,release}-v1/","留出集运行结果：summary.json 与取证快照","L2 runners/run_holdout_pair.sh + L3 summarize_run.py",0,""],
+ A:[["<ws>/.artifacts/runs/<s>/holdout-{execution,trigger}-{original,release}-v1/","留出集运行结果：summary.json 与取证快照","L2 assets/runners/run_holdout_pair.sh + L3 summarize_run.py",0,""],
     ["<ws>/.artifacts/runs/<s>/holdout-gate-v1.json","留出集准入：定稿汇总 + gate（verdict、reasons_reject、token_comparison）","L3 evaluation/summarize_run.py（由 run_holdout_pair.sh 调用）",0,""],
     ["<ws>/.artifacts/runs/<s>/holdout-judge-v1.json","留出集双盲评审","L3 evaluation/judge.py",0,""],
     ["<ws>/.artifacts/exports/<s>/v1/REPORT.md","审阅报告：结论、分项得分卡、契约明细、逐题对照、环境清单","L3 evaluation/export_report.py",0,"",1],
