@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 from typing import Any, Callable
 
+from skill_rsi.core.defaults import DEFAULT_API_BASE, DEFAULT_META_MODEL, DEFAULT_SUBJECT_MODEL
 from skill_rsi.evaluation.preflight import run_preflight
 from skill_rsi.evaluation.static_gate import main as static_gate_cli_main
 from skill_rsi.execution.suite_runner import (
@@ -107,10 +108,10 @@ def remote_generate_entry(argv: list[str] | None = None) -> int:
     parser.add_argument("--goal-mode", default="prune")
     parser.add_argument("--min-token-reduction-pct", type=float, default=5.0)
     parser.add_argument("--sibling-skills", default="")
-    parser.add_argument("--reflect-model", default="deepseek-reasoner")
+    parser.add_argument("--reflect-model", default=DEFAULT_META_MODEL)
     parser.add_argument("--meta-api-base-env", default="OPENAI_BASE_URL")
     parser.add_argument("--meta-api-key-env", default="OPENAI_API_KEY")
-    parser.add_argument("--meta-default-api-base", default="https://api.deepseek.com/v1")
+    parser.add_argument("--meta-default-api-base", default=DEFAULT_API_BASE)
     parser.add_argument("--force", action="store_true")
     args = parser.parse_args(argv)
 
@@ -190,7 +191,7 @@ def cmd_pack(args: argparse.Namespace) -> int:
             out_dir=out_dir,
             base_image=args.base_image,
             agent=args.agent or "opencode",
-            model=args.model or "deepseek-compat/deepseek-flash",
+            model=args.model or DEFAULT_SUBJECT_MODEL,
             description=args.description,
             repo_root=None,
         )
@@ -235,6 +236,11 @@ def cmd_status(args: argparse.Namespace) -> int:
         for sname in target_names
     ]
     print(format_pack_status_table(pack, rows))
+    if pack.unresolved_path_vars:
+        print(
+            f"[WARN] pack.toml 引用的路径变量未定义: {', '.join(pack.unresolved_path_vars)}；"
+            "上游技能无法枚举。请设置同名环境变量，或在 ~/.config/skill-rsi/config.toml 的 [paths] 表中配置。"
+        )
     return 0
 
 

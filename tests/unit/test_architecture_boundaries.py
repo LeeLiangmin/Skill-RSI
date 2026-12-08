@@ -97,6 +97,45 @@ class ArchitectureBoundariesTest(unittest.TestCase):
                     f"禁止硬编码业务或旧包名在 {path.relative_to(REPO_ROOT)}",
                 )
 
+    def test_package_never_references_in_repo_experiments(self) -> None:
+        """单仓内 `experiments/` 与引擎源码目录隔离：包源码不得引用实验目录。"""
+        pattern = re.compile(r"(^|[^.\w])experiments/|skill-rsi-experiments")
+        for path in sorted(PKG_ROOT.rglob("*")):
+            if not path.is_file() or "__pycache__" in path.parts or path.suffix == ".pyc":
+                continue
+            if path.suffix in {".py", ".sh", ".toml", ".json", ".md"} or path.name == "Dockerfile":
+                text = path.read_text(encoding="utf-8", errors="replace")
+                self.assertIsNone(pattern.search(text), f"包源码禁止引用实验目录: {path.relative_to(REPO_ROOT)}")
+
+    def test_experiment_workspaces_stay_inside_repo(self) -> None:
+        """实验工作区 pack.toml 中的相对路径不得越出仓库根目录；仓外上游一律写作 `${NAME}` 变量。"""
+        import tomllib
+
+        exp_root = REPO_ROOT / "experiments" / "workspaces"
+        if not exp_root.is_dir():
+            self.skipTest("仓内无 experiments/workspaces")
+
+        def _iter_paths(raw: dict) -> list[str]:
+            up = raw.get("upstream") or {}
+            im = raw.get("image") or {}
+            vals = [str(x) for x in (up.get("roots") or [])]
+            vals += [str(v) for v in (im.get("context_staging") or {}).values()]
+            if im.get("dockerfile"):
+                vals.append(str(im["dockerfile"]))
+            return vals
+
+        for toml_path in sorted(exp_root.glob("*/pack.toml")):
+            raw = tomllib.loads(toml_path.read_text(encoding="utf-8"))
+            for value in _iter_paths(raw):
+                if value.startswith("${") or Path(value).is_absolute():
+                    self.assertFalse(Path(value).is_absolute(), f"{toml_path}: 禁止写死宿主机绝对路径 {value!r}")
+                    continue
+                resolved = (toml_path.parent / value).resolve()
+                self.assertTrue(
+                    resolved.is_relative_to(REPO_ROOT.resolve()),
+                    f"{toml_path.relative_to(REPO_ROOT)}: 相对路径 {value!r} 越出仓库，请改用 ${{NAME}} 变量",
+                )
+
 
 if __name__ == "__main__":
     unittest.main()

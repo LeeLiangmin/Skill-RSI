@@ -19,6 +19,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from skill_rsi.core.defaults import DEFAULT_API_BASE, DEFAULT_META_MODEL
+
 MAX_REPLY_CHARS = 4000
 MAX_DIFF_CHARS = 6000
 
@@ -449,12 +451,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--holdout-exec-rel", type=Path, required=True)
     parser.add_argument("--suite-dir", type=Path, default=None)
     parser.add_argument("--tasks", default="", help="Optional comma-separated task IDs to filter.")
-    parser.add_argument("--model", default="deepseek-reasoner", help="Judge model name (default: deepseek-reasoner)")
+    parser.add_argument("--model", default=DEFAULT_META_MODEL, help="Judge model name")
     parser.add_argument("--max-attempts", type=int, default=3)
     parser.add_argument("--price-file", type=Path, default=None)
     parser.add_argument("--api-base-env", default="OPENAI_BASE_URL")
     parser.add_argument("--api-key-env", default="OPENAI_API_KEY")
-    parser.add_argument("--default-api-base", default="https://api.deepseek.com/v1")
+    parser.add_argument("--default-api-base", default=DEFAULT_API_BASE)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
 

@@ -12,6 +12,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from skill_rsi.core.defaults import DEFAULT_SUBJECT_MODEL
 from skill_rsi.core.objectives import SUPPORTED_GOAL_MODES
 
 from .gate import evaluate_six_rule_gate
@@ -533,7 +534,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("job_dir", nargs="?", type=Path, help="Harbor job directory containing trial subdirs.")
     parser.add_argument("--compare", nargs=2, type=Path, metavar=("ORIG_SUMMARY", "CAND_SUMMARY"), help="Compare two existing summary.json files directly.")
     parser.add_argument("--price-file", type=Path, default=Path("/srv/pilot/configs/model-prices.json"), help="JSON price file (USD / 1M tokens).")
-    parser.add_argument("--model", default="deepseek-compat/deepseek-flash", help="Model key in price file.")
+    parser.add_argument("--model", default=DEFAULT_SUBJECT_MODEL, help="Model key in price file.")
     parser.add_argument("--skill", default="", help="Optional target skill name for trajectory activation detection.")
     parser.add_argument("--suite-dir", type=Path, help="Optional execution suite directory containing initial workspace files for diffing.")
     parser.add_argument("--no-artifacts", action="store_true", help="Skip exporting per-trial workspace & reply artifacts.")

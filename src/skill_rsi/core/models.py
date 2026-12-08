@@ -8,6 +8,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from .defaults import DEFAULT_API_BASE, DEFAULT_META_MODEL, DEFAULT_SUBJECT_MODEL
+
 
 def _default_price_file() -> Path:
     return Path(__file__).resolve().parents[1] / "assets" / "configs" / "model-prices.json"
@@ -48,6 +50,8 @@ class HostConfig:
     container_uid: int = 1000
     container_user: str = "pilot"
     price_file: Path = field(default_factory=_default_price_file)
+    # 宿主机 `[paths]` 表：供 pack.toml 中 `${NAME}` 路径变量引用（环境变量优先）
+    paths: dict[str, str] = field(default_factory=dict)
 
     def resolved_backend(self) -> str:
         if self.backend in {"local", "wsl"}:
@@ -59,11 +63,11 @@ class HostConfig:
 class MetaLLMSpec:
     """Configuration for offline/meta LLM roles (GEPA reflector & blind A/B judge)."""
 
-    reflect_model: str = "deepseek-reasoner"
-    judge_model: str = "deepseek-reasoner"
+    reflect_model: str = DEFAULT_META_MODEL
+    judge_model: str = DEFAULT_META_MODEL
     api_base_env: str = "OPENAI_BASE_URL"
     api_key_env: str = "OPENAI_API_KEY"
-    default_api_base: str = "https://api.deepseek.com/v1"
+    default_api_base: str = DEFAULT_API_BASE
     secrets_env_file: str = ""
 
 
@@ -73,14 +77,14 @@ class TargetSpec:
 
     preset: str = "opencode"
     harbor_agent: str = ""
-    model: str = "deepseek-compat/deepseek-flash"
+    model: str = DEFAULT_SUBJECT_MODEL
     api_base_env: str = ""
     api_key_env: str = ""
     default_api_base: str = ""
     agent_kwargs: dict[str, Any] = field(default_factory=dict)
     early_stop_capable: bool = True
-    judge_model: str = "deepseek-reasoner"
-    reflect_model: str = "deepseek-reasoner"
+    judge_model: str = DEFAULT_META_MODEL
+    reflect_model: str = DEFAULT_META_MODEL
 
     @property
     def fingerprint(self) -> str:
@@ -113,6 +117,8 @@ class PackConfig:
     goal: GoalSpec = field(default_factory=GoalSpec)
     eval_profile: str = "standard"
     default_trigger_workspace: dict[str, str] = field(default_factory=dict)
+    # pack.toml 中引用但宿主机未提供的 `${NAME}` 路径变量名
+    unresolved_path_vars: list[str] = field(default_factory=list)
 
     def _resolve_artifact_subdir(self, name: str) -> Path:
         """Prefer `.artifacts/<name>` layout, falling back to legacy flat layout if present."""

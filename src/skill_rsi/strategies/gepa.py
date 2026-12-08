@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from skill_rsi.core.defaults import DEFAULT_META_MODEL
 from skill_rsi.evaluation.static_gate import measure_skill_text
 
 from .pareto import (
@@ -546,7 +547,7 @@ class GepaSkillOptimizer:
             work_dir=Path(opts["work_dir"]),
             out_cand_dir=out_cand_dir,
             run_id=revision,
-            reflect_model=str(opts.get("reflect_model") or "deepseek-reasoner"),
+            reflect_model=str(opts.get("reflect_model") or DEFAULT_META_MODEL),
             base_url=str(opts["base_url"]),
             api_key=str(opts["api_key"]),
             seed_cand_dir=seed_cand_dir,

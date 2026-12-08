@@ -12,3 +12,7 @@ container_uid = 1000
 container_user = "pilot"
 # 留空时默认使用随包内置的 model-prices.json
 price_file = ""
+
+# 仓外只读上游源等宿主机相关路径；pack.toml 中写作 ${NAME}，同名环境变量优先
+[paths]
+# MY_SKILLS_ROOT = "/abs/path/to/upstream-skills"

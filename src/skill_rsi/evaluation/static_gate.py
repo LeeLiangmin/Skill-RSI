@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static gate checker for skill-prune-harness.
+"""Static gate checker for skill-rsi.
 
 Counts UTF-8 LF-normalized Unicode code points and bytes for SKILL.md and all
 supporting text assets (excluding executable scripts/), enforces length constraints,

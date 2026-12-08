@@ -1,7 +1,7 @@
 version = "1.0"
 
 [metadata]
-author_name = "skill-prune-harness"
+author_name = "skill-rsi"
 category = "skill-execution"
 difficulty = "easy"
 task_family = "holdout-smoke-hello-skill"

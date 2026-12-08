@@ -3,7 +3,7 @@
 - 所属技能包：`minimal-skill-pack`
 - 技能类型：`workflow`
 - 评测档位：`lite`
-- 上游路径：`g:\lee_space\code\skill-prune-harness\examples\minimal-skill-pack\upstream\hello-skill`
+- 上游路径（相对工作区）：`../upstream/hello-skill`
 - 上游文本总字符数（不含 `scripts/`）：`337`
 - 配套目录：`scripts=False`、`references=False`、`templates=False`
 

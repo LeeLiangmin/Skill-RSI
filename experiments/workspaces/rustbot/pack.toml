@@ -4,9 +4,10 @@ description = "rustbot engineer-pack (14) 与 expert-pack (5) 技能精简与自
 eval_profile = "standard"
 
 [upstream]
+# 上游只读技能源位于仓外：通过环境变量 SKILL_RSI_RUSTBOT_ROOT 或宿主配置 [paths] 表定位
 roots = [
-  "../../../rustbot/engineer-pack",
-  "../../../rustbot/expert-pack",
+  "${SKILL_RSI_RUSTBOT_ROOT}/engineer-pack",
+  "${SKILL_RSI_RUSTBOT_ROOT}/expert-pack",
 ]
 commit = "84078944"
 
@@ -19,11 +20,11 @@ container_readonly_root = "/opt/rustbot"
 preserve_readonly_subdirs = ["config", "mcp", "tools"]
 
 [image.context_staging]
-"rustbot-src/config" = "../../../rustbot/config"
-"rustbot-src/mcp" = "../../../rustbot/mcp"
-"rustbot-src/tools" = "../../../rustbot/tools"
-"rustbot-src/engineer-pack" = "../../../rustbot/engineer-pack"
-"rustbot-src/expert-pack" = "../../../rustbot/expert-pack"
+"rustbot-src/config" = "${SKILL_RSI_RUSTBOT_ROOT}/config"
+"rustbot-src/mcp" = "${SKILL_RSI_RUSTBOT_ROOT}/mcp"
+"rustbot-src/tools" = "${SKILL_RSI_RUSTBOT_ROOT}/tools"
+"rustbot-src/engineer-pack" = "${SKILL_RSI_RUSTBOT_ROOT}/engineer-pack"
+"rustbot-src/expert-pack" = "${SKILL_RSI_RUSTBOT_ROOT}/expert-pack"
 
 [subject]
 preset = "opencode"

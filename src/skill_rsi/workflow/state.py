@@ -17,11 +17,20 @@ EXCLUDED_TEXT_DIRS = {"scripts", "evals", "__pycache__", ".git"}
 
 
 def compute_dir_tree_sha256(root: Path) -> str:
-    """Compute deterministic LF-normalized SHA-256 across all non-transient files under `root`."""
+    """Compute deterministic LF-normalized SHA-256 across all non-transient files under `root`.
+
+    遍历顺序与操作系统无关：按逐级路径分量小写排序（与历史上在 Windows 锁版时的顺序一致，
+    使既有哈希锁在 Linux / macOS 上同样可校验），分量仅大小写不同时再以原文兜底。
+    """
     if not root.is_dir():
         return ""
+
+    def _order_key(path: Path) -> tuple[tuple[str, ...], tuple[str, ...]]:
+        parts = path.relative_to(root).parts
+        return tuple(x.lower() for x in parts), parts
+
     h = hashlib.sha256()
-    for p in sorted(root.rglob("*")):
+    for p in sorted(root.rglob("*"), key=_order_key):
         if "__pycache__" in p.parts or ".git" in p.parts or p.name == ".gitkeep":
             continue
         rel = p.relative_to(root).as_posix()

@@ -13,11 +13,11 @@ BASE_IMAGE="skill-harness/base-agent:latest"
 CONTAINER_RO_ROOT=""
 PRESERVE_RO_SUBDIRS=""
 AGENT_SPEC="preinstalled_opencode:PreinstalledOpenCode"
-MODEL_NAME="deepseek-compat/deepseek-flash"
+MODEL_NAME=""  # 由调用方（skill-rsi）按三层配置显式传入
 AGENT_AKS=()
 API_BASE_ENV="OPENAI_BASE_URL"
 API_KEY_ENV="OPENAI_API_KEY"
-DEFAULT_API_BASE="https://api.deepseek.com/v1"
+DEFAULT_API_BASE=""
 SECRETS_FILE=""
 VENV_DIR="/srv/pilot/venv"
 PRICE_FILE="/srv/pilot/configs/model-prices.json"
@@ -57,6 +57,11 @@ while [[ $# -gt 0 ]]; do
     *) echo "Unknown arg: $1" >&2; exit 2 ;;
   esac
 done
+
+if [[ -z "$MODEL_NAME" ]]; then
+  echo "必须通过 --model 指定被测模型（由 skill-rsi 按 pack.toml [subject] 传入）" >&2
+  exit 2
+fi
 
 if [ -z "$SUITE_DIR" ] || [ -z "$JOB_NAME" ] || [ -z "$SKILL_NAME" ] || [ -z "$JOBS_DIR" ]; then
   echo "Usage: $0 --suite DIR --job-name NAME --skill-name SKILL --jobs-dir DIR [--upstream-skill-dir DIR] [--skill-dir DIR | --no-skill]" >&2

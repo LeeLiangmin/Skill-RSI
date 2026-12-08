@@ -6,6 +6,8 @@ import json
 from dataclasses import dataclass
 from typing import Any
 
+from skill_rsi.core.defaults import DEFAULT_API_BASE
+
 from .config import TargetSpec
 
 
@@ -104,7 +106,7 @@ def resolve_harbor_agent_invocation(
     if target.preset == "opencode" and "/" in target.model and "opencode_config" not in target.agent_kwargs:
         prov, model_id = target.model.split("/", 1)
         if prov not in {"anthropic", "openai", "google"}:
-            base_val = default_api_base or "https://api.deepseek.com/v1"
+            base_val = default_api_base or DEFAULT_API_BASE
             default_api_base = base_val
             oc_cfg = {
                 "provider": {
