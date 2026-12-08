@@ -36,26 +36,27 @@ skill-rsi status --workspace experiments/workspaces/rustbot
 
 ## 仓库结构
 
-单仓双区：引擎区（`src/skill_rsi/`、`tests/`、`examples/`、`docs/`）与实验区（`experiments/`）同仓按目录隔离，被测上游技能源位于仓外。完整目录树与产物路径规则见[术语与目录规范](docs/product/00-术语与目录规范.md)，实验区内容与各技能试点进度见 [`experiments/README.md`](experiments/README.md)。
+单仓双区：引擎区（`src/skill_rsi/`、`tests/`、`examples/`、`docs/`）与实验区（`experiments/`）同仓按目录隔离，被测上游技能源位于仓外。完整目录树见[术语与目录规范](docs/product/00-术语与目录规范.md)，产物路径与文件结构见[产物结构](docs/product/06-产物结构.md)，实验区内容与各技能试点进度见 [`experiments/README.md`](experiments/README.md)。
 
 ## 文档
 
 按阅读顺序：
 
 1. [端到端讲解手册](docs/guide/端到端讲解手册.md)：流程总览，是唯一完整的步骤说明，包括每一步的命令、由人还是系统完成、写出什么，以及两道人工门禁和 `rust-cicd` 拦截案例。
-2. [出卷与判卷](docs/product/03-出卷与判卷.md)：一道题由哪些文件组成，Agent 作答如何被确定性判分，三探针如何校准判卷脚本，锁版如何防篡改。
-3. 用真实产物对照：
+2. [出卷与判卷](docs/product/03-出卷与判卷.md)：题集结构、三种出题方式、preflight 与三探针验题、锁版和判卷链路。
+3. [产物结构](docs/product/06-产物结构.md)：产物命名规则、每步产物清单，以及运行目录、诊断、准入、审阅包、状态与交付文件的字段。
+4. 用真实产物对照：
    - [端到端样板与产物说明](docs/guide/端到端样板与产物说明.md)：`rust-tree` 主线与 `rust-cicd` 对照中，各产物字段的取值。
    - [端到端流程图解](docs/guide/端到端流程图解.html)：交互式泳道图。
    - [端到端实例：rust-tree](docs/guide/端到端实例-rust-tree.html)：逐步摘录真实文件原文。
    - 两个 HTML 页面都可以离线打开。
-4. 规范与设计：
-   - [术语与目录规范](docs/product/00-术语与目录规范.md)：用语、目录树、产物全清单。
+5. 规范与设计：
+   - [术语与目录规范](docs/product/00-术语与目录规范.md)：用语、目录树。
    - [需求](docs/product/01-需求.md)：G-1～G-6。
    - [规格](docs/product/02-规格.md)：S-1～S-10，含准入条件与插件契约。
    - [架构设计](docs/product/04-架构设计.md)：五层架构与阶段状态机。
-5. [候选改写与技能包接入指南](docs/product/05-候选改写与技能包接入指南.md)：接入新技能包、改写方法与 5 路分流、策略插件。
-6. 调研：
+6. [候选改写与技能包接入指南](docs/product/05-候选改写与技能包接入指南.md)：接入新技能包、改写方法与 5 路分流、策略插件。
+7. 调研：
    - [Agent Skill 精简与重写研究综述](docs/research/skill-improvement-research.md)
    - [Skill 裁剪验证方法](docs/research/skill-pruning-validation.md)
-7. 历史资料：[产品化迁移与重构方案](docs/archive/06-产品化迁移与重构方案.md)，原型期迁移记录，不再维护。
+8. 历史资料：[产品化迁移与重构方案](docs/archive/06-产品化迁移与重构方案.md)，原型期迁移记录，不再维护。

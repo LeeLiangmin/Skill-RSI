@@ -4,7 +4,7 @@
 
 通用的 Agent Skill 递归自改进（Recursive Self-Improvement，RSI）与自动验收工具链（`skill-rsi`，原型期旧称 `skill-prune-harness`）。本仓为单仓双区：引擎区为 `src/skill_rsi/`（打包入口见 `pyproject.toml`）、`tests/{unit,integration}/`、`examples/minimal-skill-pack/` 与 `docs/`；实验区为 `experiments/`（真实技能包工作区、仓内合成上游样本与汇报归档）。过程产物（`.artifacts/`）与外部只读上游仓库不入库。
 
-标准用语、单仓双区目录树与产物命名规则见 `docs/product/00-术语与目录规范.md`，端到端流程见 `docs/guide/端到端讲解手册.md`，出卷与判卷见 `docs/product/03-出卷与判卷.md`；原型期迁移记录已归档至 `docs/archive/`。
+标准用语与单仓双区目录树见 `docs/product/00-术语与目录规范.md`，端到端流程见 `docs/guide/端到端讲解手册.md`，出卷与判卷见 `docs/product/03-出卷与判卷.md`，产物命名规则与文件结构见 `docs/product/06-产物结构.md`；原型期迁移记录已归档至 `docs/archive/`。
 
 ## 已确定的意图
 

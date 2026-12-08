@@ -12,7 +12,7 @@
 | `reports/` | 汇报幻灯片与原型期历史草稿（只作归档，见 [`reports/README.md`](reports/README.md)） | — |
 | `tools/` | 实验区辅助脚本：`pilot_overview.py` 重新生成下方试点总览表 | — |
 
-每个工作区顶层为受控资产（`pack.toml`、`docker/`、`datasets/`、`state/`、`releases/`、`deliveries/`、`scripts/`），过程产物位于 `.artifacts/`，不入 Git；各类产物的路径规则见[术语与目录规范](../docs/product/00-术语与目录规范.md#全清单)。锁版题集、`state/` 与 `deliveries/` 中的历史记录受哈希锁或审计约束，不做批量改名或路径替换。
+每个工作区顶层为受控资产（`pack.toml`、`docker/`、`datasets/`、`state/`、`releases/`、`deliveries/`、`scripts/`），过程产物位于 `.artifacts/`，不入 Git；各类产物的路径规则见[产物结构](../docs/product/06-产物结构.md)。锁版题集、`state/` 与 `deliveries/` 中的历史记录受哈希锁或审计约束，不做批量改名或路径替换。
 
 ## 试点总览
 
