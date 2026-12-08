@@ -54,6 +54,7 @@ from skill_rsi.workflow.release_flow import (
     cmd_ship as _rel_cmd_ship,
 )
 from skill_rsi.workflow.rsi_controller import IterateConfig, run_rsi_iterate
+from skill_rsi.workflow.stages import CONTRACTS, run_contract_command
 
 _runner_execution_eval_fn = runner_execution_eval_fn
 _remote_evolve_entry = remote_evolve_entry
@@ -206,40 +207,60 @@ def cmd_batch_matrix(args: argparse.Namespace) -> int:
     return _rel_cmd_batch_matrix(args, executor_factory=make_executor, sync_fn=sync_pack_workspace)
 
 
-_COMMAND_HANDLERS: dict[str, Any] = {
-    "env": cmd_env,
-    "image": cmd_image,
-    "workspace": cmd_pack,
-    "pack": cmd_pack,
-    "status": cmd_status,
-    "dataset": cmd_skill,
-    "skill": cmd_skill,
-    "static-gate": cmd_static_gate,
-    "preflight": cmd_preflight,
-    "sync": cmd_sync,
-    "freeze": cmd_freeze,
-    "run": cmd_run,
-    "dev": cmd_dev,
-    "diagnose": cmd_diagnose,
-    "evolve": cmd_evolve,
-    "iterate": cmd_iterate,
-    "ledger": cmd_ledger,
-    "accept": cmd_accept,
-    "judge": cmd_judge,
-    "export": cmd_export,
-    "ship": cmd_ship,
-    "decide": cmd_decide,
-    "deliver": cmd_deliver,
-    "batch-matrix": cmd_batch_matrix,
+# (组, 子命令) → 处理函数；组命令没有子命令时子命令为空字符串
+_COMMAND_HANDLERS: dict[tuple[str, str], Any] = {
+    ("env", "doctor"): cmd_env,
+    ("env", "setup"): cmd_env,
+    ("env", "prune"): cmd_env,
+    ("image", "build"): cmd_image,
+    ("workspace", "init"): cmd_pack,
+    ("workspace", "list"): cmd_pack,
+    ("workspace", "config"): cmd_pack,
+    ("workspace", "status"): cmd_status,
+    ("status", ""): cmd_status,
+    ("dataset", "generate"): cmd_skill,
+    ("dataset", "preflight"): cmd_preflight,
+    ("dataset", "lock"): cmd_skill,
+    ("dataset", "rotate-holdout"): cmd_skill,
+    ("dev", "baseline"): cmd_dev,
+    ("dev", "check"): cmd_dev,
+    ("dev", "optimize"): cmd_dev,
+    ("dev", "evolve"): cmd_evolve,
+    ("dev", "iterate"): cmd_iterate,
+    ("dev", "verify"): cmd_dev,
+    ("dev", "ledger"): cmd_ledger,
+    ("release", "freeze"): cmd_freeze,
+    ("release", "ship"): cmd_ship,
+    ("release", "decide"): cmd_decide,
+    ("release", "deliver"): cmd_deliver,
+    ("release", "batch-matrix"): cmd_batch_matrix,
+    ("tool", "run"): cmd_run,
+    ("tool", "diagnose"): cmd_diagnose,
+    ("tool", "static-gate"): cmd_static_gate,
+    ("tool", "accept"): cmd_accept,
+    ("tool", "judge"): cmd_judge,
+    ("tool", "export"): cmd_export,
+    ("tool", "sync"): cmd_sync,
 }
 
 
-def dispatch_cli(args: argparse.Namespace) -> int:
-    handler = _COMMAND_HANDLERS.get(str(getattr(args, "cmd", "")))
-    if handler is None:
-        raise ValueError(f"未知命令: {getattr(args, 'cmd', '')!r}")
-    return int(handler(args))
+def command_name(args: argparse.Namespace) -> str:
+    """分组写法的命令名，如 `release freeze`。"""
+    group = str(getattr(args, "cmd", ""))
+    action = str(getattr(args, f"{group}_action", "") or "")
+    return f"{group} {action}".strip()
 
+
+def dispatch_cli(args: argparse.Namespace) -> int:
+    group = str(getattr(args, "cmd", ""))
+    action = str(getattr(args, f"{group}_action", "") or "")
+    handler = _COMMAND_HANDLERS.get((group, action))
+    if handler is None:
+        raise ValueError(f"未知命令: {command_name(args)!r}")
+    name = command_name(args)
+    if name in CONTRACTS:
+        return run_contract_command(name, args, handler)
+    return int(handler(args))
 
 if __name__ == "__main__":
     if "--remote-evolve" in sys.argv[1:]:

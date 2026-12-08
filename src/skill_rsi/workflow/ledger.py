@@ -1,4 +1,4 @@
-"""Structured run & iteration ledger (`ledger.jsonl`) for `skill-rsi iterate` checkpoints."""
+"""Structured run & iteration ledger (`ledger.jsonl`) for `skill-rsi dev iterate` checkpoints."""
 
 from __future__ import annotations
 

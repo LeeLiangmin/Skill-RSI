@@ -1,4 +1,4 @@
-"""Environment, image, and sync CLI subcommands."""
+"""环境组：`env {doctor, setup, prune}` 与 `image build`。"""
 
 from __future__ import annotations
 
@@ -26,9 +26,3 @@ def register_env_commands(sub: argparse._SubParsersAction[argparse.ArgumentParse
     add_global_target_flags(sp_ib)
     sp_ib.add_argument("--base-agent", action="store_true", help="同时构建底层通用 skill-harness/base-agent:latest 镜像")
     sp_ib.add_argument("--no-cache", action="store_true")
-
-    sp_sy = sub.add_parser("sync", help="无 BOM 同步引擎、工作区配置与上游技能目录至执行后端")
-    add_global_target_flags(sp_sy)
-    sp_sy.add_argument("--skill", default="")
-    sp_sy.add_argument("--all-releases", action="store_true")
-    sp_sy.add_argument("--include-holdout", action="store_true")

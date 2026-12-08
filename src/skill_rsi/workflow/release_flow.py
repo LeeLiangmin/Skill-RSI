@@ -277,7 +277,7 @@ def cmd_decide(args: argparse.Namespace) -> int:
         )
     elif args.verdict == "adopt":
         print(
-            f"下一步：可运行 `skill-rsi deliver --workspace {pack.pack_dir} --skill {args.skill} --version {args.version}` 导出只读安全补丁包。"
+            f"下一步：可运行 `skill-rsi release deliver --workspace {pack.pack_dir} --skill {args.skill} --version {args.version}` 导出只读安全补丁包。"
         )
     return 0
 

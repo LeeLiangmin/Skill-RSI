@@ -241,14 +241,20 @@ def cmd_status(args: argparse.Namespace) -> int:
             pack.resolve_upstream_skill_dir(args.skill)
         target_names = [args.skill]
     else:
-        target_names = list(skills.keys())
+        # 上游技能与已有状态文件的技能（上游暂不可达时仍能看到已推进的技能）
+        recorded = sorted(p.stem for p in pack.state_dir.glob("*.json")) if pack.state_dir.is_dir() else []
+        target_names = list(dict.fromkeys([*skills.keys(), *recorded]))
 
     rows = [infer_skill_status(pack, sname) for sname in target_names]
-    print(format_pack_status_table(pack, rows))
+    if getattr(args, "json", False):
+        print(fio.dumps_json({"pack": pack.name, "target_fingerprint": pack.target.fingerprint, "skills": rows}), end="")
+    else:
+        print(format_pack_status_table(pack, rows))
     if pack.unresolved_path_vars:
         print(
             f"[WARN] pack.toml 引用的路径变量未定义: {', '.join(pack.unresolved_path_vars)}；"
-            "上游技能无法枚举。请设置同名环境变量，或在 ~/.config/skill-rsi/config.toml 的 [paths] 表中配置。"
+            "上游技能无法枚举。请设置同名环境变量，或在 ~/.config/skill-rsi/config.toml 的 [paths] 表中配置。",
+            file=sys.stderr,
         )
     return 0
 

@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from skill_rsi.core.defaults import DEFAULT_API_BASE, DEFAULT_SUBJECT_MODEL, DEFAULT_SUBJECT_PRESET
+from skill_rsi.core.errors import ExecutionEnvironmentError
 from skill_rsi.core.layout import (
     SUMMARY_FILE,
     job_name,
@@ -287,7 +288,7 @@ def runner_execution_eval_fn(
 
     proc = subprocess.run(cmd, check=False)
     if proc.returncode != 0:
-        raise RuntimeError(f"run_execution_suite.sh 执行失败 (job={job_name}, rc={proc.returncode})")
+        raise ExecutionEnvironmentError(f"run_execution_suite.sh 执行失败 (job={job_name}, rc={proc.returncode})")
     summary_path = jobs_dir / job_name / SUMMARY_FILE
     summary = json.loads(summary_path.read_text(encoding="utf-8-sig"))
     summary["_summary_path"] = summary_path

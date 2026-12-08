@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from skill_rsi.core import io as fio
+from skill_rsi.core.errors import PreconditionError
 from skill_rsi.core.layout import SUMMARY_FILE, skill_layout
 from skill_rsi.runtime.config import PackConfig
 from skill_rsi.runtime.executor import TEXT_SUFFIXES
@@ -46,7 +47,7 @@ def compute_dir_tree_sha256(root: Path) -> str:
     return h.hexdigest()
 
 
-class ImmutableArtifactError(RuntimeError):
+class ImmutableArtifactError(PreconditionError):
     """目标是不可变产物（冻结版本、交付包、锁版题集、归档）且已存在，拒绝覆盖。"""
 
 
@@ -232,8 +233,31 @@ def _latest_release(releases_dir: Path) -> str:
     return dirs[-1] if dirs else ""
 
 
-def infer_skill_status(pack: PackConfig, skill: str) -> dict[str, Any]:
-    """Infer workflow stage and concrete next CLI command for a single skill (standard paths only)."""
+# 技能阶段（顺序即流程顺序）；`holdout_tampered` 是阻断标记，不是阶段
+STAGES = (
+    "uninitialized",
+    "drafted",
+    "dataset_locked",
+    "baselined",
+    "candidate_ready",
+    "dev_checked",
+    "dev_verified",
+    "frozen",
+    "holdout_done",
+    "accepted",
+    "adopted",
+    "rejected",
+    "delivered",
+)
+POST_LOCK_STAGES = frozenset(STAGES[STAGES.index("dataset_locked"):])
+RELEASED_STAGES = frozenset({"frozen", "holdout_done", "accepted", "adopted", "delivered"})
+
+
+def infer_stage_from_disk(pack: PackConfig, skill: str) -> dict[str, Any]:
+    """按 `v1.0` 规则由磁盘产物推断阶段（不考虑哈希锁是否一致）。
+
+    用于状态文件尚无 `stage` 时的展示，以及第一个推进阶段的命令补写阶段（`migrate`）。
+    """
     lay = skill_layout(pack, skill)
     runs_dir = lay.runs_dir
     ds_dir = lay.dataset_dir
@@ -241,19 +265,16 @@ def infer_skill_status(pack: PackConfig, skill: str) -> dict[str, Any]:
     has_dev = (ds_dir / "dev" / "trigger" / "evals.json").is_file() and (ds_dir / "dev" / "execution").is_dir()
     has_holdout = (ds_dir / "holdout" / "trigger" / "evals.json").is_file() and (ds_dir / "holdout" / "execution").is_dir()
     state = load_skill_state(pack, skill)
-    lock_ok, lock_msg = verify_holdout_lock(pack, skill)
     is_locked = isinstance(state.get("dataset_lock"), dict) and bool(state["dataset_lock"].get("holdout_sha256"))
 
     latest_cand = _latest_revision(lay.candidates_dir)
     latest_rel = _latest_release(lay.releases_dir)
-
     decisions = list(state.get("decisions") or [])
     last_decision = decisions[-1] if decisions else None
 
     has_dev_base = runs_dir.is_dir() and any(
         (p / SUMMARY_FILE).is_file() and not p.name.endswith("-smoke") for p in runs_dir.glob("dev-execution-original*")
     )
-
     cand_verified = False
     cand_checked = False
     if latest_cand and runs_dir.is_dir():
@@ -262,76 +283,125 @@ def infer_skill_status(pack: PackConfig, skill: str) -> dict[str, Any]:
             for p in runs_dir.iterdir()
         )
         cand_checked = cand_verified or any(
-            p.is_dir() and p.name.startswith(f"dev-execution-{latest_cand}")
-            for p in runs_dir.iterdir()
+            p.is_dir() and p.name.startswith(f"dev-execution-{latest_cand}") for p in runs_dir.iterdir()
         )
-
     gate_doc = _load_json_safe(lay.holdout_gate_file(latest_rel)) if latest_rel else None
     has_export = bool(latest_rel and (lay.export_dir(latest_rel) / "REPORT.md").is_file())
 
     stage = "uninitialized"
     verdict = "-"
-    ws_flag = f"--workspace {pack.pack_dir}"
-    next_cmd = f"skill-rsi dataset init {ws_flag} --skill {skill}"
-
-    if last_decision and last_decision.get("verdict") == "adopt":
-        stage = "adopted"
-        ver = str(last_decision.get("version") or latest_rel or "v1")
-        verdict = f"adopt ({ver})"
-        if (lay.delivery_dir(ver) / f"{skill}-{ver}.patch").is_file():
-            next_cmd = "已完成交付（全部完成后跑 batch-matrix）"
+    version = latest_rel
+    if last_decision and last_decision.get("verdict") in {"adopt", "reject"}:
+        version = str(last_decision.get("version") or latest_rel or "v1")
+        if last_decision["verdict"] == "adopt":
+            delivered = (lay.delivery_dir(version) / f"{skill}-{version}.patch").is_file()
+            stage = "delivered" if delivered else "adopted"
+            verdict = f"adopt ({version})"
         else:
-            next_cmd = f"skill-rsi deliver {ws_flag} --skill {skill} --version {ver}"
-    elif last_decision and last_decision.get("verdict") == "reject":
-        stage = "rejected"
-        verdict = f"reject ({last_decision.get('version', '')})"
-        next_cmd = f"skill-rsi dataset rotate-holdout {ws_flag} --skill {skill}"
-    elif not lock_ok:
-        stage = "holdout_tampered"
-        verdict = "holdout_tampered"
-        next_cmd = f"skill-rsi dataset lock {ws_flag} --skill {skill}"
+            stage = "rejected"
+            verdict = f"reject ({version})"
     elif gate_doc is not None or has_export:
         stage = "accepted" if has_export else "holdout_done"
         g = (gate_doc or {}).get("gate") or {}
         verdict = str(g.get("verdict_code") or ("adopt" if has_export else "-"))
-        ver = latest_rel or "v1"
-        if not has_export:
-            next_cmd = f"skill-rsi export {ws_flag} --skill {skill} --version {ver} --change-summary \"<摘要>\""
-        else:
-            next_cmd = f"skill-rsi decide {ws_flag} --skill {skill} --version {ver} --verdict adopt"
     elif latest_rel:
         stage = "frozen"
-        next_cmd = f"skill-rsi ship {ws_flag} --skill {skill} --version {latest_rel} --change-summary \"<摘要>\""
     elif cand_verified and latest_cand:
         stage = "dev_verified"
         dg = _load_json_safe(lay.dev_gate_file(latest_cand))
         if dg and isinstance(dg.get("gate"), dict):
             verdict = f"dev:{dg['gate'].get('verdict_code', '-')}"
-        next_cmd = f"skill-rsi freeze {ws_flag} --skill {skill} --revision {latest_cand} --version v1"
     elif cand_checked and latest_cand:
         stage = "dev_checked"
-        next_cmd = f"skill-rsi dev verify {ws_flag} --skill {skill} --revision {latest_cand}"
     elif latest_cand:
         stage = "candidate_ready"
-        next_cmd = f"skill-rsi dev check {ws_flag} --skill {skill} --revision {latest_cand}"
     elif has_dev_base:
         stage = "baselined"
-        next_cmd = f"生成 {lay.candidate_dir('v1-rc1')} 后运行 dev check"
     elif is_locked:
         stage = "dataset_locked"
-        next_cmd = f"skill-rsi dev baseline {ws_flag} --skill {skill}"
     elif has_manifest and has_dev and has_holdout:
         stage = "drafted"
-        next_cmd = f"skill-rsi dataset lock {ws_flag} --skill {skill}"
+    return {"stage": stage, "revision": latest_cand, "version": version, "verdict": verdict}
 
+
+def next_command(pack: PackConfig, skill: str, stage: str, revision: str = "", version: str = "") -> str:
+    """按阶段给出建议的下一条命令（分组写法）。"""
+    ws = f"--workspace {pack.pack_dir} --skill {skill}"
+    rev = revision or "v1-rc1"
+    ver = version or "v1"
+    return {
+        "uninitialized": f"skill-rsi dataset generate {ws}",
+        "drafted": f"skill-rsi dataset lock {ws}",
+        "dataset_locked": f"skill-rsi dev baseline {ws}",
+        "baselined": f"skill-rsi dev iterate {ws}",
+        "candidate_ready": f"skill-rsi dev check {ws} --revision {rev}",
+        "dev_checked": f"skill-rsi dev verify {ws} --revision {rev}",
+        "dev_verified": f"skill-rsi release freeze {ws} --revision {rev} --version {ver}",
+        "frozen": f'skill-rsi release ship {ws} --version {ver} --change-summary "<摘要>"',
+        "holdout_done": f'skill-rsi release ship {ws} --version {ver} --change-summary "<摘要>"',
+        "accepted": f"skill-rsi release decide {ws} --version {ver} --verdict adopt|reject|retest",
+        "adopted": f"skill-rsi release deliver {ws} --version {ver}",
+        "rejected": f"skill-rsi dataset rotate-holdout {ws}（已查看留出集错题时）或 skill-rsi dev iterate {ws}",
+        "delivered": "已交付（整批完成后运行 skill-rsi release batch-matrix）",
+    }.get(stage, "-")
+
+
+def stage_inconsistencies(pack: PackConfig, skill: str, state: dict[str, Any]) -> list[str]:
+    """核对记录的阶段与受控资产（题集锁、冻结版本、裁决、交付目录），返回差异说明。"""
+    stage = str(state.get("stage") or "")
+    if not stage:
+        return []
+    lay = skill_layout(pack, skill)
+    version = str(state.get("version") or "")
+    issues: list[str] = []
+    locked = isinstance(state.get("dataset_lock"), dict) and bool(state["dataset_lock"].get("holdout_sha256"))
+    if stage in POST_LOCK_STAGES and not locked:
+        issues.append(f"阶段为 {stage}，但状态文件没有题集锁")
+    if stage in {"uninitialized", "drafted"} and locked:
+        issues.append(f"阶段为 {stage}，但题集已锁版")
+    if stage in RELEASED_STAGES and not (version and (lay.release_dir(version) / "SKILL.md").is_file()):
+        issues.append(f"阶段为 {stage}，但冻结版本目录缺失: {pack.rel(lay.release_dir(version or '<version>'))}")
+    if stage in {"adopted", "delivered", "rejected"}:
+        decision = latest_decision_for(state, version) if version else None
+        expected = "reject" if stage == "rejected" else "adopt"
+        if decision is None or decision.get("verdict") != expected:
+            got = decision.get("verdict") if decision else "无裁决"
+            issues.append(f"阶段为 {stage}，但 {version or '当前版本'} 的最近一次裁决为 {got!r}")
+    if stage == "delivered" and not (version and lay.delivery_dir(version).is_dir()):
+        issues.append(f"阶段为 delivered，但交付目录缺失: {pack.rel(lay.delivery_dir(version or '<version>'))}")
+    return issues
+
+
+def infer_skill_status(pack: PackConfig, skill: str) -> dict[str, Any]:
+    """技能状态：优先读取状态文件记录的阶段，没有记录时按磁盘产物推断。"""
+    state = load_skill_state(pack, skill)
+    disk = infer_stage_from_disk(pack, skill)
+    recorded = str(state.get("stage") or "")
+    stage = recorded or disk["stage"]
+    revision = str(state.get("revision") or disk["revision"] or "")
+    version = str(state.get("version") or disk["version"] or "")
+    issues = stage_inconsistencies(pack, skill, state)
+    lock_ok, lock_msg = verify_holdout_lock(pack, skill)
+    is_locked = isinstance(state.get("dataset_lock"), dict) and bool(state["dataset_lock"].get("holdout_sha256"))
+    tampered = is_locked and not lock_ok
+    if tampered:
+        next_cmd = f"holdout 哈希锁不一致，先恢复 holdout/ 原内容（{lock_msg}）"
+    elif issues:
+        next_cmd = "记录的阶段与产物不一致，请人工核对：" + "；".join(issues)
+    else:
+        next_cmd = next_command(pack, skill, stage, revision, version)
     return {
         "skill": skill,
-        "stage": stage,
+        "stage": "inconsistent" if issues else stage,
+        "recorded_stage": recorded or None,
+        "stage_source": "state" if recorded else "inferred",
+        "issues": issues,
         "locked": is_locked and lock_ok,
+        "tampered": tampered,
         "lock_note": lock_msg,
-        "latest_cand": latest_cand or "-",
-        "latest_release": latest_rel or "-",
-        "verdict": verdict,
+        "latest_cand": revision or "-",
+        "latest_release": version or "-",
+        "verdict": disk["verdict"],
         "next_cmd": next_cmd,
     }
 
@@ -339,15 +409,18 @@ def infer_skill_status(pack: PackConfig, skill: str) -> dict[str, Any]:
 def format_pack_status_table(pack: PackConfig, rows: list[dict[str, Any]]) -> str:
     lines = [
         f"=== Pack Status: {pack.name} (target={pack.target.fingerprint}, profile={pack.eval_profile}, skills={len(rows)}) ===",
-        f"{'Skill':24s} {'Stage':16s} {'Lock':5s} {'Cand':10s} {'Rel':6s} {'Verdict':14s} Next Step",
+        f"{'Skill':24s} {'Stage':16s} {'Lock':8s} {'Cand':10s} {'Rel':6s} {'Verdict':14s} Next Step",
         "-" * 112,
     ]
     for r in rows:
-        lock_s = "yes" if r["locked"] else "no"
+        lock_s = "TAMPERED" if r["tampered"] else ("yes" if r["locked"] else "no")
+        stage_s = r["stage"] if r["stage_source"] == "state" or r["stage"] == "inconsistent" else f"{r['stage']}*"
         lines.append(
-            f"{r['skill']:24s} {r['stage']:16s} {lock_s:5s} {r['latest_cand']:10s} "
+            f"{r['skill']:24s} {stage_s:16s} {lock_s:8s} {r['latest_cand']:10s} "
             f"{r['latest_release']:6s} {r['verdict']:14s} {r['next_cmd']}"
         )
+    if any(r["stage_source"] == "inferred" and r["stage"] != "inconsistent" for r in rows):
+        lines.append("* 状态文件尚无阶段记录，按磁盘产物推断；下一条推进阶段的命令会补写阶段。")
     return "\n".join(lines)
 
 
@@ -429,7 +502,7 @@ def deliver_release_patch(
         got = decision.get("verdict") if decision else "无裁决"
         raise PermissionError(
             f"{skill} {version} 的最近一次人工裁决为 {got!r}，只有 adopt 的版本可以交付"
-            f"（先运行 skill-rsi decide --verdict adopt）。"
+            f"（先运行 skill-rsi release decide --verdict adopt）。"
         )
     orig_dir = pack.resolve_upstream_skill_dir(skill)
     rel_dir = pack.resolve_release_dir(skill, version)

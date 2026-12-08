@@ -1,4 +1,4 @@
-"""L5 Development-split loop commands (`dev`, `diagnose`, `evolve`, `freeze`)."""
+"""L5 Development-split loop commands (`dev`, `tool diagnose`, `dev evolve`, `release freeze`)."""
 
 from __future__ import annotations
 
@@ -71,7 +71,7 @@ def cmd_freeze(args: argparse.Namespace) -> int:
                 f"ERROR: 缺少开发集 3x 复核结果 {dev_gate_p}，禁止冻结（请先运行 `dev verify` 或显式传 --allow-unverified）。",
                 file=sys.stderr,
             )
-            return 1
+            return 3
         dev_gate_doc = load_json(dev_gate_p)
         verdict_code = ((dev_gate_doc.get("gate") or {}).get("verdict_code")) or ""
         if verdict_code != "adopt":
@@ -453,7 +453,7 @@ def cmd_dev(
             print(f"[DEV_OPTIMIZE] strategy={res.strategy_name} candidate={res.candidate_dir}")
             return 0
         print(
-            "内置 L4 改写默认采用 `skill-rsi iterate`、`skill-rsi evolve` 或传入 `--plugin-cmd` 调用外部改写器。"
+            "内置 L4 改写默认采用 `skill-rsi dev iterate`、`skill-rsi dev evolve` 或传入 `--plugin-cmd` 调用外部改写器。"
         )
         return 0
 

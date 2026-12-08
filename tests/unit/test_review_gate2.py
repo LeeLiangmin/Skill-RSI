@@ -19,7 +19,7 @@ from skill_rsi.evaluation.export_report import _render_offline_html_report, avg_
 from skill_rsi.evaluation.token_metrics import compute_physical_token_comparison  # noqa: E402
 from skill_rsi.execution.suite_runner import local_skill_runs_dir  # noqa: E402
 from skill_rsi.runtime.config import load_pack_config  # noqa: E402
-from tests._workspace import init_test_workspace  # noqa: E402
+from tests._workspace import init_test_workspace, set_stage  # noqa: E402
 from skill_rsi.workflow.state import load_skill_state, record_decision  # noqa: E402
 
 SAMPLE_RUNS = REPO_ROOT / "workspaces/rustbot/samples/rust-tree-e2e/artifacts/runs/rust-tree"
@@ -92,8 +92,9 @@ class DecideRegressionAckTest(unittest.TestCase):
             runs = local_skill_runs_dir(pack, "demo-skill")
             runs.mkdir(parents=True, exist_ok=True)
             (runs / "holdout-judge-v1.json").write_text(json.dumps({"reproducible_regressions": REGRESSIONS}), encoding="utf-8")
+            set_stage(pack, "demo-skill", "accepted", version="v1")
             env = {**os.environ, "PYTHONPATH": str(SRC_DIR)}
-            base = [sys.executable, "-m", "skill_rsi", "decide", "--workspace", str(ws), "--skill", "demo-skill", "--version", "v1", "--verdict", "adopt", "--note", "已审阅"]
+            base = [sys.executable, "-m", "skill_rsi", "release", "decide", "--workspace", str(ws), "--skill", "demo-skill", "--version", "v1", "--verdict", "adopt", "--note", "已审阅"]
             r = subprocess.run(base, capture_output=True, text=True, env=env)
             self.assertNotEqual(r.returncode, 0)
             self.assertIn("holdout-exec-03-x", r.stdout + r.stderr)

@@ -1,4 +1,4 @@
-"""L5 Controlled Recursive Self-Improvement (`skill-rsi iterate`) loop controller."""
+"""L5 Controlled Recursive Self-Improvement (`skill-rsi dev iterate`) loop controller."""
 
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ from skill_rsi.workflow.state import load_skill_state, verify_holdout_lock
 
 @dataclass
 class IterateConfig:
-    """Budget, early-stopping, and strategy configuration for `skill-rsi iterate`."""
+    """Budget, early-stopping, and strategy configuration for `skill-rsi dev iterate`."""
 
     max_rounds: int = 4
     max_tokens: int | None = None

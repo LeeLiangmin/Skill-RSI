@@ -134,7 +134,7 @@ skill-rsi image build --workspace $W
 
 ```bash
 python $W/generators/build_rust_tree_dataset.py
-skill-rsi preflight --workspace $W --skill $S
+skill-rsi dataset preflight --workspace $W --skill $S
 ```
 
 写出：
@@ -153,7 +153,7 @@ skill-rsi preflight --workspace $W --skill $S
 skill-rsi dataset lock --workspace $W --skill $S --verify-probes --require-oracle
 ```
 
-写出：`$W/deliverables/state/rust-tree.json` 的 `dataset_lock`，其中 `holdout_sha256` 以 `b3a6bf671402` 开头，`dev_sha256` 以 `73d3344844ba` 开头。此后题集的任何字节变化都会使 `status`、`freeze`、`ship` 拒绝继续。
+写出：`$W/deliverables/state/rust-tree.json` 的 `dataset_lock`，其中 `holdout_sha256` 以 `b3a6bf671402` 开头，`dev_sha256` 以 `73d3344844ba` 开头。此后题集的任何字节变化都会使 `status`、`release freeze`、`release ship` 拒绝继续。
 
 ### 步骤 3：基线诊断与候选改写
 
@@ -239,7 +239,7 @@ skill-rsi dev verify --workspace $W --skill $S --revision v1-rc2
 把通过复核的候选锁定为只读定稿。冻结前再次核验哈希锁和静态门。
 
 ```bash
-skill-rsi freeze --workspace $W --skill $S --revision v1-rc2 --version v1
+skill-rsi release freeze --workspace $W --skill $S --revision v1-rc2 --version v1
 ```
 
 写出：`$W/deliverables/releases/rust-tree/v1/`，内容为 `SKILL.md`、`templates/config.toml`、`templates/report.md`，共 7,343 个字符。
@@ -249,7 +249,7 @@ skill-rsi freeze --workspace $W --skill $S --revision v1-rc2 --version v1
 第一次使用留出集。原版与定稿配对运行 3 次，做准入判定和双盲产物评审，并导出审阅包。
 
 ```bash
-skill-rsi ship --workspace $W --skill $S --version v1 --judge --change-summary "<改写摘要>"
+skill-rsi release ship --workspace $W --skill $S --version v1 --judge --change-summary "<改写摘要>"
 ```
 
 写出：
@@ -299,7 +299,7 @@ skill-rsi ship --workspace $W --skill $S --version v1 --judge --change-summary "
 审阅人阅读审阅包后作出裁决。
 
 ```bash
-skill-rsi decide --workspace $W --skill $S --version v1 --verdict adopt --note "<理由>"
+skill-rsi release decide --workspace $W --skill $S --version v1 --verdict adopt --note "<理由>"
 ```
 
 写出：样板/`exports/rust-tree/v1/decision.json`，同时追加到 `$W/deliverables/state/rust-tree.json` 的 `decisions[]`。
@@ -311,7 +311,7 @@ skill-rsi decide --workspace $W --skill $S --version v1 --verdict adopt --note "
 导出只读补丁，不修改上游。由人在上游仓库检查后决定是否应用。
 
 ```bash
-skill-rsi deliver --workspace $W --skill $S --version v1
+skill-rsi release deliver --workspace $W --skill $S --version v1
 ```
 
 写出 `$W/deliverables/deliveries/rust-tree/v1/`，并追加到 `state/rust-tree.json` 的 `deliveries[]`：
@@ -330,5 +330,5 @@ skill-rsi deliver --workspace $W --skill $S --version v1
 
 1. `skill-rsi status --workspace $W`：一行一个技能，显示阶段、锁、最新候选、定稿、裁决和建议的下一条命令。
 2. `$W/deliverables/state/<skill>.json`：审计记录，包括锁、裁决、轮转和交付。
-3. `$W/.artifacts/runs/<skill>/diagnosis-<rev>.json` 和 `ledger.jsonl`：每轮诊断与迭代消耗。
-4. `$W/.artifacts/exports/<skill>/<ver>/REPORT.md`：最终结论与证据。
+3. `$W/.artifacts/runs/<fp>/<skill>/diagnosis-<rev>.json` 和 `ledger.jsonl`：每轮诊断与迭代消耗。
+4. `$W/.artifacts/exports/<fp>/<skill>/<ver>/REPORT.md`：最终结论与证据。

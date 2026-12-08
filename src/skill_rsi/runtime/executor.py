@@ -8,6 +8,7 @@ import tarfile
 from pathlib import Path, PurePosixPath
 
 from skill_rsi.core import io as fio
+from skill_rsi.core.errors import ExecutionEnvironmentError
 from skill_rsi.core.fs import win_long_path
 from skill_rsi.core.layout import (
     remote_pack_toml_rel,
@@ -122,7 +123,7 @@ class LocalExecutor(BaseExecutor):
         )
         if check and proc.returncode != 0:
             err = (proc.stderr or b"").decode("utf-8", errors="replace").strip()
-            raise RuntimeError(f"本地命令退出码非零 ({proc.returncode}): {err}")
+            raise ExecutionEnvironmentError(f"本地命令退出码非零 ({proc.returncode}): {err}")
         return proc
 
     def push_trees(self, mappings: list[tuple[Path, str]]) -> int:
@@ -201,7 +202,7 @@ class WslExecutor(BaseExecutor):
         )
         if check and proc.returncode != 0:
             err = (proc.stderr or b"").decode("utf-8", errors="replace").strip()
-            raise RuntimeError(f"WSL ({distro}) 命令退出码非零 ({proc.returncode}): {err}")
+            raise ExecutionEnvironmentError(f"WSL ({distro}) 命令退出码非零 ({proc.returncode}): {err}")
         return proc
 
     def push_trees(self, mappings: list[tuple[Path, str]]) -> int:
@@ -228,7 +229,7 @@ class WslExecutor(BaseExecutor):
             check=False,
         )
         if proc.returncode != 0:
-            raise RuntimeError(f"同步至 WSL ({distro}) 失败 (exit={proc.returncode})")
+            raise ExecutionEnvironmentError(f"同步至 WSL ({distro}) 失败 (exit={proc.returncode})")
         return len(tar_bytes)
 
     def remove_path(self, rel_path: str) -> None:
@@ -246,7 +247,7 @@ class WslExecutor(BaseExecutor):
         )
         if proc.returncode != 0:
             err = proc.stderr.decode("utf-8", errors="replace").strip()
-            raise RuntimeError(f"无法从 WSL ({distro}) 拉取 {remote_path}: {err}")
+            raise ExecutionEnvironmentError(f"无法从 WSL ({distro}) 拉取 {remote_path}: {err}")
         raw = proc.stdout
         if raw.startswith(b"\xef\xbb\xbf"):
             raw = raw[3:]
@@ -274,7 +275,7 @@ class WslExecutor(BaseExecutor):
             return False
         if proc.returncode != 0:
             err = proc.stderr.decode("utf-8", errors="replace").strip()
-            raise RuntimeError(f"无法从 WSL ({distro}) 拉取目录 {remote_dir}: {err}")
+            raise ExecutionEnvironmentError(f"无法从 WSL ({distro}) 拉取目录 {remote_dir}: {err}")
 
         fio.remove_tree(local_dir)
         fs_local_dir = _win_long_path(local_dir, always=True)

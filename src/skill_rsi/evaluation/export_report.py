@@ -260,7 +260,7 @@ def render_scorecard_lines(
             f"| 产物质量分（双盲 A/B，基准 50） | {aq['baseline_score']:.1f} | {aq['release_score']:.1f} | {aq['delta_points']:+.1f} | {aq_ev} |"
         )
     else:
-        lines.append("| 产物质量分（双盲 A/B，可选） | 未运行 | 未运行 | N/A | 可按需运行 `skill-rsi judge` 生成正反序双盲对比 |")
+        lines.append("| 产物质量分（双盲 A/B，可选） | 未运行 | 未运行 | N/A | 可按需运行 `skill-rsi tool judge` 生成正反序双盲对比 |")
 
     def _fmt_pct(v: float | None) -> str:
         return f"{v:+.1f}%" if v is not None else "N/A"
@@ -877,7 +877,7 @@ def _render_offline_html_report(
         aq_val = f"{aq.get('baseline_score', 50.0):.1f} → {aq.get('release_score')}"
         aq_sub = f"冻结胜 {aq['release_wins']} / 平 {aq['ties']} / 原版胜 {aq['original_wins']}（共 {aq['total_pairs']} 对）"
     else:
-        aq_val, aq_sub = "未运行", "可按需运行 skill-rsi judge"
+        aq_val, aq_sub = "未运行", "可按需运行 skill-rsi tool judge"
     regressions = list((judge_doc or {}).get("reproducible_regressions") or [])
     regress_html = ""
     if regressions:

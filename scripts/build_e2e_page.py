@@ -136,7 +136,7 @@ STEPS = [
          human="设置仓外上游路径变量 SKILL_RSI_RUSTBOT_ROOT，确认密钥文件就位（不入库）。",
          did="检查 Docker、Harbor、密钥权限与基础镜像，按 pack.toml 构建技能包工具链镜像。这一步只有终端输出，没有文件产物。",
          files=[(f"{W}/pack.toml", "工作区配置：上游路径变量、镜像、被测模型、元模型")],
-         ex=[ex_lines(f"{W}/pack.toml", 6, 39)]),
+         ex=[ex_lines(f"{W}/pack.toml", 8, 41)]),
     dict(n=1, title="出题与三探针验题", hk="auto",
          cmd="skill-rsi dataset generate --workspace $W --skill $S --mode llm --verify-probes\n# rust-tree 当时用出题脚本 workspaces/rustbot/generators/build_rust_tree_dataset.py 出题，产物格式相同",
          human="—（题目由系统或脚本生成，下一步人工审阅）",
@@ -197,7 +197,7 @@ STEPS = [
              ex_fields(f"{R}/dev-judge-v1-rc2.json", ["protocol", "judge_model", "quality_score", "total_pairs", "release_wins", "ties", "original_wins", "reproducible_regressions", "insufficient_tasks"]),
              ex_reply(f"{R}/dev-execution-v1-rc2-3x/artifacts/{SITE}/meta.json")]),
     dict(n=5, title="冻结", hk="op",
-         cmd="skill-rsi freeze --workspace $W --skill $S --revision v1-rc2 --version v1",
+         cmd="skill-rsi release freeze --workspace $W --skill $S --revision v1-rc2 --version v1",
          human="人工操作：执行冻结命令（选定的候选与版本号由人决定）。",
          did="再次核验哈希锁与静态门，把候选复制为只读定稿 releases/rust-tree/v1/（入库）。",
          files=[(f"{DL}/releases/rust-tree/v1/SKILL.md", "定稿 SKILL.md"),
@@ -205,7 +205,7 @@ STEPS = [
                 (f"{DL}/releases/rust-tree/v1/templates/report.md", "定稿模板")],
          ex=[ex_lines(f"{DL}/releases/rust-tree/v1/SKILL.md", 1, 12)]),
     dict(n=6, title="留出集终验与导出", hk="auto",
-         cmd='skill-rsi ship --workspace $W --skill $S --version v1 --judge --change-summary "<改写摘要>"',
+         cmd='skill-rsi release ship --workspace $W --skill $S --version v1 --judge --change-summary "<改写摘要>"',
          human="—（全自动：哈希校验 → accept → judge → export）",
          did="留出集上原版与定稿各跑 3 次执行和触发评测，做双盲产物评审，并导出人工门禁 2 的审阅包。",
          files=[(f"{R}/holdout-execution-original-v1/summary.json", "原版留出集执行"),
@@ -225,13 +225,13 @@ STEPS = [
              ex_block(f"{E}/REPORT.md", r"^\| 分项 ", fences=0, extra=6),
              ex_block(f"{E}/artifacts/holdout-exec-08-refuse-security-audit-and-edit.md", r"^### 冻结版本", fences=2)]),
     dict(n=7, title="人工裁决", hk="gate",
-         cmd='skill-rsi decide --workspace $W --skill $S --version v1 --verdict adopt --note "<理由>"',
+         cmd='skill-rsi release decide --workspace $W --skill $S --version v1 --verdict adopt --note "<理由>"',
          human="人工门禁 2：审阅 REPORT 后决定采用（adopt）或退回，并写理由。",
          did="写入 decision.json，并追加到状态文件 decisions[]。",
          files=[(f"{E}/decision.json", "裁决记录"), (f"{DL}/state/rust-tree.json", "decisions[]")],
          ex=[ex_whole(f"{E}/decision.json")]),
     dict(n=8, title="交付", hk="op",
-         cmd="skill-rsi deliver --workspace $W --skill $S --version v1\n# 之后由人在上游仓库检查并应用补丁（工具链不改上游）",
+         cmd="skill-rsi release deliver --workspace $W --skill $S --version v1\n# 之后由人在上游仓库检查并应用补丁（工具链不改上游）",
          human="人工操作：在只读上游仓库外检查补丁，确认后自行应用。",
          did="导出相对上游原版的 Unified Diff 补丁和干净文件，追加状态文件 deliveries[]。",
          files=[(f"{DL}/deliveries/rust-tree/v1/DELIVERY.md", "交付说明"),
@@ -330,7 +330,7 @@ footer{{color:var(--mute);font-size:13px;border-top:1px solid var(--line);paddin
 <div class="wrap">
 {steps}
 <div class="note"><b>审阅改进点：</b>确定性准入全部通过，但留出集双盲评审在 {esc(regs)} 上判原版产物更好且正反序可复现（见步骤 6 的 <code>reproducible_regressions</code>）。盲审只作参考、不能否决，但步骤 7 的裁决备注没有回应这几道题。此后版本已把它做成约束：存在可复现回归时，<code>decide --verdict adopt</code> 必须加 <code>--ack-regressions</code> 并写备注。</div>
-<div class="note sys"><b>本页没有的产物：</b><code>ledger.jsonl</code> 只在自动迭代（<code>skill-rsi iterate</code>）路径产生，本例走手动路径，见 rust-cicd 样板；导出包的 <code>raw/</code> 原始文件与其余 6 道逐题对照只在运行机上，样板未收录。状态文件 <code>deliveries[].patch_file</code> 记录的是合仓前的 Windows 旧路径，属于受审计约束的历史记录，未改写。</div>
+<div class="note sys"><b>本页没有的产物：</b><code>ledger.jsonl</code> 只在自动迭代（<code>skill-rsi dev iterate</code>）路径产生，本例走手动路径，见 rust-cicd 样板；导出包的 <code>raw/</code> 原始文件与其余 6 道逐题对照只在运行机上，样板未收录。状态文件 <code>deliveries[].patch_file</code> 记录的是合仓前的 Windows 旧路径，属于受审计约束的历史记录，未改写。</div>
 <footer>由 <code>python scripts/build_e2e_page.py</code> 生成；样板说明见 {link("workspaces/rustbot/samples/rust-tree-e2e/README.md", "rust-tree-e2e/README.md")}。</footer>
 </div></body></html>
 '''

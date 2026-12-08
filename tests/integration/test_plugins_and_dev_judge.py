@@ -29,6 +29,7 @@ from skill_rsi.evaluation.judge import (  # noqa: E402
 from skill_rsi.runtime.config import load_host_config, load_pack_config  # noqa: E402
 from skill_rsi.strategies.cli_plugins import ExternalGeneratorPlugin, ExternalOptimizerPlugin  # noqa: E402
 from skill_rsi.strategies.scaffold_generator import upstream_path_var  # noqa: E402
+from tests._workspace import set_stage  # noqa: E402
 from skill_rsi.workflow.orchestrator import cmd_dev, cmd_freeze  # noqa: E402
 
 
@@ -199,7 +200,7 @@ out = Path(os.environ["SKILL_RSI_OUT_DIR"])
             # 1. CLI pack init + skill generate（上游在临时目录，init 写入路径变量）
             os.environ[upstream_path_var("e2e-pack")] = str(up_root)
             r1 = subprocess.run(
-                [sys.executable, "-m", "skill_rsi", "pack", "init", "--name", "e2e-pack", "--upstream-root", str(up_root), "--out-dir", str(pack_dir)],
+                [sys.executable, "-m", "skill_rsi", "workspace", "init", "--name", "e2e-pack", "--upstream-root", str(up_root), "--out-dir", str(pack_dir)],
                 cwd=str(REPO_ROOT),
                 env={**os.environ, "PYTHONPATH": str(SRC_DIR)},
                 capture_output=True,
@@ -209,7 +210,7 @@ out = Path(os.environ["SKILL_RSI_OUT_DIR"])
             self.assertEqual(r1.returncode, 0, r1.stdout + r1.stderr)
 
             r2 = subprocess.run(
-                [sys.executable, "-m", "skill_rsi", "skill", "generate", "--pack", str(pack_dir / "pack.toml"), "--host-config", str(host_toml), "--skill", "e2e-skill", "--profile", "lite"],
+                [sys.executable, "-m", "skill_rsi", "dataset", "generate", "--workspace", str(pack_dir / "pack.toml"), "--host-config", str(host_toml), "--skill", "e2e-skill", "--profile", "lite"],
                 cwd=str(REPO_ROOT),
                 env={**os.environ, "PYTHONPATH": str(SRC_DIR)},
                 capture_output=True,
@@ -227,7 +228,7 @@ out = Path(os.environ["SKILL_RSI_OUT_DIR"])
 
             # Lock dataset (without probes in Windows local test)
             r3 = subprocess.run(
-                [sys.executable, "-m", "skill_rsi", "skill", "lock-dataset", "--pack", str(pack_dir / "pack.toml"), "--host-config", str(host_toml), "--skill", "e2e-skill"],
+                [sys.executable, "-m", "skill_rsi", "dataset", "lock", "--workspace", str(pack_dir / "pack.toml"), "--host-config", str(host_toml), "--skill", "e2e-skill"],
                 cwd=str(REPO_ROOT),
                 env={**os.environ, "PYTHONPATH": str(SRC_DIR)},
                 capture_output=True,
@@ -335,9 +336,11 @@ out = Path(os.environ["SKILL_RSI_OUT_DIR"])
                             judge_model="",
                         ))
             self.assertEqual(rc_ver_ok, 0)
+            # dev verify 直接调用处理函数（未经 CLI 契约），这里补写它推进的阶段
+            set_stage(pack, "e2e-skill", "dev_verified", revision="v1-rc1")
 
             r_freeze_ok = subprocess.run(
-                [sys.executable, "-m", "skill_rsi", "freeze", "--pack", str(pack_dir / "pack.toml"), "--host-config", str(host_toml), "--skill", "e2e-skill", "--revision", "v1-rc1", "--version", "v1"],
+                [sys.executable, "-m", "skill_rsi", "release", "freeze", "--workspace", str(pack_dir / "pack.toml"), "--host-config", str(host_toml), "--skill", "e2e-skill", "--revision", "v1-rc1", "--version", "v1"],
                 cwd=str(REPO_ROOT),
                 env={**os.environ, "PYTHONPATH": str(SRC_DIR)},
                 capture_output=True,
@@ -376,7 +379,7 @@ out = Path(os.environ["SKILL_RSI_OUT_DIR"])
             (runs_dir / "holdout-gate-v1.json").write_text(json.dumps({"gate": hgate}), encoding="utf-8")
 
             r_exp = subprocess.run(
-                [sys.executable, "-m", "skill_rsi", "export", "--pack", str(pack_dir / "pack.toml"), "--host-config", str(host_toml), "--skill", "e2e-skill", "--version", "v1", "--change-summary", "精简冗余"],
+                [sys.executable, "-m", "skill_rsi", "tool", "export", "--workspace", str(pack_dir / "pack.toml"), "--host-config", str(host_toml), "--skill", "e2e-skill", "--version", "v1", "--change-summary", "精简冗余"],
                 cwd=str(REPO_ROOT),
                 env={**os.environ, "PYTHONPATH": str(SRC_DIR)},
                 capture_output=True,

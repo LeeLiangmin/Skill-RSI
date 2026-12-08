@@ -15,15 +15,15 @@ uv venv .venv && uv pip install -e ".[dev]"
 
 # 2. 离线自检：单元/集成测试与示例预检（不需要 Docker 与模型凭据）
 python -m pytest
-skill-rsi preflight --workspace workspaces/minimal --skill hello-skill
-skill-rsi preflight --workspace workspaces/py-ops --skill py-log-audit
+skill-rsi dataset preflight --workspace workspaces/minimal --skill hello-skill
+skill-rsi dataset preflight --workspace workspaces/py-ops --skill py-log-audit
 
 # 3. 真机运行前：环境检查与构建通用基础 Agent 镜像
 skill-rsi env doctor --workspace workspaces/py-ops
 skill-rsi image build --base-agent --workspace workspaces/py-ops
 ```
 
-完整命令序列（建档出题 → 锁版 → `iterate` → 冻结 → 留出集终验 → 裁决 → 交付）见[端到端讲解手册](docs/guide/端到端讲解手册.md)。原型脚本入口 `python scripts/harness.py <subcommand>` 作为兼容转发保留。
+完整命令序列（建档出题 → 锁版 → `dev iterate` → 冻结 → 留出集终验 → 裁决 → 交付）见[端到端讲解手册](docs/guide/端到端讲解手册.md)。原型脚本入口 `python scripts/harness.py <subcommand>` 作为兼容转发保留。
 
 ### 接入仓外上游技能源
 

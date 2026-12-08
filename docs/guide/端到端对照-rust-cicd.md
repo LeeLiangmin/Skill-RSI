@@ -1,6 +1,6 @@
 # 端到端对照：rust-cicd
 
-`rust-cicd` 和[端到端实例：rust-tree](端到端实例-rust-tree.md)走的是同一套流程，区别在于候选由 `iterate` 自动产出，最终在留出集上被拦下并退回。本文只列与 `rust-tree` 不同的地方。
+`rust-cicd` 和[端到端实例：rust-tree](端到端实例-rust-tree.md)走的是同一套流程，区别在于候选由 `dev iterate` 自动产出，最终在留出集上被拦下并退回。本文只列与 `rust-tree` 不同的地方。
 
 ## 材料位置
 
@@ -12,7 +12,7 @@
 
 | 维度 | `rust-tree`（采用） | `rust-cicd`（退回） |
 | --- | --- | --- |
-| 候选来源 | 手动：`dev baseline` → 写候选 → `dev check`，共 2 轮 | 自动：`skill-rsi iterate` 调用 5 次，产出 `v1-rc1` 至 `v1-rc4` |
+| 候选来源 | 手动：`dev baseline` → 写候选 → `dev check`，共 2 轮 | 自动：`skill-rsi dev iterate` 调用 5 次，产出 `v1-rc1` 至 `v1-rc4` |
 | 迭代记录 | 无台账 | 样板/`runs/rust-cicd/ledger.jsonl`，共 16 条事件 |
 | dev 准入 | 建议采用，物理总 Token -63.9% | 建议采用，物理总 Token -31.6%，3 次 18/18，盲审 61.1 |
 | 留出集执行 | 原版 18/24 → 定稿 24/24 | 原版 24/24 → 定稿 21/24 |
@@ -22,7 +22,7 @@
 
 ## 迭代过程
 
-`ledger.jsonl` 记录了 5 次 `iterate` 调用：
+`ledger.jsonl` 记录了 5 次 `dev iterate` 调用：
 1. 第 1 次：以原版启动，直接收敛，没有产出候选。
 2. 第 2 次：`v1-rc1`、`v1-rc2` 都被静态门拦下（`static_gate_rejected`），没有启动容器，随后提前停止。
 3. 第 3 次：重新产出并评测 `v1-rc1`、`v1-rc2` 后收敛。

@@ -274,7 +274,7 @@ def render_dev_diagnosis(
         hint_msg = {
             "ready_to_verify": "dev 执行全过 -> 可运行 `dev verify` 进行 3 次复核与双档准入预判。",
             "linear_fix": "仅 1 题未过或待继续精简 Token -> 建议做线性定点微调（`v1-rc2`）后重测 `dev check`。",
-            "run_gepa": "存在 >=2 题冲突或较原版退化 -> 建议以当前修订为种子运行 `evolve` 启动 GEPA 攻坚。",
+            "run_gepa": "存在 >=2 题冲突或较原版退化 -> 建议以当前修订为种子运行 `dev evolve` 启动 GEPA 攻坚。",
             "switch_to_enhance": "核心能力不足且精简空间受限 -> 建议切换为 `enhance` 补强模式。",
             "consider_deprecate": "原版相对无技能基线无增益 -> 建议考虑下线或合并该技能。",
         }[hint]

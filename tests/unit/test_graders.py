@@ -748,7 +748,7 @@ mod tests {
             self.assertEqual((ext / "api-check" / "SKILL.md").read_text(encoding="utf-8"), orig_txt)
 
             row_adopted = infer_skill_status(pack, "api-check")
-            self.assertEqual(row_adopted["stage"], "adopted")
+            self.assertEqual(row_adopted["stage"], "delivered")
 
     def test_gepa_frontmatter_lock_guard(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

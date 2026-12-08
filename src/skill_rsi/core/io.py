@@ -10,6 +10,8 @@ import json
 import os
 import shutil
 import tempfile
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -27,10 +29,32 @@ class RecordVersionError(ValueError):
     """记录的 `schema_version` 高于引擎支持的版本，或 `schema` 与预期不符。"""
 
 
+# ---------------------------------------------------------------- 写入跟踪
+
+_TRACKERS: list[list[Path]] = []
+
+
+@contextmanager
+def track_writes() -> Iterator[list[Path]]:
+    """在上下文内收集经本模块写入、复制或移动的目标路径（供执行记录的 `outputs[]` 使用）。"""
+    written: list[Path] = []
+    _TRACKERS.append(written)
+    try:
+        yield written
+    finally:
+        _TRACKERS.remove(written)
+
+
+def _record(path: Path) -> None:
+    for tracker in _TRACKERS:
+        tracker.append(Path(path))
+
+
 # ---------------------------------------------------------------- 写入
 
 
 def _atomic_write_bytes(path: Path, data: bytes) -> None:
+    _record(path)
     target = win_long_path(Path(path))
     target.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=target.parent, prefix=f".{target.name}.", suffix=".tmp")
@@ -66,6 +90,7 @@ def write_json(path: Path, obj: Any) -> None:
 
 def append_jsonl(path: Path, obj: Any) -> None:
     """向 JSON Lines 文件追加一行完整记录并刷新到磁盘。"""
+    _record(path)
     target = win_long_path(Path(path))
     target.parent.mkdir(parents=True, exist_ok=True)
     line = json.dumps(obj, ensure_ascii=False) + "\n"
@@ -76,12 +101,14 @@ def append_jsonl(path: Path, obj: Any) -> None:
 
 
 def copy_file(src: Path, dst: Path) -> None:
+    _record(dst)
     target = win_long_path(Path(dst))
     target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(win_long_path(Path(src)), target)
 
 
 def copy_tree(src: Path, dst: Path) -> None:
+    _record(dst)
     Path(dst).parent.mkdir(parents=True, exist_ok=True)
     safe_copytree(Path(src), Path(dst))
 
@@ -96,6 +123,7 @@ def remove_tree(path: Path, *, ignore_errors: bool = False) -> None:
 
 def move_tree(src: Path, dst: Path) -> None:
     """把目录整体移到 `dst`（`dst` 须不存在）。"""
+    _record(dst)
     Path(dst).parent.mkdir(parents=True, exist_ok=True)
     shutil.move(str(win_long_path(Path(src), always=True)), str(win_long_path(Path(dst), always=True)))
 

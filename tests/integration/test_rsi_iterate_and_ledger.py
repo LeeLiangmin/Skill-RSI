@@ -201,7 +201,7 @@ class RsiIterateAndLedgerTest(unittest.TestCase):
             # Verify CLI ledger command prints entries
             env = {**os.environ, "PYTHONPATH": str(SRC_DIR)}
             r_led = subprocess.run(
-                [sys.executable, "-m", "skill_rsi", "ledger", "--workspace", str(pack.pack_dir), "--skill", "iter-skill", "--run-id", out1.run_id],
+                [sys.executable, "-m", "skill_rsi", "dev", "ledger", "--workspace", str(pack.pack_dir), "--skill", "iter-skill", "--run-id", out1.run_id],
                 cwd=str(root),
                 env=env,
                 capture_output=True,

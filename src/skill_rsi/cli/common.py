@@ -10,12 +10,11 @@ from skill_rsi.runtime.agents import BUILTIN_AGENT_PRESETS
 def add_global_target_flags(sp: argparse.ArgumentParser) -> None:
     sp.add_argument(
         "--workspace",
-        "--pack",
         dest="workspace",
         default="",
         help="实验工作区目录或 pack.toml 路径（未传时读取 SKILL_RSI_WORKSPACE 或向上查找 pack.toml）",
     )
-    sp.add_argument("--host-config", default="", help="可选：全局宿主机 config.toml / harness.toml 路径")
+    sp.add_argument("--host-config", default="", help="可选：宿主配置 config.toml 路径（未传时读取 SKILL_RSI_CONFIG 或 ~/.config/skill-rsi/config.toml）")
     sp.add_argument(
         "--agent",
         default="",
@@ -31,4 +30,4 @@ def add_revision_flags(
     default: str = "",
     help_text: str = "候选修订名（如 v1-rc1、v1-gepa）",
 ) -> None:
-    sp.add_argument("--revision", "--candidate", dest="revision", default=default, help=help_text)
+    sp.add_argument("--revision", dest="revision", default=default, help=help_text)
