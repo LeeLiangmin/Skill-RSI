@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from skill_rsi.core import io as fio
 from skill_rsi.core.defaults import DEFAULT_META_MODEL
 from skill_rsi.evaluation.static_gate import measure_skill_text
 
@@ -439,7 +440,7 @@ def run_gepa_evolution(
         f"- 字符数：原版 `{base_chars}` / 种子 `{seed_chars}` → 胜出 `{winner.total_chars}`（相对原版 `{(winner.total_chars - base_chars) / base_chars * 100.0:+.1f}%`）",
         f"- 诊断与改动：{winner.diagnosis} / {winner.changes_summary}",
     ]
-    (out_cand_dir / "CHANGELOG.md").write_text("\n".join(changelog) + "\n", encoding="utf-8")
+    fio.write_text(out_cand_dir / "CHANGELOG.md", "\n".join(changelog) + "\n")
 
     diff_chunks: list[str] = []
     all_editable = sorted(set(list_editable_files(seed_dir)) | set(list_editable_files(out_cand_dir)))
@@ -458,7 +459,7 @@ def run_gepa_evolution(
         )
         if file_diff:
             diff_chunks.append(file_diff)
-    (work_dir / "winner.SKILL.md.diff").write_text("".join(diff_chunks), encoding="utf-8")
+    fio.write_text(work_dir / "winner.SKILL.md.diff", "".join(diff_chunks))
 
     trace_doc = {
         "run_id": run_id,
@@ -508,7 +509,7 @@ def run_gepa_evolution(
         "failed_hypotheses": list(failed_hypotheses),
         "history": history_log,
     }
-    (work_dir / "evolution_trace.json").write_text(json.dumps(trace_doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    fio.write_json(work_dir / "evolution_trace.json", trace_doc)
     print(
         f"[GEPA_DONE] winner={winner.cand_id} pass={seed_node.overall_pass_rate:.1%}->{winner.overall_pass_rate:.1%} "
         f"chars={base_chars}->{winner.total_chars} out={out_cand_dir}"

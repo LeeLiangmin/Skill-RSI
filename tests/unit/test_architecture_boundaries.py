@@ -51,6 +51,12 @@ def _collect_imported_layers(py_file: Path, current_layer: str) -> list[tuple[in
     return hits
 
 
+def _engine_py_files() -> list[Path]:
+    """引擎包内的 Python 源文件，不含随包分发、在执行环境运行的 `assets/`。"""
+    assets = PKG_ROOT / "assets"
+    return [p for p in sorted(PKG_ROOT.rglob("*.py")) if assets not in p.parents and "__pycache__" not in p.parts]
+
+
 class ArchitectureBoundariesTest(unittest.TestCase):
     def test_unidirectional_layer_imports(self) -> None:
         for layer, forbidden in FORBIDDEN_BY_LAYER.items():
@@ -106,6 +112,68 @@ class ArchitectureBoundariesTest(unittest.TestCase):
             if path.suffix in {".py", ".sh", ".toml", ".json", ".md"} or path.name == "Dockerfile":
                 text = path.read_text(encoding="utf-8", errors="replace")
                 self.assertIsNone(pattern.search(text), f"包源码禁止引用仓库项目或文档目录: {path.relative_to(REPO_ROOT)}")
+
+    def test_file_writes_go_through_unified_io(self) -> None:
+        """文件写入、复制与删除只经过 `core.io` 与 `core.fs`（随包分发的 `assets/` 在执行环境运行，不在此列）。"""
+        allowed = {PKG_ROOT / "core" / "io.py", PKG_ROOT / "core" / "fs.py"}
+        path_methods = {"write_text", "write_bytes", "unlink", "rename", "rmdir", "touch"}
+        module_funcs = {
+            "shutil": {"copy", "copy2", "copyfile", "copytree", "rmtree", "move"},
+            "json": {"dump"},
+            "os": {"remove", "unlink", "rename", "replace", "rmdir", "removedirs"},
+        }
+
+        def _write_mode(call: ast.Call, pos: int) -> bool:
+            mode = call.args[pos] if len(call.args) > pos else next((k.value for k in call.keywords if k.arg == "mode"), None)
+            return isinstance(mode, ast.Constant) and isinstance(mode.value, str) and bool(set(mode.value) & set("wax+"))
+
+        for py_file in _engine_py_files():
+            if py_file in allowed:
+                continue
+            tree = ast.parse(py_file.read_text(encoding="utf-8"), filename=str(py_file))
+            for node in ast.walk(tree):
+                if not isinstance(node, ast.Call):
+                    continue
+                func = node.func
+                where = f"{py_file.relative_to(REPO_ROOT)}:{node.lineno}"
+                if isinstance(func, ast.Name) and func.id == "open":
+                    self.assertFalse(_write_mode(node, 1), f"{where}: 以写模式 open() 须改用 skill_rsi.core.io")
+                if not isinstance(func, ast.Attribute):
+                    continue
+                owner = func.value.id if isinstance(func.value, ast.Name) else ""
+                if owner in module_funcs:
+                    self.assertNotIn(func.attr, module_funcs[owner], f"{where}: {owner}.{func.attr} 须改用 skill_rsi.core.io")
+                elif owner not in {"fio", "tarfile"}:
+                    self.assertNotIn(func.attr, path_methods, f"{where}: .{func.attr}() 须改用 skill_rsi.core.io")
+                    if func.attr == "open":
+                        self.assertFalse(_write_mode(node, 0), f"{where}: 以写模式 .open() 须改用 skill_rsi.core.io")
+
+    def test_artifact_paths_come_from_layout(self) -> None:
+        """产物目录名与文件名只在 `core.layout`（及解析工作区根目录的 `core.models`）中拼写；文档字符串与 help 文本除外。"""
+        allowed = {PKG_ROOT / "core" / "layout.py", PKG_ROOT / "core" / "models.py"}
+        pattern = re.compile(
+            r"(^|/)(dev-gate-|holdout-gate-|dev-judge-|holdout-judge-|diagnosis-|packs/)"
+            r"|\.artifacts|ledger\.jsonl|journal\.jsonl|probes-report\.json|decision\.json"
+            r"|_batch-matrix|_staged-matrix|rotated-holdout"
+        )
+        for py_file in _engine_py_files():
+            if py_file in allowed:
+                continue
+            tree = ast.parse(py_file.read_text(encoding="utf-8"), filename=str(py_file))
+            skipped: set[int] = set()
+            for node in ast.walk(tree):
+                if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+                    body = node.body
+                    if body and isinstance(body[0], ast.Expr) and isinstance(body[0].value, ast.Constant):
+                        skipped.add(id(body[0].value))
+                elif isinstance(node, ast.keyword) and node.arg == "help":
+                    skipped.update(id(n) for n in ast.walk(node.value))
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in skipped:
+                    self.assertIsNone(
+                        pattern.search(node.value),
+                        f"{py_file.relative_to(REPO_ROOT)}:{node.lineno}: 产物路径 {node.value[:60]!r} 须改用 skill_rsi.core.layout",
+                    )
 
     def test_workspaces_stay_inside_repo(self) -> None:
         """工作区 pack.toml 中的相对路径（含 [layout]）不得越出仓库根目录；仓外上游一律写作 `${NAME}` 变量。"""

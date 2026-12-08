@@ -6,6 +6,7 @@ import subprocess
 from pathlib import Path
 
 from skill_rsi.core.defaults import DEFAULT_API_BASE
+from skill_rsi.core.layout import REMOTE_PACKS_DIR, REMOTE_STAGED_DIR, remote_image_build_rel, remote_staged_globs
 
 from .agents import resolve_harbor_agent_invocation
 from .assets import get_base_agent_dockerfile_dir
@@ -160,7 +161,7 @@ if getent group docker >/dev/null 2>&1; then
   usermod -aG docker "$(id -nu {hc.container_uid})" || true
 fi
 
-mkdir -p {hc.remote_root!r}/staged {hc.remote_root!r}/packs
+mkdir -p {hc.remote_root!r}/{REMOTE_STAGED_DIR} {hc.remote_root!r}/{REMOTE_PACKS_DIR}
 chown -R {hc.container_uid}:{hc.container_uid} {hc.remote_root!r}
 
 if [ ! -x {hc.venv_dir!r}/bin/python ]; then
@@ -203,6 +204,7 @@ def run_env_prune(pack: PackConfig, dry_run: bool = False) -> int:
     hc = pack.host
     ex = make_executor(hc)
     action = "DRY_RUN" if dry_run else "PRUNE"
+    staged_globs = " ".join(f"{hc.remote_root!r}/{g}" for g in remote_staged_globs())
     print(f"=== Environment Prune ({action}, backend={hc.resolved_backend()}, root={hc.remote_root}) ===")
 
     script = f"""
@@ -225,7 +227,7 @@ if [ -n "$IMGS" ]; then
   done <<< "$IMGS"
 fi
 
-STAGED_DIRS="$(ls -d {hc.remote_root!r}/staged/* {hc.remote_root!r}/packs/*/_staged* {hc.remote_root!r}/packs/*/runs/_staged* {hc.remote_root!r}/packs/*/runs/*/_staged* 2>/dev/null | sort -u || true)"
+STAGED_DIRS="$(ls -d {staged_globs} 2>/dev/null | sort -u || true)"
 DIR_CNT=0
 if [ -n "$STAGED_DIRS" ]; then
   while IFS= read -r d; do
@@ -256,9 +258,9 @@ def build_layered_images(
 
     if build_base_agent:
         base_df_dir = get_base_agent_dockerfile_dir()
-        r_ctx = f"{ex.remote_root}/staged/image-build-base-agent"
+        r_ctx = f"{ex.remote_root}/{remote_image_build_rel('base-agent')}"
         ex.run_bash(f"rm -rf {r_ctx!r} && mkdir -p {r_ctx!r}")
-        ex.push_trees([(base_df_dir, "staged/image-build-base-agent")])
+        ex.push_trees([(base_df_dir, remote_image_build_rel("base-agent"))])
         print("[IMAGE] 正在构建通用 Agent 基础镜像 skill-harness/base-agent:latest ...")
         ex.run_bash(f"docker build {nc_flag} -t skill-harness/base-agent:latest {r_ctx!r}")
 
@@ -266,14 +268,14 @@ def build_layered_images(
         print(f"[IMAGE] 技能包 {pack.name} 未声明独立 Dockerfile，直接使用镜像: {pack.base_image}")
         return 0
 
-    r_pack_ctx = f"{ex.remote_root}/staged/image-build-{pack.name}"
+    r_pack_ctx = f"{ex.remote_root}/{remote_image_build_rel(pack.name)}"
     ex.run_bash(f"rm -rf {r_pack_ctx!r} && mkdir -p {r_pack_ctx!r}")
     mappings: list[tuple[Path, str]] = [
-        (pack.dockerfile.parent, f"staged/image-build-{pack.name}"),
+        (pack.dockerfile.parent, remote_image_build_rel(pack.name)),
     ]
     for arc_sub, local_src in pack.docker_context_roots.items():
         if local_src.exists():
-            mappings.append((local_src, f"staged/image-build-{pack.name}/{arc_sub}"))
+            mappings.append((local_src, f"{remote_image_build_rel(pack.name)}/{arc_sub}"))
     ex.push_trees(mappings)
     df_rel = pack.dockerfile.name
     print(f"[IMAGE] 正在构建技能包工具链镜像 {pack.base_image} ...")

@@ -6,7 +6,6 @@ import argparse
 import json
 import os
 import shlex
-import shutil
 import sys
 from pathlib import Path
 from typing import Any, Callable
@@ -15,8 +14,10 @@ from skill_rsi.evaluation.diagnosis import build_dev_diagnosis_payload, render_d
 from skill_rsi.evaluation.gate import evaluate_six_rule_gate
 from skill_rsi.runtime.executor import make_executor, sync_pack_workspace
 from skill_rsi.strategies.cli_plugins import ExternalOptimizerPlugin
-from skill_rsi.workflow.state import verify_holdout_lock
+from skill_rsi.workflow.state import has_holdout_result, verify_holdout_lock
 
+from skill_rsi.core import io as fio
+from skill_rsi.core.layout import SUMMARY_FILE, attempts_tag, skill_layout
 from skill_rsi.core.defaults import DEFAULT_API_BASE, DEFAULT_META_MODEL, DEFAULT_SUBJECT_MODEL
 from skill_rsi.evaluation.judge import judge_holdout_pair
 from skill_rsi.evaluation.static_gate import has_frontmatter_changed, measure_skill_text
@@ -24,11 +25,9 @@ from skill_rsi.evaluation.static_gate import main as static_gate_cli_main
 from skill_rsi.execution.suite_runner import (
     find_best_local_job,
     job_name,
-    local_skill_runs_dir,
     meta_secrets_source_cmd,
     run_single_suite,
     runner_execution_eval_fn,
-    skill_runs_rel,
 )
 from skill_rsi.runtime.agents import resolve_harbor_agent_invocation
 from skill_rsi.runtime.config import resolve_skill_goal
@@ -64,9 +63,9 @@ def cmd_freeze(args: argparse.Namespace) -> int:
         print("ERROR: 候选目录包含 scripts/，禁止冻结。", file=sys.stderr)
         return 1
 
+    lay = skill_layout(pack, args.skill)
     if not getattr(args, "allow_unverified", False):
-        runs_dir = local_skill_runs_dir(pack, args.skill)
-        dev_gate_p = runs_dir / f"dev-gate-{cand_dir.name}.json"
+        dev_gate_p = lay.dev_gate_file(cand_dir.name)
         if not dev_gate_p.is_file():
             print(
                 f"ERROR: 缺少开发集 3x 复核结果 {dev_gate_p}，禁止冻结（请先运行 `dev verify` 或显式传 --allow-unverified）。",
@@ -81,7 +80,7 @@ def cmd_freeze(args: argparse.Namespace) -> int:
                 file=sys.stderr,
             )
             return 1
-        dev_judge_p = runs_dir / f"dev-judge-{cand_dir.name}.json"
+        dev_judge_p = lay.dev_judge_file(cand_dir.name)
         if dev_judge_p.is_file():
             dev_judge_doc = load_json(dev_judge_p)
             regs = list(dev_judge_doc.get("reproducible_regressions") or [])
@@ -92,17 +91,22 @@ def cmd_freeze(args: argparse.Namespace) -> int:
                 )
                 return 1
 
-    dst = pack.releases_dir / args.skill / args.version
+    dst = lay.release_dir(args.version)
     if dst.exists():
         if not args.force:
             print(f"ERROR: 冻结目录已存在 ({dst})，如需覆盖请显式传 --force。", file=sys.stderr)
             return 1
-        shutil.rmtree(dst)
-    dst.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copytree(cand_dir, dst)
+        if has_holdout_result(pack, args.skill, args.version):
+            print(
+                f"ERROR: 冻结版本 {args.version} 已执行留出集终验，是不可变产物，拒绝覆盖；请冻结为新版本号。",
+                file=sys.stderr,
+            )
+            return 3
+        fio.remove_tree(dst)
+    fio.copy_tree(cand_dir, dst)
     changelog_in_rel = dst / "CHANGELOG.md"
     if changelog_in_rel.is_file() and not (orig_dir / "CHANGELOG.md").is_file():
-        changelog_in_rel.unlink()
+        fio.remove_file(changelog_in_rel)
     print(f"[FREEZE] pack={pack.name} revision={cand_dir.name} 已锁定冻结版本: {dst}")
     return 0
 
@@ -120,7 +124,7 @@ def cmd_dev(
         rc = run_preflight_local(pack, skill)
         if rc != 0:
             return rc
-        tag = f"{args.attempts}x" if args.attempts > 1 else ""
+        tag = attempts_tag(args.attempts)
         exec_sum_p = run_suite_fn(
             pack, skill, split="dev", track="execution", arm="original", attempts=args.attempts, tag=tag, sync_first=True
         )
@@ -130,7 +134,8 @@ def cmd_dev(
                 pack, skill, split="dev", track="trigger", arm="original", attempts=args.attempts, tag=tag, sync_first=False
             )
 
-        manifest_p = pack.datasets_dir / skill / "manifest.json"
+        lay = skill_layout(pack, skill)
+        manifest_p = lay.dataset_dir / "manifest.json"
         is_knowledge = False
         if manifest_p.is_file():
             is_knowledge = str(load_json(manifest_p).get("skill_type") or "") == "knowledge"
@@ -145,7 +150,6 @@ def cmd_dev(
         goal = resolve_skill_goal(pack, skill)
         orig_dir = pack.resolve_upstream_skill_dir(skill)
         base_chars = int(measure_skill_text(orig_dir)["total_chars"])
-        runs_dir = local_skill_runs_dir(pack, skill)
         diag_payload = build_dev_diagnosis_payload(
             pack=pack.name,
             skill=skill,
@@ -161,9 +165,8 @@ def cmd_dev(
             base_chars=base_chars,
             is_baseline_run=True,
         )
-        diag_out = runs_dir / "diagnosis-original.json"
-        diag_out.parent.mkdir(parents=True, exist_ok=True)
-        diag_out.write_text(json.dumps(diag_payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        diag_out = lay.diagnosis_file("original")
+        diag_payload = fio.write_record(diag_out, diag_payload, "diagnosis")
 
         print()
         print(render_dev_diagnosis(exec_sum, base_summary=no_skill_sum, label="original", base_label="no-skill"))
@@ -175,7 +178,7 @@ def cmd_dev(
         rc = run_preflight_local(pack, skill, rev)
         if rc != 0:
             return rc
-        tag = f"{args.attempts}x" if args.attempts > 1 else ""
+        tag = attempts_tag(args.attempts)
         orig_dir = pack.resolve_upstream_skill_dir(skill)
         cand_dir = pack.resolve_candidate_dir(skill, rev)
         cand_sum_p = run_suite_fn(
@@ -190,11 +193,15 @@ def cmd_dev(
             )
         elif not args.skip_trigger:
             print("[SCHEDULE] frontmatter 未变更，跳过 dev/trigger（如需强制触发评测请传 --with-trigger）")
-        runs_dir = local_skill_runs_dir(pack, skill)
+        lay = skill_layout(pack, skill)
         same_attempts = job_name("dev", "execution", "original", tag)
         base_sum_p = find_best_local_job(
-            runs_dir,
-            list(dict.fromkeys([same_attempts, "dev-execution-original", "dev-execution-original-1x", "dev-execution-original-3x"])),
+            lay.runs_dir,
+            list(
+                dict.fromkeys(
+                    [same_attempts, *(job_name("dev", "execution", "original", t) for t in ("", "1x", "3x"))]
+                )
+            ),
         )
         base_sum = load_json(base_sum_p) if base_sum_p else None
         if base_sum_p is not None:
@@ -218,9 +225,8 @@ def cmd_dev(
             cand_chars=cand_chars,
             base_chars=base_chars,
         )
-        diag_out = runs_dir / f"diagnosis-{rev}.json"
-        diag_out.parent.mkdir(parents=True, exist_ok=True)
-        diag_out.write_text(json.dumps(diag_payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        diag_out = lay.diagnosis_file(rev)
+        diag_payload = fio.write_record(diag_out, diag_payload, "diagnosis")
 
         print()
         print(render_dev_diagnosis(cand_sum, base_summary=base_sum, label=rev, base_label="original"))
@@ -239,10 +245,10 @@ def cmd_dev(
         base_chars = int(measure_skill_text(orig_dir)["total_chars"])
         cand_chars = int(measure_skill_text(cand_dir)["total_chars"])
 
-        runs_dir = local_skill_runs_dir(pack, skill)
+        lay = skill_layout(pack, skill)
         tag = f"{args.attempts}x"
-        orig_exec_p = runs_dir / job_name("dev", "execution", "original", tag) / "summary.json"
-        orig_trig_p = runs_dir / job_name("dev", "trigger", "original", tag) / "summary.json"
+        orig_exec_p = lay.summary_file(job_name("dev", "execution", "original", tag))
+        orig_trig_p = lay.summary_file(job_name("dev", "trigger", "original", tag))
 
         synced = False
         if args.rerun_original or not orig_exec_p.is_file():
@@ -279,9 +285,9 @@ def cmd_dev(
             max_chars_budget=goal.max_chars_budget,
             max_tokens_budget=goal.max_tokens_budget,
         )
-        gate_out = runs_dir / f"dev-gate-{rev}.json"
+        gate_out = lay.dev_gate_file(rev)
         payload = {"skill": skill, "revision": rev, "attempts": args.attempts, "gate": gate}
-        gate_out.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        fio.write_record(gate_out, payload, "gate")
 
         diag_payload = build_dev_diagnosis_payload(
             pack=pack.name,
@@ -299,8 +305,8 @@ def cmd_dev(
             base_chars=base_chars,
         )
         # verify 的诊断带 attempts 后缀，不覆盖 dev check 写的 diagnosis-<rev>.json
-        diag_out = runs_dir / f"diagnosis-{rev}-{tag}.json"
-        diag_out.write_text(json.dumps(diag_payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        diag_out = lay.diagnosis_file(rev, tag)
+        diag_payload = fio.write_record(diag_out, diag_payload, "diagnosis")
 
         print()
         print(render_dev_diagnosis(cand_exec, base_summary=orig_exec, label=rev, base_label="original"))
@@ -314,7 +320,7 @@ def cmd_dev(
             print(f"  [INSUFFICIENT] {r}")
 
         judge_ok = True
-        manifest_p = pack.datasets_dir / skill / "manifest.json"
+        manifest_p = lay.dataset_dir / "manifest.json"
         key_tasks: list[str] = []
         if manifest_p.is_file():
             try:
@@ -325,14 +331,14 @@ def cmd_dev(
             meta_base = os.environ.get(pack.meta_llm.api_base_env, "").strip() or pack.meta_llm.default_api_base
             meta_key = os.environ.get(pack.meta_llm.api_key_env, "").strip() or os.environ.get("OPENAI_API_KEY", "").strip()
             jmodel = str(getattr(args, "judge_model", "") or "") or pack.meta_llm.judge_model
-            dev_judge_out = runs_dir / f"dev-judge-{rev}.json"
+            dev_judge_out = lay.dev_judge_file(rev)
             dev_judge: dict[str, Any] | None = None
             if meta_key:
                 price_book = load_json(pack.host.price_file) if pack.host.price_file.is_file() else None
                 dev_judge = judge_holdout_pair(
                     orig_summary_path=orig_exec_p,
                     rel_summary_path=cand_exec_p,
-                    suite_dir=pack.datasets_dir / skill / "dev" / "execution",
+                    suite_dir=lay.dataset_dir / "dev" / "execution",
                     model=jmodel,
                     base_url=meta_base,
                     api_key=meta_key,
@@ -340,15 +346,15 @@ def cmd_dev(
                     price_book=price_book,
                     tasks=key_tasks,
                 )
-                dev_judge_out.write_text(json.dumps(dev_judge, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                dev_judge = fio.write_record(dev_judge_out, dev_judge, "judge")
             elif pack.host.resolved_backend() == "wsl":
                 ex = executor_factory(pack.host)
                 r_root = ex.remote_root
-                r_runs = f"{r_root}/{skill_runs_rel(pack, skill)}"
-                r_orig = f"{r_runs}/{orig_exec_p.parent.name}/summary.json"
-                r_cand = f"{r_runs}/{cand_exec_p.parent.name}/summary.json"
-                r_suite = f"{r_root}/packs/{pack.name}/datasets/{skill}/dev/execution"
-                r_out = f"{r_runs}/dev-judge-{rev}.json"
+                r_runs = f"{r_root}/{lay.remote_runs_rel}"
+                r_orig = f"{r_runs}/{orig_exec_p.parent.name}/{SUMMARY_FILE}"
+                r_cand = f"{r_runs}/{cand_exec_p.parent.name}/{SUMMARY_FILE}"
+                r_suite = f"{r_root}/{lay.remote_dataset_rel('dev')}/execution"
+                r_out = f"{r_runs}/{dev_judge_out.name}"
                 cmd_parts = [
                     f"{pack.host.venv_dir}/bin/python",
                     "-m",
@@ -406,25 +412,25 @@ def cmd_dev(
                 if regs:
                     diag_payload["routing_hint"] = "linear_fix"
                     judge_ok = False
-                diag_out.write_text(json.dumps(diag_payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                diag_payload = fio.write_record(diag_out, diag_payload, "diagnosis")
 
         return 0 if (gate["verdict_code"] == "adopt" and judge_ok) else 1
 
     if args.dev_action == "optimize":
         rev = resolve_rev_arg(args, required=True)
         orig_dir = pack.resolve_upstream_skill_dir(skill)
-        out_cand_dir = pack.candidates_dir / skill / rev
-        runs_dir = local_skill_runs_dir(pack, skill)
+        lay = skill_layout(pack, skill)
+        out_cand_dir = lay.candidate_dir(rev)
         seed_rev = str(getattr(args, "seed_revision", "") or "").strip()
         seed_dir = pack.resolve_candidate_dir(skill, seed_rev) if seed_rev else None
         diag_arg = str(getattr(args, "diagnosis", "") or "").strip()
         if diag_arg:
-            diag_p = Path(diag_arg) if Path(diag_arg).is_file() else (runs_dir / diag_arg)
+            diag_p = Path(diag_arg) if Path(diag_arg).is_file() else (lay.runs_dir / diag_arg)
         else:
-            cand_diag = runs_dir / f"diagnosis-{seed_rev or rev}.json"
+            cand_diag = lay.diagnosis_file(seed_rev or rev)
             diag_p = cand_diag if cand_diag.is_file() else None
 
-        manifest_p = pack.datasets_dir / skill / "manifest.json"
+        manifest_p = lay.dataset_dir / "manifest.json"
         anchors = list(load_json(manifest_p).get("required_anchors") or []) if manifest_p.is_file() else []
         goal = resolve_skill_goal(pack, skill)
 
@@ -456,13 +462,13 @@ def cmd_dev(
 
 def cmd_diagnose(args: argparse.Namespace) -> int:
     pack = load_pack_from_args(args)
-    runs_dir = local_skill_runs_dir(pack, args.skill)
-    job_p = runs_dir / args.job / "summary.json"
+    lay = skill_layout(pack, args.skill)
+    job_p = lay.summary_file(args.job)
     if not job_p.is_file():
         raise FileNotFoundError(f"未找到诊断目标 summary.json: {job_p}")
     base_sum = None
     if args.baseline_job:
-        bp = runs_dir / args.baseline_job / "summary.json"
+        bp = lay.summary_file(args.baseline_job)
         if not bp.is_file():
             raise FileNotFoundError(f"未找到基线 summary.json: {bp}")
         base_sum = load_json(bp)
@@ -489,11 +495,11 @@ def cmd_evolve(
     ex = executor_factory(pack.host)
     sync_fn(ex, pack, skill=args.skill, include_holdout=False)
 
+    lay = skill_layout(pack, args.skill)
     r_root = ex.remote_root
-    r_pack = f"{r_root}/packs/{pack.name}"
-    r_runs_base = f"{r_root}/{skill_runs_rel(pack, args.skill)}"
-    r_work = f"{r_runs_base}/evolve-{args.run_id}"
-    r_out_cand = f"{r_pack}/candidates/{args.skill}/{args.run_id}"
+    r_runs_base = f"{r_root}/{lay.remote_runs_rel}"
+    r_work = f"{r_runs_base}/{lay.evolve_dir(args.run_id).name}"
+    r_out_cand = f"{r_root}/{lay.remote_candidate_rel(args.run_id)}"
 
     inv = resolve_harbor_agent_invocation(pack.target, track="execution", early_stop=False)
     reflect_model = args.reflect_model or pack.meta_llm.reflect_model
@@ -511,11 +517,11 @@ def cmd_evolve(
         "--skill",
         args.skill,
         "--orig-dir",
-        f"{r_pack}/upstream-skills/{args.skill}",
+        f"{r_root}/{lay.remote_upstream_rel}",
         "--dev-exec-suite",
-        f"{r_pack}/datasets/{args.skill}/dev/execution",
+        f"{r_root}/{lay.remote_dataset_rel('dev')}/execution",
         "--manifest",
-        f"{r_pack}/datasets/{args.skill}/manifest.json",
+        f"{r_root}/{lay.remote_dataset_rel()}/manifest.json",
         "--work-dir",
         r_work,
         "--out-cand-dir",
@@ -566,16 +572,16 @@ def cmd_evolve(
     for ak in inv["ak_flags"]:
         cmd_parts.extend(["--ak", ak])
     if seed_cand_name:
-        cmd_parts.extend(["--seed-cand-dir", f"{r_pack}/candidates/{args.skill}/{seed_cand_name}"])
+        cmd_parts.extend(["--seed-cand-dir", f"{r_root}/{lay.remote_candidate_rel(seed_cand_name)}"])
     if args.reuse_seed_job:
-        cmd_parts.extend(["--seed-summary", f"{r_runs_base}/{args.reuse_seed_job}/summary.json"])
+        cmd_parts.extend(["--seed-summary", f"{r_runs_base}/{args.reuse_seed_job}/{SUMMARY_FILE}"])
     diag_arg = str(getattr(args, "diagnosis", "") or "").strip()
     if diag_arg:
         local_diag = Path(diag_arg)
         if not local_diag.is_file():
-            local_diag = local_skill_runs_dir(pack, args.skill) / local_diag.name
+            local_diag = lay.runs_dir / local_diag.name
         if local_diag.is_file():
-            ex.push_trees([(local_diag, f"{skill_runs_rel(pack, args.skill)}/{local_diag.name}")])
+            ex.push_trees([(local_diag, f"{lay.remote_runs_rel}/{local_diag.name}")])
         cmd_parts.extend(["--diagnosis", f"{r_runs_base}/{Path(diag_arg).name}" if not diag_arg.startswith("/") else diag_arg])
 
     secrets_src = meta_secrets_source_cmd(pack)
@@ -583,8 +589,8 @@ def cmd_evolve(
         cmd_parts.extend(["--tasks", args.tasks])
     ex.run_bash(f"{secrets_src}PYTHONPATH={r_root} {shlex.join(cmd_parts)}")
 
-    local_cand = pack.candidates_dir / args.skill / args.run_id
-    local_work = local_skill_runs_dir(pack, args.skill) / f"evolve-{args.run_id}"
+    local_cand = lay.candidate_dir(args.run_id)
+    local_work = lay.evolve_dir(args.run_id)
     ex.pull_dir(r_out_cand, local_cand)
     ex.pull_file(f"{r_work}/evolution_trace.json", local_work / "evolution_trace.json")
     ex.pull_file(f"{r_work}/winner.SKILL.md.diff", local_work / "winner.SKILL.md.diff")

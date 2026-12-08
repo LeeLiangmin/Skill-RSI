@@ -9,6 +9,13 @@ from pathlib import Path
 from typing import Any, Callable
 
 from skill_rsi.core.defaults import DEFAULT_API_BASE, DEFAULT_SUBJECT_MODEL, DEFAULT_SUBJECT_PRESET
+from skill_rsi.core.layout import (
+    SUMMARY_FILE,
+    job_name,
+    remote_pack_toml_rel,
+    remote_upstream_root_rel,
+    skill_layout,
+)
 from skill_rsi.core.models import PackConfig, slugify_fingerprint
 from skill_rsi.runtime.agents import resolve_harbor_agent_invocation
 from skill_rsi.runtime.executor import make_executor, sync_pack_workspace
@@ -17,25 +24,16 @@ DEFAULT_FINGERPRINT = slugify_fingerprint(DEFAULT_SUBJECT_PRESET, DEFAULT_SUBJEC
 
 
 def skill_runs_rel(pack: PackConfig, skill: str) -> str:
-    """Isolate runs by `<agent>__<model>` when non-default target is selected."""
-    fp = pack.target.fingerprint
-    if fp == DEFAULT_FINGERPRINT:
-        return f"packs/{pack.name}/runs/{skill}"
-    return f"packs/{pack.name}/runs/{fp}/{skill}"
+    """远端运行目录（相对 remote_root），按目标指纹隔离。"""
+    return skill_layout(pack, skill).remote_runs_rel
 
 
 def local_skill_runs_dir(pack: PackConfig, skill: str) -> Path:
-    fp = pack.target.fingerprint
-    if fp == DEFAULT_FINGERPRINT:
-        return pack.runs_dir / skill
-    return pack.runs_dir / fp / skill
+    return skill_layout(pack, skill).runs_dir
 
 
 def local_skill_exports_dir(pack: PackConfig, skill: str) -> Path:
-    fp = pack.target.fingerprint
-    if fp == DEFAULT_FINGERPRINT:
-        return pack.exports_dir / skill
-    return pack.exports_dir / fp / skill
+    return skill_layout(pack, skill).exports_dir
 
 
 def common_remote_flags(pack: PackConfig, inv: dict[str, Any]) -> list[str]:
@@ -78,20 +76,12 @@ def meta_secrets_source_cmd(pack: PackConfig) -> str:
     return f"if [ -f {sec!r} ]; then set -a && . {sec!r} && set +a; fi\n"
 
 
-def job_name(split: str, track: str, arm_tag: str, tag: str = "") -> str:
-    """运行目录名的唯一生成规则：`<split>-<track>-<arm>[-<tag>]`。
-
-    dev 上 `tag` 为 attempts>1 时的 `Nx`；留出集上为版本号（如 `holdout-execution-release-v1`）。
-    """
-    return f"{split}-{track}-{arm_tag}-{tag}" if tag else f"{split}-{track}-{arm_tag}"
-
-
 _job_name = job_name  # run_single_suite 的参数名 job_name 会遮蔽同名函数
 
 
 def find_best_local_job(runs_dir: Path, candidates: list[str]) -> Path | None:
     for name in candidates:
-        p = runs_dir / name / "summary.json"
+        p = runs_dir / name / SUMMARY_FILE
         if p.is_file():
             return p
     return None
@@ -123,9 +113,9 @@ def run_single_suite(
     if sync_first:
         sync_fn(ex, pack, skill=skill, include_holdout=include_holdout)
 
+    lay = skill_layout(pack, skill)
     r_root = ex.remote_root
-    r_pack = f"{r_root}/packs/{pack.name}"
-    r_up_root = f"{r_pack}/upstream-skills"
+    r_up_root = f"{r_root}/{remote_upstream_root_rel(pack)}"
 
     arm_flags: list[str] = []
     arm_tag = arm
@@ -138,14 +128,14 @@ def run_single_suite(
             raise ValueError("--arm candidate 必须指定 --revision（或 --candidate）")
         cand_dir = pack.resolve_candidate_dir(skill, revision)
         arm_tag = cand_dir.name
-        arm_flags = ["--skill-dir", f"{r_pack}/candidates/{skill}/{cand_dir.name}"]
+        arm_flags = ["--skill-dir", f"{r_root}/{lay.remote_candidate_rel(cand_dir.name)}"]
     elif arm == "release":
         pack.resolve_release_dir(skill, version)
         arm_tag = f"release-{version}"
-        arm_flags = ["--skill-dir", f"{r_pack}/releases/{skill}/{version}"]
+        arm_flags = ["--skill-dir", f"{r_root}/{lay.remote_release_rel(version)}"]
 
     computed_job = job_name or _job_name(split, track, arm_tag, tag)
-    r_jobs_dir = f"{r_root}/{skill_runs_rel(pack, skill)}"
+    r_jobs_dir = f"{r_root}/{lay.remote_runs_rel}"
 
     inv = resolve_harbor_agent_invocation(
         pack.target,
@@ -159,13 +149,13 @@ def run_single_suite(
         cmd_parts = [
             f"{r_root}/runners/run_trigger_suite.sh",
             "--evals",
-            f"{r_pack}/datasets/{skill}/{split}/trigger/evals.json",
+            f"{r_root}/{lay.remote_dataset_rel(split)}/trigger/evals.json",
             "--job-name",
             computed_job,
             "--upstream-skills-root",
             r_up_root,
             "--pack-toml",
-            f"{r_pack}/pack.toml",
+            f"{r_root}/{remote_pack_toml_rel(pack)}",
             "--agent-spec",
             inv["agent_spec"],
             "--attempts",
@@ -187,13 +177,13 @@ def run_single_suite(
         cmd_parts = [
             f"{r_root}/runners/run_execution_suite.sh",
             "--suite",
-            f"{r_pack}/datasets/{skill}/{split}/execution",
+            f"{r_root}/{lay.remote_dataset_rel(split)}/execution",
             "--job-name",
             computed_job,
             "--skill-name",
             skill,
             "--upstream-skill-dir",
-            f"{r_up_root}/{skill}",
+            f"{r_root}/{lay.remote_upstream_rel}",
             "--agent-spec",
             inv["agent_spec"],
             "--attempts",
@@ -208,9 +198,9 @@ def run_single_suite(
         ]
 
     ex.run_bash(shlex.join(cmd_parts))
-    local_job_dir = local_skill_runs_dir(pack, skill) / computed_job
-    local_summary = local_job_dir / "summary.json"
-    ex.pull_file(f"{r_jobs_dir}/{computed_job}/summary.json", local_summary)
+    local_job_dir = lay.job_dir(computed_job)
+    local_summary = lay.summary_file(computed_job)
+    ex.pull_file(f"{r_jobs_dir}/{computed_job}/{SUMMARY_FILE}", local_summary)
     if track == "execution":
         pulled_art = ex.pull_dir(f"{r_jobs_dir}/{computed_job}/artifacts", local_job_dir / "artifacts")
         if pulled_art:
@@ -298,7 +288,7 @@ def runner_execution_eval_fn(
     proc = subprocess.run(cmd, check=False)
     if proc.returncode != 0:
         raise RuntimeError(f"run_execution_suite.sh 执行失败 (job={job_name}, rc={proc.returncode})")
-    summary_path = jobs_dir / job_name / "summary.json"
+    summary_path = jobs_dir / job_name / SUMMARY_FILE
     summary = json.loads(summary_path.read_text(encoding="utf-8-sig"))
     summary["_summary_path"] = summary_path
     return summary

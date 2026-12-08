@@ -18,6 +18,7 @@ SRC_DIR = REPO_ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
+from skill_rsi.core.layout import skill_layout  # noqa: E402
 from skill_rsi.evaluation.gate import evaluate_six_rule_gate  # noqa: E402
 from skill_rsi.evaluation.judge import (  # noqa: E402
     build_judge_user_prompt,
@@ -239,7 +240,7 @@ out = Path(os.environ["SKILL_HARNESS_OUT_DIR"])
             (cand_dir / "SKILL.md").write_text("---\nname: e2e-skill\ndescription: E2E skill\n---\n# E2E\nANCHOR_1\n", encoding="utf-8")
 
             pack = load_pack_config(str(pack_dir / "pack.toml"), host_cfg=load_host_config(host_toml))
-            runs_dir = pack.runs_dir / "e2e-skill"
+            runs_dir = skill_layout(pack, "e2e-skill").runs_dir
 
             # Branch A: Failed verification -> freeze MUST be hard-blocked!
             # A1: Missing dev-gate
@@ -381,7 +382,7 @@ out = Path(os.environ["SKILL_HARNESS_OUT_DIR"])
                 check=False,
             )
             self.assertEqual(r_exp.returncode, 0, r_exp.stdout + r_exp.stderr)
-            report_p = pack.exports_dir / "e2e-skill" / "v1" / "REPORT.md"
+            report_p = skill_layout(pack, "e2e-skill").export_dir("v1") / "REPORT.md"
             self.assertTrue(report_p.is_file())
             self.assertIn("物理总 Token（主指标）", report_p.read_text(encoding="utf-8"))
 

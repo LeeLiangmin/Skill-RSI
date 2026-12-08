@@ -11,6 +11,10 @@ from typing import Any
 
 from .defaults import DEFAULT_API_BASE, DEFAULT_META_MODEL, DEFAULT_SUBJECT_MODEL
 
+# 过程产物根目录名（工作区内，不入库）
+ARTIFACTS_DIRNAME = ".artifacts"
+ARTIFACT_SUBDIRS = ("candidates", "runs", "exports", "archive")
+
 
 def _default_price_file() -> Path:
     return Path(__file__).resolve().parents[1] / "assets" / "configs" / "model-prices.json"
@@ -125,7 +129,7 @@ class PackConfig:
 
     def _resolve_artifact_subdir(self, name: str) -> Path:
         """过程产物统一位于 `<workspace>/.artifacts/<name>`。"""
-        return self.pack_dir / ".artifacts" / name
+        return self.pack_dir / ARTIFACTS_DIRNAME / name
 
     def _layout_dir(self, name: str) -> Path:
         return self.layout.get(name) or (self.pack_dir / name)

@@ -17,6 +17,7 @@ SRC_DIR = REPO_ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
+from skill_rsi.core.layout import skill_layout  # noqa: E402
 from skill_rsi.evaluation.diagnosis import render_dev_diagnosis  # noqa: E402
 from skill_rsi.evaluation.export_report import (  # noqa: E402
     build_scorecard,
@@ -706,7 +707,7 @@ mod tests {
             pack_dir = init_pack_workspace(name="api-pack", upstream_roots=[str(ext)], out_dir=root / "packs" / "api-pack")
             pack = load_pack_config(str(pack_dir / "pack.toml"))
 
-            row0 = infer_skill_status(pack, "api-check", pack.runs_dir / "api-check", pack.exports_dir / "api-check")
+            row0 = infer_skill_status(pack, "api-check")
             self.assertEqual(row0["stage"], "uninitialized")
 
             init_skill_scaffold(
@@ -721,7 +722,7 @@ mod tests {
             cand_dir = pack.candidates_dir / "api-check" / "v1-rc1"
             cand_dir.mkdir(parents=True)
             (cand_dir / "SKILL.md").write_text("---\nname: api-check\n---\n# API Check\n", encoding="utf-8")
-            row_cand = infer_skill_status(pack, "api-check", pack.runs_dir / "api-check", pack.exports_dir / "api-check")
+            row_cand = infer_skill_status(pack, "api-check")
             self.assertEqual(row_cand["stage"], "candidate_ready")
             self.assertEqual(row_cand["latest_cand"], "v1-rc1")
 
@@ -734,7 +735,7 @@ mod tests {
             rel_dir = pack.releases_dir / "api-check" / "v1"
             rel_dir.mkdir(parents=True)
             (rel_dir / "SKILL.md").write_text("---\nname: api-check\n---\n# API Check\n", encoding="utf-8")
-            exp_v1 = pack.exports_dir / "api-check" / "v1"
+            exp_v1 = skill_layout(pack, "api-check").export_dir("v1")
             exp_v1.mkdir(parents=True)
             record_decision(pack, "api-check", "v1", "adopt", note="LGTM", exports_dir=exp_v1)
             self.assertTrue((exp_v1 / "decision.json").is_file())
@@ -745,7 +746,7 @@ mod tests {
             self.assertFalse((deliv_dir / "files" / "scripts").exists())
             self.assertEqual((ext / "api-check" / "SKILL.md").read_text(encoding="utf-8"), orig_txt)
 
-            row_adopted = infer_skill_status(pack, "api-check", pack.runs_dir / "api-check", pack.exports_dir / "api-check")
+            row_adopted = infer_skill_status(pack, "api-check")
             self.assertEqual(row_adopted["stage"], "adopted")
 
     def test_gepa_frontmatter_lock_guard(self) -> None:

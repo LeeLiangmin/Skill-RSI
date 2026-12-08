@@ -19,6 +19,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from skill_rsi.core import io as fio
 from skill_rsi.core.defaults import DEFAULT_API_BASE, DEFAULT_META_MODEL
 
 MAX_REPLY_CHARS = 4000
@@ -489,8 +490,7 @@ def main(argv: list[str] | None = None) -> int:
         price_book=price_book,
         tasks=task_filter,
     )
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    result = fio.write_record(args.out, result, "judge")
     print(
         f"[JUDGE_DONE] model={result['judge_model']} pairs={result['total_pairs']} "
         f"release_wins={result['release_wins']} ties={result['ties']} original_wins={result['original_wins']} "

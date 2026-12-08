@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import difflib
 import hashlib
-import json
-import shutil
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from skill_rsi.core import io as fio
+from skill_rsi.core.layout import SUMMARY_FILE, skill_layout
 from skill_rsi.runtime.config import PackConfig
 from skill_rsi.runtime.executor import TEXT_SUFFIXES
 
@@ -46,19 +46,18 @@ def compute_dir_tree_sha256(root: Path) -> str:
     return h.hexdigest()
 
 
-def _state_path(pack: PackConfig, skill: str) -> Path:
-    return pack.state_dir / f"{skill}.json"
+class ImmutableArtifactError(RuntimeError):
+    """目标是不可变产物（冻结版本、交付包、锁版题集、归档）且已存在，拒绝覆盖。"""
 
 
 def load_skill_state(pack: PackConfig, skill: str) -> dict[str, Any]:
-    p = _state_path(pack, skill)
+    """读取技能状态文件；文件损坏或格式版本过高时报错，不以空状态覆盖审计记录。"""
+    p = skill_layout(pack, skill).state_file
     if p.is_file():
-        try:
-            doc = json.loads(p.read_text(encoding="utf-8-sig"))
-            if isinstance(doc, dict):
-                return doc
-        except Exception:
-            pass
+        doc = fio.read_record(p, "state")
+        if not isinstance(doc, dict):
+            raise ValueError(f"状态文件内容不是 JSON 对象: {p}")
+        return doc
     return {
         "pack": pack.name,
         "skill": skill,
@@ -70,10 +69,11 @@ def load_skill_state(pack: PackConfig, skill: str) -> dict[str, Any]:
 
 
 def save_skill_state(pack: PackConfig, skill: str, state: dict[str, Any]) -> Path:
-    p = _state_path(pack, skill)
-    p.parent.mkdir(parents=True, exist_ok=True)
+    p = skill_layout(pack, skill).state_file
     state["updated_at_utc"] = datetime.now(timezone.utc).isoformat()
-    p.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    written = fio.write_record(p, state, "state")
+    state.clear()
+    state.update(written)
     return p
 
 
@@ -83,7 +83,7 @@ def lock_skill_dataset(
     smoke_passed: bool = False,
 ) -> dict[str, Any]:
     """Freeze dev/ and holdout/ hashes into `<workspace>/state/<skill>.json`."""
-    ds_dir = pack.datasets_dir / skill
+    ds_dir = skill_layout(pack, skill).dataset_dir
     holdout_dir = ds_dir / "holdout"
     dev_dir = ds_dir / "dev"
     if not dev_dir.is_dir() or not holdout_dir.is_dir():
@@ -93,7 +93,7 @@ def lock_skill_dataset(
     manifest_p = ds_dir / "manifest.json"
     if manifest_p.is_file():
         try:
-            mf = json.loads(manifest_p.read_text(encoding="utf-8-sig"))
+            mf = fio.read_json(manifest_p)
             eval_profile = str(mf.get("eval_profile") or eval_profile)
         except Exception:
             pass
@@ -119,7 +119,7 @@ def verify_holdout_lock(pack: PackConfig, skill: str) -> tuple[bool, str]:
         return True, "未锁版（建议先执行 skill-rsi dataset lock）"
 
     locked_sha = str(lock_info["holdout_sha256"])
-    cur_sha = compute_dir_tree_sha256(pack.datasets_dir / skill / "holdout")
+    cur_sha = compute_dir_tree_sha256(skill_layout(pack, skill).dataset_dir / "holdout")
     if cur_sha == locked_sha:
         return True, f"holdout 哈希锁一致 ({cur_sha[:12]})"
     return (
@@ -135,7 +135,8 @@ def rotate_holdout_to_dev(
     tag: str = "",
 ) -> dict[str, Any]:
     """Archive contaminated holdout/, merge its items into dev/, and clear dataset lock."""
-    ds_dir = pack.datasets_dir / skill
+    lay = skill_layout(pack, skill)
+    ds_dir = lay.dataset_dir
     holdout_dir = ds_dir / "holdout"
     dev_dir = ds_dir / "dev"
     if not holdout_dir.is_dir():
@@ -143,17 +144,18 @@ def rotate_holdout_to_dev(
 
     ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     rot_id = f"{ts}-{tag}" if tag else ts
-    backup_dir = pack.archive_dir / "rotated-holdout" / skill / rot_id
-    backup_dir.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copytree(holdout_dir, backup_dir)
+    backup_dir = lay.rotated_holdout_dir(rot_id)
+    if backup_dir.exists():
+        raise ImmutableArtifactError(f"归档目录已存在，拒绝覆盖: {backup_dir}")
+    fio.copy_tree(holdout_dir, backup_dir)
 
     migrated_trig = 0
     h_evals_p = holdout_dir / "trigger" / "evals.json"
     d_evals_p = dev_dir / "trigger" / "evals.json"
     if h_evals_p.is_file():
-        h_doc = json.loads(h_evals_p.read_text(encoding="utf-8-sig"))
+        h_doc = fio.read_json(h_evals_p)
         d_doc = (
-            json.loads(d_evals_p.read_text(encoding="utf-8-sig"))
+            fio.read_json(d_evals_p)
             if d_evals_p.is_file()
             else {"skill_name": skill, "evals": []}
         )
@@ -170,11 +172,10 @@ def rotate_holdout_to_dev(
             d_evals.append(cloned)
             migrated_trig += 1
         d_doc["evals"] = d_evals
-        d_evals_p.parent.mkdir(parents=True, exist_ok=True)
-        d_evals_p.write_text(json.dumps(d_doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        fio.write_json(d_evals_p, d_doc)
         h_doc["evals"] = []
         h_doc["notes"] = f"已于 {rot_id} 迁入 dev/（原备份位于 {backup_dir.name}），请补充全新留出集触发用例后重新 lock-dataset。"
-        h_evals_p.write_text(json.dumps(h_doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        fio.write_json(h_evals_p, h_doc)
 
     migrated_exec = 0
     h_exec_dir = holdout_dir / "execution"
@@ -183,10 +184,10 @@ def rotate_holdout_to_dev(
     if h_exec_dir.is_dir():
         for tdir in sorted(p for p in h_exec_dir.iterdir() if p.is_dir() and (p / "task.toml").is_file()):
             dst_task = d_exec_dir / f"rot-{rot_id}-{tdir.name}"
-            shutil.copytree(tdir, dst_task)
-            shutil.rmtree(tdir)
+            fio.copy_tree(tdir, dst_task)
+            fio.remove_tree(tdir)
             migrated_exec += 1
-        (h_exec_dir / ".gitkeep").write_text("", encoding="utf-8")
+        fio.write_text(h_exec_dir / ".gitkeep", "")
 
     state = load_skill_state(pack, skill)
     state["dataset_lock"] = None
@@ -208,7 +209,7 @@ def _load_json_safe(path: Path) -> dict[str, Any] | None:
     if not path.is_file():
         return None
     try:
-        doc = json.loads(path.read_text(encoding="utf-8-sig"))
+        doc = fio.read_json(path)
         return doc if isinstance(doc, dict) else None
     except Exception:
         return None
@@ -231,14 +232,11 @@ def _latest_release(releases_dir: Path) -> str:
     return dirs[-1] if dirs else ""
 
 
-def infer_skill_status(
-    pack: PackConfig,
-    skill: str,
-    runs_dir: Path,
-    exports_dir: Path,
-) -> dict[str, Any]:
+def infer_skill_status(pack: PackConfig, skill: str) -> dict[str, Any]:
     """Infer workflow stage and concrete next CLI command for a single skill (standard paths only)."""
-    ds_dir = pack.datasets_dir / skill
+    lay = skill_layout(pack, skill)
+    runs_dir = lay.runs_dir
+    ds_dir = lay.dataset_dir
     has_manifest = (ds_dir / "manifest.json").is_file()
     has_dev = (ds_dir / "dev" / "trigger" / "evals.json").is_file() and (ds_dir / "dev" / "execution").is_dir()
     has_holdout = (ds_dir / "holdout" / "trigger" / "evals.json").is_file() and (ds_dir / "holdout" / "execution").is_dir()
@@ -246,22 +244,20 @@ def infer_skill_status(
     lock_ok, lock_msg = verify_holdout_lock(pack, skill)
     is_locked = isinstance(state.get("dataset_lock"), dict) and bool(state["dataset_lock"].get("holdout_sha256"))
 
-    cands_dir = pack.candidates_dir / skill
-    releases_dir = pack.releases_dir / skill
-    latest_cand = _latest_revision(cands_dir)
-    latest_rel = _latest_release(releases_dir)
+    latest_cand = _latest_revision(lay.candidates_dir)
+    latest_rel = _latest_release(lay.releases_dir)
 
     decisions = list(state.get("decisions") or [])
     last_decision = decisions[-1] if decisions else None
 
     has_dev_base = runs_dir.is_dir() and any(
-        (p / "summary.json").is_file() and not p.name.endswith("-smoke") for p in runs_dir.glob("dev-execution-original*")
+        (p / SUMMARY_FILE).is_file() and not p.name.endswith("-smoke") for p in runs_dir.glob("dev-execution-original*")
     )
 
     cand_verified = False
     cand_checked = False
     if latest_cand and runs_dir.is_dir():
-        cand_verified = (runs_dir / f"dev-gate-{latest_cand}.json").is_file() or any(
+        cand_verified = lay.dev_gate_file(latest_cand).is_file() or any(
             p.is_dir() and p.name.startswith(f"dev-execution-{latest_cand}") and "3x" in p.name
             for p in runs_dir.iterdir()
         )
@@ -270,11 +266,8 @@ def infer_skill_status(
             for p in runs_dir.iterdir()
         )
 
-    gate_doc = _load_json_safe(runs_dir / f"holdout-gate-{latest_rel}.json") if latest_rel else None
-    has_export = bool(
-        latest_rel
-        and ((exports_dir / latest_rel / "REPORT.md").is_file() or (exports_dir / "REPORT.md").is_file())
-    )
+    gate_doc = _load_json_safe(lay.holdout_gate_file(latest_rel)) if latest_rel else None
+    has_export = bool(latest_rel and (lay.export_dir(latest_rel) / "REPORT.md").is_file())
 
     stage = "uninitialized"
     verdict = "-"
@@ -285,7 +278,7 @@ def infer_skill_status(
         stage = "adopted"
         ver = str(last_decision.get("version") or latest_rel or "v1")
         verdict = f"adopt ({ver})"
-        if (pack.deliveries_dir / skill / ver / f"{skill}-{ver}.patch").is_file():
+        if (lay.delivery_dir(ver) / f"{skill}-{ver}.patch").is_file():
             next_cmd = "已完成交付（全部完成后跑 batch-matrix）"
         else:
             next_cmd = f"skill-rsi deliver {ws_flag} --skill {skill} --version {ver}"
@@ -311,7 +304,7 @@ def infer_skill_status(
         next_cmd = f"skill-rsi ship {ws_flag} --skill {skill} --version {latest_rel} --change-summary \"<摘要>\""
     elif cand_verified and latest_cand:
         stage = "dev_verified"
-        dg = _load_json_safe(runs_dir / f"dev-gate-{latest_cand}.json")
+        dg = _load_json_safe(lay.dev_gate_file(latest_cand))
         if dg and isinstance(dg.get("gate"), dict):
             verdict = f"dev:{dg['gate'].get('verdict_code', '-')}"
         next_cmd = f"skill-rsi freeze {ws_flag} --skill {skill} --revision {latest_cand} --version v1"
@@ -323,7 +316,7 @@ def infer_skill_status(
         next_cmd = f"skill-rsi dev check {ws_flag} --skill {skill} --revision {latest_cand}"
     elif has_dev_base:
         stage = "baselined"
-        next_cmd = f"生成 {pack.candidates_dir / skill / 'v1-rc1'} 后运行 dev check"
+        next_cmd = f"生成 {lay.candidate_dir('v1-rc1')} 后运行 dev check"
     elif is_locked:
         stage = "dataset_locked"
         next_cmd = f"skill-rsi dev baseline {ws_flag} --skill {skill}"
@@ -398,8 +391,26 @@ def record_decision(
     save_skill_state(pack, skill, state)
 
     if exports_dir is not None and exports_dir.is_dir():
-        (exports_dir / "decision.json").write_text(json.dumps(entry, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        fio.write_record(exports_dir / skill_layout(pack, skill).decision_file(version).name, entry, "decision")
     return entry
+
+
+def latest_decision_for(state: dict[str, Any], version: str) -> dict[str, Any] | None:
+    """返回状态文件中某个版本的最近一次人工裁决。"""
+    for entry in reversed(list(state.get("decisions") or [])):
+        if isinstance(entry, dict) and str(entry.get("version")) == version:
+            return entry
+    return None
+
+
+def has_holdout_result(pack: PackConfig, skill: str, version: str) -> bool:
+    """冻结版本是否已执行留出集终验（存在终验结论、审阅包或人工裁决）。"""
+    lay = skill_layout(pack, skill)
+    return (
+        lay.holdout_gate_file(version).is_file()
+        or (lay.export_dir(version) / "REPORT.md").is_file()
+        or latest_decision_for(load_skill_state(pack, skill), version) is not None
+    )
 
 
 def deliver_release_patch(
@@ -408,15 +419,25 @@ def deliver_release_patch(
     version: str = "v1",
     out_dir: Path | None = None,
 ) -> Path:
-    """Export read-only unified diff + clean deliverable files under `deliveries/` without touching upstream."""
+    """Export read-only unified diff + clean deliverable files under `deliveries/` without touching upstream.
+
+    仅交付最近一次人工裁决为 `adopt` 的版本；交付目录是不可变产物，已存在时拒绝覆盖。
+    """
+    state = load_skill_state(pack, skill)
+    decision = latest_decision_for(state, version)
+    if decision is None or decision.get("verdict") != "adopt":
+        got = decision.get("verdict") if decision else "无裁决"
+        raise PermissionError(
+            f"{skill} {version} 的最近一次人工裁决为 {got!r}，只有 adopt 的版本可以交付"
+            f"（先运行 skill-rsi decide --verdict adopt）。"
+        )
     orig_dir = pack.resolve_upstream_skill_dir(skill)
     rel_dir = pack.resolve_release_dir(skill, version)
 
-    dst = (out_dir or (pack.deliveries_dir / skill / version)).resolve()
+    dst = (out_dir or skill_layout(pack, skill).delivery_dir(version)).resolve()
     if dst.exists():
-        shutil.rmtree(dst)
+        raise ImmutableArtifactError(f"交付目录已存在，拒绝覆盖: {dst}（需要变更时请冻结新版本号）")
     files_out = dst / "files"
-    files_out.mkdir(parents=True, exist_ok=True)
 
     def _collect_text_map(root: Path) -> dict[str, str]:
         out: dict[str, str] = {}
@@ -434,9 +455,7 @@ def deliver_release_patch(
 
     manifest_rows: list[str] = []
     for rel_p, body in rel_files.items():
-        fp = files_out / rel_p
-        fp.parent.mkdir(parents=True, exist_ok=True)
-        fp.write_text(body, encoding="utf-8")
+        fio.write_text(files_out / rel_p, body)
         digest = hashlib.sha256(body.encode("utf-8")).hexdigest()[:16]
         manifest_rows.append(f"- `{rel_p}`：{len(body)} 字符（SHA-256 前 16 位 `{digest}`）")
 
@@ -458,7 +477,7 @@ def deliver_release_patch(
         )
 
     patch_name = f"{skill}-{version}.patch"
-    (dst / patch_name).write_text("\n".join(diff_chunks), encoding="utf-8")
+    fio.write_text(dst / patch_name, "\n".join(diff_chunks))
 
     orig_chars = sum(len(v) for v in orig_files.values())
     rel_chars = sum(len(v) for v in rel_files.values())
@@ -480,9 +499,8 @@ def deliver_release_patch(
         "",
         f"本工具链不直接改写上游只读目录。若人工确认落地，请在上游目录检查后应用补丁 `{patch_name}`，或将 `files/` 覆盖目标技能文本（保留上游 `scripts/`）。",
     ]
-    (dst / "DELIVERY.md").write_text("\n".join(delivery_md) + "\n", encoding="utf-8")
+    fio.write_text(dst / "DELIVERY.md", "\n".join(delivery_md) + "\n")
 
-    state = load_skill_state(pack, skill)
     deliveries = list(state.get("deliveries") or [])
     deliveries.append(
         {

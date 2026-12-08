@@ -19,7 +19,7 @@ from skill_rsi.execution.suite_runner import job_name, local_skill_runs_dir  # n
 from skill_rsi.runtime.config import load_pack_config  # noqa: E402
 from skill_rsi.strategies.scaffold_generator import init_pack_workspace, init_skill_scaffold  # noqa: E402
 from skill_rsi.workflow.dev_flow import cmd_dev  # noqa: E402
-from skill_rsi.workflow.state import deliver_release_patch, load_skill_state, rotate_holdout_to_dev  # noqa: E402
+from skill_rsi.workflow.state import deliver_release_patch, load_skill_state, record_decision, rotate_holdout_to_dev  # noqa: E402
 
 SAMPLE_RUNS = REPO_ROOT / "workspaces/rustbot/samples/rust-tree-e2e/artifacts/runs/rust-tree"
 SKILL_MD = "---\nname: demo-skill\ndescription: demo\n---\n# Demo\n" + ("说明。" * 20) + "\n"
@@ -109,6 +109,7 @@ class NoHostAbsolutePathTest(unittest.TestCase):
             rel = pack.releases_dir / "demo-skill" / "v1"
             rel.mkdir(parents=True)
             (rel / "SKILL.md").write_text(SKILL_MD.replace("说明。" * 20, "说明。"), encoding="utf-8")
+            record_decision(pack, "demo-skill", "v1", "adopt", note="ok")
             out = deliver_release_patch(pack, "demo-skill", "v1")
             _assert_no_abs(self, (out / "DELIVERY.md").read_text(encoding="utf-8"), root)
             rotate_holdout_to_dev(pack, "demo-skill", tag="t")
@@ -175,6 +176,7 @@ class WorkspaceLayoutTest(unittest.TestCase):
             rel = pack.releases_dir / "demo-skill" / "v1"
             rel.mkdir(parents=True)
             (rel / "SKILL.md").write_text(SKILL_MD.replace("说明。" * 20, "说明。"), encoding="utf-8")
+            record_decision(pack, "demo-skill", "v1", "adopt", note="ok")
             out = deliver_release_patch(pack, "demo-skill", "v1")
             self.assertEqual(out, (ws / "deliverables/deliveries/demo-skill/v1").resolve())
             state = load_skill_state(pack, "demo-skill")

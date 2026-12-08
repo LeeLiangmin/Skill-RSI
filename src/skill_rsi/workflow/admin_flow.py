@@ -11,14 +11,12 @@ from pathlib import Path
 from typing import Any, Callable
 
 from skill_rsi.core.defaults import DEFAULT_API_BASE, DEFAULT_META_MODEL, DEFAULT_SUBJECT_MODEL
+from skill_rsi.core.layout import remote_datasets_root_rel, remote_upstream_root_rel, skill_layout
 from skill_rsi.evaluation.preflight import run_preflight
 from skill_rsi.evaluation.static_gate import main as static_gate_cli_main
 from skill_rsi.execution.suite_runner import (
-    local_skill_exports_dir,
-    local_skill_runs_dir,
     meta_secrets_source_cmd,
     run_single_suite,
-    skill_runs_rel,
 )
 from skill_rsi.runtime.config import PackConfig, load_host_config, load_pack_config, resolve_skill_goal
 from skill_rsi.runtime.env_manager import build_layered_images, run_env_doctor, run_env_prune, run_env_setup
@@ -29,6 +27,7 @@ from skill_rsi.strategies.scaffold_generator import ScaffoldTaskGenerator, init_
 from skill_rsi.workflow.state import (
     format_pack_status_table,
     infer_skill_status,
+    load_skill_state,
     lock_skill_dataset,
     rotate_holdout_to_dev,
 )
@@ -69,9 +68,11 @@ def _run_probes_via_executor(
 ) -> tuple[int, Path]:
     ex = executor_factory(pack.host)
     sync_fn(ex, pack, skill=skill, include_holdout=True)
+    lay = skill_layout(pack, skill)
+    local_report = lay.probes_report
     r_root = ex.remote_root
-    r_ds = f"{r_root}/packs/{pack.name}/datasets/{skill}"
-    r_report = f"{r_root}/{skill_runs_rel(pack, skill)}/probes-report.json"
+    r_ds = f"{r_root}/{lay.remote_dataset_rel()}"
+    r_report = f"{r_root}/{lay.remote_runs_rel}/{local_report.name}"
     cmd_parts = [
         f"{r_root}/runners/verify_dataset_probes.sh",
         "--datasets-dir",
@@ -88,7 +89,6 @@ def _run_probes_via_executor(
     if require_oracle:
         cmd_parts.append("--require-oracle")
     proc = ex.run_bash(shlex.join(cmd_parts), check=False)
-    local_report = local_skill_runs_dir(pack, skill) / "probes-report.json"
     ex.pull_file(r_report, local_report)
     print(f"[PULLED] {local_report}")
     return int(proc.returncode), local_report
@@ -225,15 +225,7 @@ def cmd_status(args: argparse.Namespace) -> int:
     else:
         target_names = list(skills.keys())
 
-    rows = [
-        infer_skill_status(
-            pack,
-            sname,
-            local_skill_runs_dir(pack, sname),
-            local_skill_exports_dir(pack, sname),
-        )
-        for sname in target_names
-    ]
+    rows = [infer_skill_status(pack, sname) for sname in target_names]
     print(format_pack_status_table(pack, rows))
     if pack.unresolved_path_vars:
         print(
@@ -254,6 +246,13 @@ def cmd_skill(
     action = str(getattr(args, "dataset_action", "") or getattr(args, "skill_action", "") or "").strip()
     if action == "lock":
         action = "lock-dataset"
+    if action in {"init", "generate"} and (load_skill_state(pack, args.skill).get("dataset_lock") or {}):
+        print(
+            f"ERROR: {args.skill} 的题集已锁版，是不可变产物，拒绝重新生成；"
+            "如需更换留出集请使用 skill-rsi dataset rotate-holdout。",
+            file=sys.stderr,
+        )
+        return 3
     if action == "init":
         up_dir = pack.resolve_upstream_skill_dir(args.skill)
         init_skill_scaffold(
@@ -299,9 +298,9 @@ def cmd_skill(
             if not meta_key and pack.host.resolved_backend() == "wsl":
                 ex = executor_factory(pack.host)
                 sync_fn(ex, pack, skill=None, include_holdout=False)
+                lay = skill_layout(pack, args.skill)
                 r_root = ex.remote_root
-                r_pack = f"{r_root}/packs/{pack.name}"
-                r_ds_root = f"{r_pack}/datasets"
+                r_ds_root = f"{r_root}/{remote_datasets_root_rel(pack)}"
                 cmd_parts = [
                     f"{pack.host.venv_dir}/bin/python",
                     "-m",
@@ -312,7 +311,7 @@ def cmd_skill(
                     "--skill",
                     args.skill,
                     "--orig-dir",
-                    f"{r_pack}/upstream-skills/{args.skill}",
+                    f"{r_root}/{remote_upstream_root_rel(pack)}/{args.skill}",
                     "--datasets-dir",
                     r_ds_root,
                     "--type",
@@ -337,9 +336,9 @@ def cmd_skill(
                 if args.force:
                     cmd_parts.append("--force")
                 ex.run_bash(f"{meta_secrets_source_cmd(pack)}PYTHONPATH={r_root} {shlex.join(cmd_parts)}")
-                local_ds = pack.datasets_dir / args.skill
-                if not ex.pull_dir(f"{r_ds_root}/{args.skill}", local_ds):
-                    raise RuntimeError(f"无法从执行环境拉回生成的数据集草案: {r_ds_root}/{args.skill}")
+                local_ds = lay.dataset_dir
+                if not ex.pull_dir(f"{r_root}/{lay.remote_dataset_rel()}", local_ds):
+                    raise RuntimeError(f"无法从执行环境拉回生成的数据集草案: {r_root}/{lay.remote_dataset_rel()}")
                 print(f"[SKILL_GENERATE] strategy=builtin-llm-draft datasets={local_ds} manifest={local_ds / 'manifest.json'}")
             else:
                 res = DraftTaskGenerator(

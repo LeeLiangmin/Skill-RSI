@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 import json
-import shutil
 import tempfile
 from pathlib import Path
 from typing import Any
 
+from skill_rsi.core import io as fio
 from skill_rsi.core.defaults import DEFAULT_META_MODEL
 from skill_rsi.evaluation.static_gate import measure_skill_text
 
@@ -220,9 +220,8 @@ class DiagnosisGuidedRewriter:
             if not sg_ok:
                 raise ValueError(f"定向改写未通过静态门：{sg_reason}")
 
-            if out_cand_dir.exists():
-                shutil.rmtree(out_cand_dir)
-            shutil.copytree(stage_dir, out_cand_dir)
+            fio.remove_tree(out_cand_dir)
+            fio.copy_tree(stage_dir, out_cand_dir)
 
         summary_txt = str(ref_out.get("changes_summary") or ref_out.get("diagnosis") or "诊断驱动定向改写")
         changelog = [
@@ -234,7 +233,7 @@ class DiagnosisGuidedRewriter:
             f"- 修改文件：{', '.join(modified_files)}（模式：{edit_mode}）",
             f"- 字符数：`{src_chars}` → `{cand_chars}`（原版 `{base_chars}`）",
         ]
-        (out_cand_dir / "CHANGELOG.md").write_text("\n".join(changelog) + "\n", encoding="utf-8")
+        fio.write_text(out_cand_dir / "CHANGELOG.md", "\n".join(changelog) + "\n")
 
         return OptimizedCandidateResult(
             skill=skill,

@@ -9,14 +9,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
 
+from skill_rsi.core.layout import SUMMARY_FILE, attempts_tag, skill_layout
 from skill_rsi.evaluation.static_gate import evaluate_static_gate
 from skill_rsi.execution.suite_runner import (
     job_name,
-    local_skill_runs_dir,
     meta_secrets_source_cmd,
     run_single_suite,
     runner_execution_eval_fn,
-    skill_runs_rel,
 )
 from skill_rsi.runtime.agents import resolve_harbor_agent_invocation
 from skill_rsi.runtime.assets import get_default_price_file, get_runners_dir
@@ -66,7 +65,7 @@ class IterateOutcome:
 
 def _extract_diag_usage(diag_doc: dict[str, Any], runs_dir: Path, rev: str, attempts: int = 1) -> tuple[int, float]:
     """Estimate physical tokens & optional USD cost consumed by evaluating `rev`."""
-    sum_p = runs_dir / job_name("dev", "execution", rev, f"{attempts}x" if attempts > 1 else "") / "summary.json"
+    sum_p = runs_dir / job_name("dev", "execution", rev, attempts_tag(attempts)) / SUMMARY_FILE
     if sum_p.is_file():
         sdoc = load_json(sum_p)
         tok = int(sdoc.get("total_physical_tokens") or 0)
@@ -115,7 +114,7 @@ def _default_baseline_fn(
     rc = cmd_dev(args, run_suite_fn=run_suite_fn)
     if rc != 0:
         raise RuntimeError(f"dev baseline 运行失败 (rc={rc})")
-    return local_skill_runs_dir(pack, skill) / "diagnosis-original.json"
+    return skill_layout(pack, skill).diagnosis_file("original")
 
 
 def _default_check_fn(
@@ -145,7 +144,7 @@ def _default_check_fn(
     rc = cmd_dev(args, run_suite_fn=run_suite_fn)
     if rc != 0:
         raise RuntimeError(f"dev check 运行失败 (revision={revision}, rc={rc})")
-    return local_skill_runs_dir(pack, skill) / f"diagnosis-{revision}.json"
+    return skill_layout(pack, skill).diagnosis_file(revision)
 
 
 def _default_verify_fn(
@@ -202,18 +201,18 @@ def _run_remote_rewrite_wsl(
     ex = executor_factory(pack.host)
     sync_fn(ex, pack, skill=skill, include_holdout=False)
 
+    lay = skill_layout(pack, skill)
     r_root = ex.remote_root
-    r_pack = f"{r_root}/packs/{pack.name}"
-    diag_rel = f"{skill_runs_rel(pack, skill)}/{current_diag_path.name}"
+    diag_rel = f"{lay.remote_runs_rel}/{current_diag_path.name}"
     push_items: list[tuple[Path, str]] = [(current_diag_path, diag_rel)]
     r_judge = ""
     if dev_judge_path is not None and dev_judge_path.is_file():
-        judge_rel = f"{skill_runs_rel(pack, skill)}/{dev_judge_path.name}"
+        judge_rel = f"{lay.remote_runs_rel}/{dev_judge_path.name}"
         push_items.append((dev_judge_path, judge_rel))
         r_judge = f"{r_root}/{judge_rel}"
     ex.push_trees(push_items)
 
-    r_out_cand = f"{r_pack}/candidates/{skill}/{rev}"
+    r_out_cand = f"{r_root}/{lay.remote_candidate_rel(rev)}"
     cmd_parts = [
         f"{pack.host.venv_dir}/bin/python",
         "-m",
@@ -222,11 +221,11 @@ def _run_remote_rewrite_wsl(
         "--skill",
         skill,
         "--orig-dir",
-        f"{r_pack}/upstream-skills/{skill}",
+        f"{r_root}/{lay.remote_upstream_rel}",
         "--diagnosis",
         f"{r_root}/{diag_rel}",
         "--manifest",
-        f"{r_pack}/datasets/{skill}/manifest.json",
+        f"{r_root}/{lay.remote_dataset_rel()}/manifest.json",
         "--out-cand-dir",
         r_out_cand,
         "--revision",
@@ -245,7 +244,7 @@ def _run_remote_rewrite_wsl(
     if r_judge:
         cmd_parts.extend(["--dev-judge", r_judge])
     if seed_dir is not None and seed_dir.is_dir():
-        cmd_parts.extend(["--seed-cand-dir", f"{r_pack}/candidates/{skill}/{seed_dir.name}"])
+        cmd_parts.extend(["--seed-cand-dir", f"{r_root}/{lay.remote_candidate_rel(seed_dir.name)}"])
     if not lock_frontmatter:
         cmd_parts.append("--no-lock-frontmatter")
     if max_chars_budget is not None:
@@ -325,7 +324,8 @@ def run_rsi_iterate(
 
     orig_dir = pack.resolve_upstream_skill_dir(skill)
     goal = resolve_skill_goal(pack, skill)
-    runs_dir = local_skill_runs_dir(pack, skill)
+    lay = skill_layout(pack, skill)
+    runs_dir = lay.runs_dir
     manifest_p = pack.datasets_dir / skill / "manifest.json"
     required_anchors: list[str] = []
     if manifest_p.is_file():
@@ -353,7 +353,7 @@ def run_rsi_iterate(
         current_seed_revision = str(ckpt["current_seed_revision"] or best_revision)
         no_improve_rounds = int(ckpt["no_improve_rounds"])
         diag_str = str(ckpt["current_diagnosis_path"] or "")
-        current_diag_path = pack.abspath(diag_str) if diag_str else (runs_dir / "diagnosis-original.json")
+        current_diag_path = pack.abspath(diag_str) if diag_str else lay.diagnosis_file("original")
         append_ledger_entry(
             runs_dir,
             {
@@ -383,13 +383,13 @@ def run_rsi_iterate(
         seed_arg = str(cfg.seed_revision or "").strip()
         if seed_arg:
             seed_cand_dir = pack.resolve_candidate_dir(skill, seed_arg)
-            seed_diag_p = runs_dir / f"diagnosis-{seed_cand_dir.name}.json"
+            seed_diag_p = lay.diagnosis_file(seed_cand_dir.name)
             b_doc = _ensure_dev_diagnosis_doc(seed_diag_p)
             current_diag_path = seed_diag_p
             best_revision = seed_cand_dir.name
             current_seed_revision = seed_cand_dir.name
         else:
-            orig_diag_p = runs_dir / "diagnosis-original.json"
+            orig_diag_p = lay.diagnosis_file("original")
             if not orig_diag_p.is_file():
                 orig_diag_p = do_baseline(pack, skill, cfg.attempts)
                 b_doc = _ensure_dev_diagnosis_doc(orig_diag_p)
@@ -457,7 +457,7 @@ def run_rsi_iterate(
 
     seed_judge_blocking = False
     if cfg.seed_revision:
-        dj_seed_p = runs_dir / f"dev-judge-{Path(current_seed_revision).name}.json"
+        dj_seed_p = lay.dev_judge_file(Path(current_seed_revision).name)
         if dj_seed_p.is_file():
             try:
                 seed_judge_blocking = bool(load_json(dj_seed_p).get("reproducible_regressions"))
@@ -570,7 +570,7 @@ def run_rsi_iterate(
             )
 
         next_round = rounds_executed + 1
-        cands_skill_dir = pack.candidates_dir / skill
+        cands_skill_dir = lay.candidates_dir
         rev = (
             f"v1-gepa-r{next_round}"
             if hint == "run_gepa"
@@ -581,7 +581,7 @@ def run_rsi_iterate(
         seed_dir = (cands_skill_dir / seed_rev) if seed_rev else None
         if seed_dir is not None and not seed_dir.is_dir():
             seed_dir = None
-        seed_dev_judge = (runs_dir / f"dev-judge-{seed_rev}.json") if seed_rev else None
+        seed_dev_judge = lay.dev_judge_file(seed_rev) if seed_rev else None
         if seed_dev_judge is not None and not seed_dev_judge.is_file():
             seed_dev_judge = None
 
@@ -627,7 +627,7 @@ def run_rsi_iterate(
                         extra={
                             "dev_exec_suite": pack.datasets_dir / skill / "dev" / "execution",
                             "required_anchors": required_anchors,
-                            "work_dir": runs_dir / f"evolve-{rev}",
+                            "work_dir": lay.evolve_dir(rev),
                             "reflect_model": reflect_model,
                             "base_url": meta_base,
                             "api_key": meta_key,

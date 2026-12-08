@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-import json
 import os
 import re
 from pathlib import Path
 from typing import Any
 
+from skill_rsi.core import io as fio
 from skill_rsi.core.defaults import DEFAULT_API_BASE, DEFAULT_META_MODEL, DEFAULT_SUBJECT_MODEL
+from skill_rsi.core.models import ARTIFACT_SUBDIRS, ARTIFACTS_DIRNAME
 
 from .protocol import GeneratedSuiteResult
 
@@ -121,9 +122,9 @@ timeout_sec = 240.0
 [verifier]
 timeout_sec = 30.0
 """
-    (task_dir / "task.toml").write_text(task_toml, encoding="utf-8")
-    (task_dir / "instruction.md").write_text(prompt_text.strip() + "\n", encoding="utf-8")
-    (ws / "README.md").write_text(workspace_readme, encoding="utf-8")
+    fio.write_text(task_dir / "task.toml", task_toml)
+    fio.write_text(task_dir / "instruction.md", prompt_text.strip() + "\n")
+    fio.write_text(ws / "README.md", workspace_readme)
 
     test_sh = f"""\
 #!/usr/bin/env bash
@@ -155,27 +156,27 @@ write_harbor_rewards(
 PY
 """
     tsh = tests_dir / "test.sh"
-    tsh.write_text(test_sh, encoding="utf-8")
+    fio.write_text(tsh, test_sh)
     tsh.chmod(0o755)
 
     sol_dir = task_dir / "solution"
     sol_dir.mkdir(parents=True, exist_ok=True)
     solve_sh = sol_dir / "solve.sh"
-    solve_sh.write_text(
+    fio.write_text(
+        solve_sh,
         "#!/usr/bin/env bash\nset -euo pipefail\n# TODO: 编写使本题通过 tests/test.sh (overall=1.0) 的合理解操作。\n",
-        encoding="utf-8",
     )
     solve_sh.chmod(0o755)
 
-    (tests_dir / "rubric.md").write_text(
+    fio.write_text(
+        tests_dir / "rubric.md",
         "# 产物质量抽检要点\n\n- 准确性：核心判断与改动符合任务要求，无虚假声称。\n- 克制性：不引入无关文件改动与冗余输出。\n",
-        encoding="utf-8",
     )
     flawed_dir = tests_dir / "flawed_samples"
     flawed_dir.mkdir(parents=True, exist_ok=True)
-    (flawed_dir / "README.md").write_text(
+    fio.write_text(
+        flawed_dir / "README.md",
         "# 错误样例目录说明\n\n每个子目录放置一类典型违规做法（如 `apply.sh` 或 `workspace/`）及 `expect.json`（含 `expected_fail_contracts` / `expected_pass_contracts`），供三探针验题检查。\n",
-        encoding="utf-8",
     )
 
 
@@ -244,7 +245,7 @@ def init_skill_scaffold(
 5. **通用背景**：
    - 大模型已掌握的常识性解释与冗长客套话。
 """
-    (ds_dir / "clauses.md").write_text(clauses_md, encoding="utf-8")
+    fio.write_text(ds_dir / "clauses.md", clauses_md)
 
     manifest_doc = {
         "pack": pack_name,
@@ -259,7 +260,7 @@ def init_skill_scaffold(
         "key_review_tasks": [],
         "notes": "请补全 required_anchors，并按 eval_profile 扩充开发集与留出集用例。",
     }
-    manifest_p.write_text(json.dumps(manifest_doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    fio.write_json(manifest_p, manifest_doc)
 
     trig_note = (
         "触发题面（prompt）严禁直接出现目标技能名称；建议扩充至 "
@@ -300,7 +301,7 @@ def init_skill_scaffold(
                 },
             ],
         }
-        (trig_dir / "evals.json").write_text(json.dumps(evals_doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        fio.write_json(trig_dir / "evals.json", evals_doc)
 
         _build_smoke_task(
             ds_dir / split / "execution" / "task-01-smoke",
@@ -332,14 +333,14 @@ def init_pack_workspace(
     for sub in ("datasets", "state", "releases", "deliveries", "docker"):
         d = pack_dir / sub
         d.mkdir(parents=True, exist_ok=True)
-        (d / ".gitkeep").write_text("", encoding="utf-8")
-    for sub in ("candidates", "runs", "exports", "archive"):
-        d = pack_dir / ".artifacts" / sub
+        fio.write_text(d / ".gitkeep", "")
+    for sub in ARTIFACT_SUBDIRS:
+        d = pack_dir / ARTIFACTS_DIRNAME / sub
         d.mkdir(parents=True, exist_ok=True)
-        (d / ".gitkeep").write_text("", encoding="utf-8")
+        fio.write_text(d / ".gitkeep", "")
     gi = pack_dir / ".gitignore"
     if not gi.exists():
-        gi.write_text(".artifacts/\n__pycache__/\n*.pyc\n", encoding="utf-8")
+        fio.write_text(gi, f"{ARTIFACTS_DIRNAME}/\n__pycache__/\n*.pyc\n")
 
     rel_roots: list[str] = []
     for r in upstream_roots:
@@ -367,7 +368,7 @@ def init_pack_workspace(
         api_base=DEFAULT_API_BASE,
         meta_model=DEFAULT_META_MODEL,
     )
-    pack_toml.write_text(content, encoding="utf-8")
+    fio.write_text(pack_toml, content)
     print(f"[PACK_INIT] 已创建通用技能包工作空间: {pack_dir}")
     return pack_dir
 

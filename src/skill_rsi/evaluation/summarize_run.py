@@ -6,12 +6,12 @@ from __future__ import annotations
 import argparse
 import difflib
 import json
-import shutil
 import sys
 from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from skill_rsi.core import io as fio
 from skill_rsi.core.defaults import DEFAULT_SUBJECT_MODEL
 from skill_rsi.core.objectives import SUPPORTED_GOAL_MODES
 
@@ -226,8 +226,7 @@ def export_trial_artifacts(
     """Export per-trial assistant replies, unified diffs, and raw modified/added files under `<job_dir>/artifacts/`."""
     attempt_name = f"attempt-{attempt_idx}"
     out_dir = job_dir / "artifacts" / task_name / attempt_name
-    if out_dir.exists():
-        shutil.rmtree(out_dir)
+    fio.remove_tree(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
     replies = _extract_step_replies(trial_dir)
@@ -251,9 +250,7 @@ def export_trial_artifacts(
                 if b_init == b_snap:
                     continue
                 status = "modified"
-                dst_f = files_out_root / rel
-                dst_f.parent.mkdir(parents=True, exist_ok=True)
-                dst_f.write_bytes(b_snap)
+                fio.write_bytes(files_out_root / rel, b_snap)
                 t_init = _read_text_safe(init_files[rel])
                 t_snap = _read_text_safe(snap_files[rel])
                 diff_str = ""
@@ -269,9 +266,7 @@ def export_trial_artifacts(
                 files_meta.append({"path": rel, "status": status, "size_bytes": len(b_snap), "diff": diff_str})
             elif in_snap and not in_init:
                 b_snap = snap_files[rel].read_bytes().replace(b"\r\n", b"\n")
-                dst_f = files_out_root / rel
-                dst_f.parent.mkdir(parents=True, exist_ok=True)
-                dst_f.write_bytes(b_snap)
+                fio.write_bytes(files_out_root / rel, b_snap)
                 t_snap = _read_text_safe(snap_files[rel])
                 diff_str = ""
                 if t_snap is not None:
@@ -311,9 +306,7 @@ def export_trial_artifacts(
             else:
                 status = "added"
                 t_init = ""
-            dst_f = files_out_root / rel
-            dst_f.parent.mkdir(parents=True, exist_ok=True)
-            dst_f.write_bytes(b_after)
+            fio.write_bytes(files_out_root / rel, b_after)
             t_after = b_after.decode("utf-8", errors="replace")
             diff_str = "".join(
                 difflib.unified_diff(
@@ -333,7 +326,7 @@ def export_trial_artifacts(
         "replies": replies,
         "changed_files": files_meta,
     }
-    (out_dir / "meta.json").write_text(json.dumps(artifact_meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    fio.write_json(out_dir / "meta.json", artifact_meta)
     return {
         "attempt": attempt_idx,
         "artifact_rel_dir": f"artifacts/{task_name}/{attempt_name}",
@@ -425,8 +418,7 @@ def summarize_job(
     is_trigger_job = "false_negative" in contract_totals or "false_positive" in contract_totals
     if collect_artifacts and not is_trigger_job:
         art_root = job_dir / "artifacts"
-        if art_root.exists():
-            shutil.rmtree(art_root)
+        fio.remove_tree(art_root)
 
     task_summaries: dict[str, Any] = {}
     all_trials: list[dict[str, Any]] = []
@@ -590,8 +582,8 @@ def main(argv: list[str] | None = None) -> int:
         )
 
     if args.out is not None:
-        args.out.parent.mkdir(parents=True, exist_ok=True)
-        args.out.write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        # 带原版基线时同时给出准入结论，即 holdout-gate 记录；否则为运行汇总
+        fio.write_record(args.out, summary, "gate" if base is not None else "run-summary")
 
     phys_stats = summary_physical_token_stats(summary)
     print(f"Job: {summary['job_dir']}")

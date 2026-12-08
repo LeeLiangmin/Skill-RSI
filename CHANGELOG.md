@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### v2.0 phase 1: unified IO and artifact layout
+- Version bumped to `2.0.0.dev0`. The v2.0 target specs (process stages, artifact structure, startup configuration) are written into `docs/product/` (`01`, `02`, `04`, `06`); this phase implements the IO and artifact-structure parts.
+- New `skill_rsi.core.io`: every file write, copy and delete in the engine goes through it (UTF-8 without BOM, LF, atomic temp-file + `os.replace`, fsync'd JSON Lines appends, one JSON format). Bundled `assets/` scripts that run inside the execution environment are out of scope.
+- New `skill_rsi.core.layout`: the single source of artifact directory and file names (`SkillLayout`, `job_name`, remote paths, batch-matrix and staging dirs). Architecture tests now forbid direct file writes outside `core/io.py`/`core/fs.py` and artifact path literals outside `core/layout.py`/`core/models.py`.
+- Record headers: state, run summary, probes report, diagnosis, gate, judge, ledger event, review manifest and decision records carry `schema` (`skill-rsi/<kind>`), `schema_version` (`1`) and `engine_version`. Records without a header are read as version `0`; a newer `schema_version` or a mismatched `schema` is rejected. Ledger lines use `recorded_at_utc` (`timestamp_utc` still read); review manifests use `decided_at_utc`.
+- `runs/` and `exports/` always include the target-fingerprint level: `.artifacts/runs/<agent>__<model>/<skill>/` and `.artifacts/exports/<agent>__<model>/<skill>/<version>/`, also on the execution backend. The joint trigger regression moved to `runs/<fp>/_batch-matrix/<tag>/`.
+- Immutable artifacts: `deliver` requires the latest decision for that version to be `adopt` and refuses to overwrite an existing delivery directory (exit code `3`); `freeze --force` refuses to overwrite a frozen version that already has a holdout result (exit code `3`); `dataset init`/`generate` refuse to regenerate a locked dataset (exit code `3`); `rotate-holdout` refuses an existing backup directory.
+- `infer_skill_status(pack, skill)` derives its directories from the layout (was `infer_skill_status(pack, skill, runs_dir, exports_dir)`).
+- Migration: move existing local run directories from `.artifacts/runs/<skill>/` to `.artifacts/runs/<agent>__<model>/<skill>/` (and `.artifacts/exports/<skill>/` likewise); runs from v1.x used the default fingerprint `opencode__deepseek-compat-deepseek-flash` unless the workspace configured another target. Locked datasets, state and deliveries are unchanged and their hash locks still verify.
+
 ### Monorepo consolidation
 - Merged the former standalone `skill-rsi-experiments` repository into `experiments/` with full history preserved; moved `research/` to `docs/research/`; added `docs/guide/端到端讲解手册.md`.
 - Added `${NAME}` path variables in `pack.toml` (environment variable first, then host config `[paths]` table); `env doctor` and `status` warn on unresolved variables. `rustbot` workspace now locates its out-of-repo upstream via `SKILL_RSI_RUSTBOT_ROOT`.

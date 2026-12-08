@@ -24,6 +24,7 @@ from skill_rsi.runtime.config import load_host_config, load_pack_config  # noqa:
 from skill_rsi.runtime.executor import LocalExecutor  # noqa: E402
 from skill_rsi.strategies.scaffold_generator import init_pack_workspace, init_skill_scaffold  # noqa: E402
 from skill_rsi.workflow.orchestrator import _run_single_suite  # noqa: E402
+from skill_rsi.core.layout import skill_layout  # noqa: E402
 from skill_rsi.workflow.state import infer_skill_status, lock_skill_dataset, record_decision  # noqa: E402
 
 
@@ -147,7 +148,7 @@ class Phase1IsolationE2ETest(unittest.TestCase):
                 self.assertIn("datasets/mini-skill/dev/execution", script)
                 self.assertFalse((synced_ds / "holdout").exists())
 
-                r_job_dir = remote_root / "packs" / "iso-pack" / "runs" / "mini-skill" / "dev-execution-original"
+                r_job_dir = remote_root / skill_layout(pack, "mini-skill").remote_runs_rel / "dev-execution-original"
                 trial_dir = r_job_dir / "task-01-smoke__trial1"
                 (trial_dir / "agent").mkdir(parents=True, exist_ok=True)
                 (trial_dir / "verifier" / "workspace_snapshot").mkdir(parents=True, exist_ok=True)
@@ -210,11 +211,11 @@ class Phase1IsolationE2ETest(unittest.TestCase):
             rel_dir = pack.releases_dir / "demo-skill" / "v1"
             rel_dir.mkdir(parents=True)
             (rel_dir / "SKILL.md").write_text("---\nname: demo-skill\n---\n# Demo\n", encoding="utf-8")
-            exp_dir = pack.exports_dir / "demo-skill" / "v1"
+            exp_dir = skill_layout(pack, "demo-skill").export_dir("v1")
             exp_dir.mkdir(parents=True)
             record_decision(pack, "demo-skill", "v1", "adopt", note="verified", exports_dir=exp_dir)
 
-            row = infer_skill_status(pack, "demo-skill", pack.runs_dir / "demo-skill", pack.exports_dir / "demo-skill")
+            row = infer_skill_status(pack, "demo-skill")
             self.assertEqual(row["stage"], "adopted")
             self.assertEqual(row["verdict"], "adopt (v1)")
 

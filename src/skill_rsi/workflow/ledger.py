@@ -8,6 +8,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from skill_rsi.core import io as fio
+from skill_rsi.core.layout import LEDGER_FILE
+
 
 def generate_run_id(prefix: str = "iter") -> str:
     """Generate a sortable unique run_id (e.g., `iter-20261207T074500Z-a1b2c3`)."""
@@ -18,17 +21,15 @@ def generate_run_id(prefix: str = "iter") -> str:
 
 
 def ledger_path(runs_dir: Path) -> Path:
-    return runs_dir / "ledger.jsonl"
+    return runs_dir / LEDGER_FILE
 
 
 def append_ledger_entry(runs_dir: Path, entry: dict[str, Any]) -> Path:
     """Append a structured JSONL event record to `<runs_dir>/ledger.jsonl`."""
     p = ledger_path(runs_dir)
-    p.parent.mkdir(parents=True, exist_ok=True)
     record = dict(entry)
-    record.setdefault("timestamp_utc", datetime.now(timezone.utc).isoformat())
-    with p.open("a", encoding="utf-8") as fh:
-        fh.write(json.dumps(record, ensure_ascii=False) + "\n")
+    record.setdefault("recorded_at_utc", datetime.now(timezone.utc).isoformat())
+    fio.append_record(p, record, "ledger-event")
     return p
 
 
@@ -48,6 +49,7 @@ def load_ledger(runs_dir: Path, run_id: str = "") -> list[dict[str, Any]]:
             continue
         if not isinstance(doc, dict):
             continue
+        fio.check_record(doc, "ledger-event", source=p)
         if run_id and str(doc.get("run_id") or "") != run_id:
             continue
         entries.append(doc)
@@ -100,7 +102,7 @@ def format_ledger_table(entries: list[dict[str, Any]]) -> str:
         "-" * 124,
     ]
     for e in entries:
-        ts = str(e.get("timestamp_utc") or "")[:19]
+        ts = str(e.get("recorded_at_utc") or e.get("timestamp_utc") or "")[:19]
         rid = str(e.get("run_id") or "-")[:28]
         rnd = str(e.get("round") if e.get("round") is not None else "-")
         evt = str(e.get("event") or e.get("status") or "-")[:22]

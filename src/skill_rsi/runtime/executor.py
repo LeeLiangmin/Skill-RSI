@@ -3,12 +3,18 @@
 from __future__ import annotations
 
 import io
-import shutil
 import subprocess
 import tarfile
 from pathlib import Path, PurePosixPath
 
-from skill_rsi.core.fs import safe_rmtree, win_long_path
+from skill_rsi.core import io as fio
+from skill_rsi.core.fs import win_long_path
+from skill_rsi.core.layout import (
+    remote_pack_toml_rel,
+    remote_releases_root_rel,
+    remote_upstream_root_rel,
+    skill_layout,
+)
 
 from .assets import get_configs_dir, get_package_root, get_runners_dir
 from .config import HostConfig, PackConfig
@@ -144,9 +150,9 @@ class LocalExecutor(BaseExecutor):
         if root not in target.parents:
             raise ValueError(f"拒绝越界删除路径: {target}")
         if target.is_dir():
-            shutil.rmtree(target)
+            fio.remove_tree(target)
         elif target.exists():
-            target.unlink()
+            fio.remove_file(target)
 
     def pull_file(self, remote_path: str, local_path: Path) -> None:
         src = Path(remote_path)
@@ -154,11 +160,10 @@ class LocalExecutor(BaseExecutor):
             raise FileNotFoundError(f"未找到运行结果文件: {remote_path}")
         if src.resolve() == local_path.resolve():
             return
-        local_path.parent.mkdir(parents=True, exist_ok=True)
         raw = src.read_bytes()
         if raw.startswith(b"\xef\xbb\xbf"):
             raw = raw[3:]
-        local_path.write_bytes(raw.replace(b"\r\n", b"\n"))
+        fio.write_bytes(local_path, raw.replace(b"\r\n", b"\n"))
 
     def pull_dir(self, remote_dir: str, local_dir: Path) -> bool:
         src = Path(remote_dir)
@@ -166,9 +171,8 @@ class LocalExecutor(BaseExecutor):
             return False
         if src.resolve() == local_dir.resolve():
             return True
-        if local_dir.exists():
-            shutil.rmtree(local_dir)
-        shutil.copytree(src, local_dir)
+        fio.remove_tree(local_dir)
+        fio.copy_tree(src, local_dir)
         return True
 
 
@@ -243,12 +247,10 @@ class WslExecutor(BaseExecutor):
         if proc.returncode != 0:
             err = proc.stderr.decode("utf-8", errors="replace").strip()
             raise RuntimeError(f"无法从 WSL ({distro}) 拉取 {remote_path}: {err}")
-        fs_local = _win_long_path(local_path)
-        fs_local.parent.mkdir(parents=True, exist_ok=True)
         raw = proc.stdout
         if raw.startswith(b"\xef\xbb\xbf"):
             raw = raw[3:]
-        fs_local.write_bytes(raw.replace(b"\r\n", b"\n"))
+        fio.write_bytes(local_path, raw.replace(b"\r\n", b"\n"))
 
     def pull_dir(self, remote_dir: str, local_dir: Path) -> bool:
         distro = self._require_distro()
@@ -274,7 +276,7 @@ class WslExecutor(BaseExecutor):
             err = proc.stderr.decode("utf-8", errors="replace").strip()
             raise RuntimeError(f"无法从 WSL ({distro}) 拉取目录 {remote_dir}: {err}")
 
-        safe_rmtree(local_dir)
+        fio.remove_tree(local_dir)
         fs_local_dir = _win_long_path(local_dir, always=True)
         fs_local_dir.mkdir(parents=True, exist_ok=True)
         local_root_res = local_dir.resolve()
@@ -286,9 +288,8 @@ class WslExecutor(BaseExecutor):
                 target = (local_dir / rel).resolve()
                 if local_root_res not in target.parents and target != local_root_res:
                     continue
-                fs_target = _win_long_path(target)
                 if member.isdir():
-                    fs_target.mkdir(parents=True, exist_ok=True)
+                    _win_long_path(target).mkdir(parents=True, exist_ok=True)
                 elif member.isfile():
                     fobj = tar.extractfile(member)
                     if fobj is None:
@@ -298,8 +299,7 @@ class WslExecutor(BaseExecutor):
                         data = data[3:]
                     if target.suffix.lower() in TEXT_SUFFIXES or target.name in {"Dockerfile", "Makefile"}:
                         data = data.replace(b"\r\n", b"\n")
-                    fs_target.parent.mkdir(parents=True, exist_ok=True)
-                    fs_target.write_bytes(data)
+                    fio.write_bytes(target, data)
         return True
 
 
@@ -325,38 +325,38 @@ def sync_pack_workspace(
         (get_runners_dir(), "runners"),
         (get_package_root(), "skill_rsi"),
         (get_configs_dir(), "configs"),
-        (pack.pack_toml_path, f"packs/{pack.name}/pack.toml"),
+        (pack.pack_toml_path, remote_pack_toml_rel(pack)),
     ]
 
     if include_upstream_skills:
         for sname, sdir in pack.discover_upstream_skills().items():
-            mappings.append((sdir, f"packs/{pack.name}/upstream-skills/{sname}"))
+            mappings.append((sdir, f"{remote_upstream_root_rel(pack)}/{sname}"))
 
-    if skill:
-        ds_skill = pack.datasets_dir / skill
+    lay = skill_layout(pack, skill) if skill else None
+    if lay is not None:
+        ds_skill = lay.dataset_dir
         if ds_skill.is_dir():
             if include_holdout:
-                mappings.append((ds_skill, f"packs/{pack.name}/datasets/{skill}"))
+                mappings.append((ds_skill, lay.remote_dataset_rel()))
             else:
                 for child in sorted(ds_skill.iterdir()):
                     if child.name == "holdout":
                         continue
-                    mappings.append((child, f"packs/{pack.name}/datasets/{skill}/{child.name}"))
+                    mappings.append((child, lay.remote_dataset_rel(child.name)))
 
-        for sub_name, base_d in (
-            ("candidates", pack.candidates_dir),
-            ("releases", pack.releases_dir),
+        for sdir, remote_rel in (
+            (lay.candidates_dir, lay.remote_candidates_rel),
+            (lay.releases_dir, lay.remote_releases_rel),
         ):
-            sdir = base_d / skill
             if sdir.is_dir():
-                mappings.append((sdir, f"packs/{pack.name}/{sub_name}/{skill}"))
+                mappings.append((sdir, remote_rel))
 
     if include_all_releases and pack.releases_dir.is_dir():
-        mappings.append((pack.releases_dir, f"packs/{pack.name}/releases"))
+        mappings.append((pack.releases_dir, remote_releases_root_rel(pack)))
 
     nbytes = executor.push_trees(mappings)
-    if skill and not include_holdout:
-        executor.remove_path(f"packs/{pack.name}/datasets/{skill}/holdout")
+    if lay is not None and not include_holdout:
+        executor.remove_path(lay.remote_dataset_rel("holdout"))
 
     scope = "dev+holdout" if include_holdout else "dev-only"
     print(

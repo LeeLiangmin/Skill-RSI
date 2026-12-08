@@ -6,12 +6,12 @@ import ast
 import hashlib
 import json
 import re
-import shutil
 import urllib.error
 import urllib.request
 from pathlib import Path, PurePosixPath
 from typing import Any, Callable
 
+from skill_rsi.core import io as fio
 from skill_rsi.core.defaults import DEFAULT_META_MODEL
 from skill_rsi.evaluation.preflight import run_preflight
 
@@ -207,8 +207,7 @@ def _read_skill_corpus(skill_dir: Path, max_chars: int = 16000) -> str:
 
 
 def _write_lf(path: Path, text: str, *, executable: bool = False) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text.replace("\r\n", "\n"), encoding="utf-8", newline="\n")
+    fio.write_text(path, text)
     if executable:
         path.chmod(0o755)
 
@@ -361,8 +360,7 @@ class DraftTaskGenerator:
             raise ValueError("出题模型未生成非空的 dev_execution 与 holdout_execution")
 
         stage_dir = datasets_dir / f".tmp-{skill}-draft"
-        if stage_dir.exists():
-            shutil.rmtree(stage_dir)
+        fio.remove_tree(stage_dir)
         stage_dir.mkdir(parents=True, exist_ok=True)
 
         try:
@@ -456,12 +454,10 @@ class DraftTaskGenerator:
             if pf_rc != 0:
                 raise ValueError(f"生成的草案未通过 preflight 静态预检: {pf_res['errors']}")
 
-            if out_ds.exists():
-                shutil.rmtree(out_ds)
-            shutil.move(str(stage_dir), str(out_ds))
+            fio.remove_tree(out_ds)
+            fio.move_tree(stage_dir, out_ds)
         finally:
-            if stage_dir.exists():
-                shutil.rmtree(stage_dir, ignore_errors=True)
+            fio.remove_tree(stage_dir, ignore_errors=True)
 
         return GeneratedSuiteResult(
             skill=skill,

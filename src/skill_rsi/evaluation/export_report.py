@@ -13,8 +13,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from skill_rsi.core import io as fio
 from skill_rsi.core.defaults import DEFAULT_SUBJECT_MODEL
-from skill_rsi.core.fs import safe_copytree, safe_rmtree, win_long_path
+from skill_rsi.core.fs import win_long_path
 
 from .token_metrics import compute_physical_token_comparison, get_trial_physical_tokens, summary_physical_token_stats
 
@@ -369,8 +370,8 @@ def _render_arm_attempt_section(
     raw_rel_prefix = f"raw/{task_name}/{arm_slug}/attempt-{attempt_idx}"
     if raw_src_dir is not None and raw_src_dir.is_dir():
         dst_raw = export_raw_root / task_name / arm_slug / f"attempt-{attempt_idx}"
-        safe_rmtree(dst_raw)
-        safe_copytree(raw_src_dir, dst_raw)
+        fio.remove_tree(dst_raw)
+        fio.copy_tree(raw_src_dir, dst_raw)
 
     if changed_files:
         file_links = []
@@ -437,7 +438,7 @@ def export_task_artifact_comparisons(
 ) -> dict[str, str]:
     """Generate `exports/<skill>/<ver>/artifacts/<task-id>.md` + `raw/...` and return `{task_name: rel_md_link}`."""
     art_out_dir = out_dir / "artifacts"
-    safe_rmtree(art_out_dir)
+    fio.remove_tree(art_out_dir)
     art_out_dir.mkdir(parents=True, exist_ok=True)
     raw_root = art_out_dir / "raw"
 
@@ -480,7 +481,7 @@ def export_task_artifact_comparisons(
             )
 
         md_path = art_out_dir / f"{tname}.md"
-        md_path.write_text("\n".join(page).rstrip() + "\n", encoding="utf-8")
+        fio.write_text(md_path, "\n".join(page).rstrip() + "\n")
         links[tname] = f"artifacts/{tname}.md"
 
     return links
@@ -566,7 +567,7 @@ def export_review_pack(
             tofile=f"release/{skill}/SKILL.md",
         )
     )
-    (out_dir / "SKILL.md.diff").write_text(diff_txt, encoding="utf-8")
+    fio.write_text(out_dir / "SKILL.md.diff", diff_txt)
 
     artifact_links = export_task_artifact_comparisons(
         out_dir=out_dir,
@@ -610,9 +611,9 @@ def export_review_pack(
         "scorecard": scorecard,
         "task_artifact_pages": artifact_links,
         "human_decision": "待人工确认",
-        "decided_at": None,
+        "decided_at_utc": None,
     }
-    (out_dir / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    manifest = fio.write_record(out_dir / "manifest.json", manifest, "review-manifest")
 
     lines: list[str] = []
     lines.append(f"# `{skill}` 留出集最终验收审阅报告（`{version}`）")
@@ -787,8 +788,9 @@ def export_review_pack(
     lines.append("- 决定状态：`待人工确认`（可选：采用 / 退回 / 补测）")
     lines.append("- 审阅意见：")
 
-    (out_dir / "REPORT.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    (out_dir / "REPORT.html").write_text(
+    fio.write_text(out_dir / "REPORT.md", "\n".join(lines) + "\n")
+    fio.write_text(
+        out_dir / "REPORT.html",
         _render_offline_html_report(
             skill=skill,
             version=version,
@@ -807,7 +809,6 @@ def export_review_pack(
             diff_txt=diff_txt,
             judge_doc=judge_doc,
         ),
-        encoding="utf-8",
     )
     print(f"Exported review pack to {out_dir}")
     return out_dir

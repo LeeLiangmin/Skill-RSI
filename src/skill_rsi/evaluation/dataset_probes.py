@@ -9,6 +9,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from skill_rsi.core import io as fio
+
 
 _LIST_EXPECT_KEYS = {"overall_should_fail", "expected_fail_contracts", "expected_pass_contracts"}
 
@@ -150,8 +152,7 @@ def main(argv: list[str] | None = None) -> int:
         require_oracle=args.require_oracle,
         require_flawed=args.require_flawed,
     )
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    report = fio.write_record(args.out, report, "probes-report")
     status = "PASS" if report["passed"] else "FAIL"
     print(f"[DATASET_PROBES={status}] tasks={report['passed_tasks']}/{report['total_tasks']} report={args.out}")
     for t in report["tasks"]:

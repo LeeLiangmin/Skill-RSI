@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import re
-import shutil
 from pathlib import Path
 from typing import Any
 
+from skill_rsi.core import io as fio
 from skill_rsi.core.models import GoalSpec
 from skill_rsi.core.objectives import build_objective
 from skill_rsi.evaluation.static_gate import check_anchors, measure_skill_text
@@ -28,8 +28,7 @@ def extract_frontmatter(md_text: str) -> str | None:
 
 
 def copy_skill_tree(base_dir: Path, dst_dir: Path) -> None:
-    if dst_dir.exists():
-        shutil.rmtree(dst_dir)
+    fio.remove_tree(dst_dir)
     dst_dir.mkdir(parents=True, exist_ok=True)
     for p in sorted(base_dir.rglob("*")):
         if not p.is_file():
@@ -39,15 +38,13 @@ def copy_skill_tree(base_dir: Path, dst_dir: Path) -> None:
             continue
         if rel.as_posix() == "CHANGELOG.md":
             continue
-        out_p = dst_dir / rel
-        out_p.parent.mkdir(parents=True, exist_ok=True)
-        out_p.write_bytes(p.read_bytes().replace(b"\r\n", b"\n"))
+        fio.write_bytes(dst_dir / rel, p.read_bytes().replace(b"\r\n", b"\n"))
 
 
 def materialize_candidate(base_dir: Path, dst_dir: Path, new_skill_md: str) -> None:
     copy_skill_tree(base_dir, dst_dir)
     normalized = new_skill_md.replace("\r\n", "\n").rstrip() + "\n"
-    (dst_dir / "SKILL.md").write_text(normalized, encoding="utf-8")
+    fio.write_text(dst_dir / "SKILL.md", normalized)
 
 
 def list_editable_files(skill_dir: Path) -> list[str]:
@@ -133,8 +130,7 @@ def apply_bounded_edits(
         modified_files.add(rel_path)
 
     for rel_path in modified_files:
-        out_file = dst_dir / rel_path
-        out_file.write_text(file_cache[rel_path].rstrip() + "\n", encoding="utf-8")
+        fio.write_text(dst_dir / rel_path, file_cache[rel_path].rstrip() + "\n")
 
     return True, sorted(modified_files), ""
 
