@@ -1,0 +1,1543 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RustBot Skill RSI</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@4/dist/reveal.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@4/dist/theme/white.css">
+  <style>
+    :root {
+      --paper: #FAF9F6;
+      --paper-tint: #F2EFE7;
+      --ink: #18181B;
+      --ink-sub: #52525B;
+      --ink-muted: #71717A;
+      --rule: #E2DDD2;
+      --rule-strong: #C7C0B2;
+      --blue: #1E3A8A;
+      --green: #15803D;
+      --green-soft: #B7D8C2;
+      --ochre: #B45309;
+      --ochre-soft: #D6B28D;
+      --font-sans: 'Inter', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+    }
+
+    html, body {
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      margin: 0;
+      padding: 0;
+    }
+
+    .reveal-viewport { background: var(--paper); }
+
+    .reveal {
+      font-family: var(--font-sans);
+      font-size: 16px;
+      color: var(--ink);
+    }
+
+    .reveal .slides { text-align: left; }
+
+    .reveal .slides section {
+      box-sizing: border-box;
+      width: 1280px;
+      height: 720px;
+      padding: 34px 54px 26px 54px;
+      display: flex !important;
+      flex-direction: column;
+      justify-content: space-between;
+      background: var(--paper);
+    }
+
+    .reveal h1, .reveal h2, .reveal h3 {
+      font-family: var(--font-sans);
+      color: var(--ink);
+      text-transform: none;
+      letter-spacing: -0.015em;
+      margin: 0;
+      font-weight: 700;
+    }
+
+    .mono { font-family: var(--font-mono); }
+    .c-blue { color: var(--blue); }
+    .c-green { color: var(--green); }
+    .c-ochre { color: var(--ochre); }
+    .c-muted { color: var(--ink-muted); }
+
+    .slide-header {
+      border-bottom: 1px solid var(--rule-strong);
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      flex-shrink: 0;
+    }
+
+    .eyebrow {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--blue);
+      letter-spacing: 0.04em;
+      margin-bottom: 4px;
+    }
+
+    .slide-title {
+      font-size: 28px !important;
+      line-height: 1.24 !important;
+    }
+
+    .slide-subtitle {
+      font-size: 14.5px;
+      color: var(--ink-sub);
+      margin-top: 4px;
+    }
+
+    .slide-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 0;
+    }
+
+    .slide-footer {
+      border-top: 1px solid var(--rule);
+      padding-top: 9px;
+      margin-top: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      color: var(--ink-sub);
+      flex-shrink: 0;
+      gap: 18px;
+    }
+
+    .slide-footer.page-only {
+      justify-content: flex-end;
+      border-top: none;
+    }
+
+    /* Slide 1: Cover */
+    .reveal .slides section.cover-wrap {
+      justify-content: center !important;
+      padding: 54px 84px 86px;
+      background: linear-gradient(90deg, var(--paper) 0%, var(--paper) 80%, var(--paper-tint) 80%, var(--paper-tint) 100%);
+    }
+
+    .cover-main {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 28px;
+      border-left: 5px solid var(--blue);
+      padding-left: 32px;
+    }
+
+    .cover-title {
+      font-size: 90px !important;
+      line-height: 1.08 !important;
+      max-width: 960px;
+      letter-spacing: -0.035em !important;
+    }
+
+    .cover-brand {
+      display: block;
+      color: var(--ink-sub);
+      font-size: 30px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      line-height: 1.4;
+      margin-bottom: 14px;
+    }
+
+    .cover-accent {
+      color: var(--blue);
+    }
+
+    .cover-sub {
+      font-size: 20px;
+      color: var(--ink-sub);
+      margin: 0;
+      padding-top: 22px;
+      border-top: 1px solid var(--rule-strong);
+      line-height: 1.65;
+      max-width: 840px;
+    }
+
+
+    /* Slide 3: 2x2 cross layout */
+    .grid-cross {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      height: 100%;
+    }
+
+    .cross-cell {
+      padding: 8px 22px 10px 0;
+      border-bottom: 1px solid var(--rule);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .cross-cell:nth-child(2n) {
+      padding: 8px 0 10px 24px;
+      border-left: 1px solid var(--rule);
+    }
+
+    .cross-cell:nth-child(n+3) {
+      border-bottom: none;
+      padding-top: 12px;
+    }
+
+    .cell-head {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink);
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 4px;
+    }
+
+    .cell-src {
+      font-size: 11.8px;
+      font-weight: 400;
+      color: var(--ink-muted);
+    }
+
+    .cell-cap {
+      font-size: 13.4px;
+      color: var(--ink-sub);
+      margin: 4px 0 0 0;
+      line-height: 1.45;
+    }
+
+    /* Slide 5: 3-column gate summary */
+    .gate-strip {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr 0.95fr;
+      border-top: 1px solid var(--rule-strong);
+      border-bottom: 1px solid var(--rule-strong);
+      padding: 8px 0;
+      gap: 16px;
+    }
+
+    .gate-col {
+      border-right: 1px solid var(--rule);
+      padding-right: 14px;
+      font-size: 12.8px;
+      line-height: 1.5;
+      color: var(--ink-sub);
+    }
+
+    .gate-col:last-child {
+      border-right: none;
+      padding-right: 0;
+    }
+
+    .gate-col-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 2px;
+    }
+
+    /* Slide 6 & 7: End-to-End Example panels */
+    .split-two {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 22px;
+      height: 100%;
+      align-items: stretch;
+    }
+
+    .panel-box {
+      border: 1px solid var(--rule-strong);
+      background: var(--paper);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .panel-box.tinted {
+      background: var(--paper-tint);
+    }
+
+    .panel-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--rule);
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+
+    .dataset-card {
+      border: 1px solid var(--rule-strong);
+      background: var(--paper);
+      padding: 11px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .dataset-card.locked {
+      background: var(--paper-tint);
+      border-color: var(--ochre-soft);
+    }
+
+    .dataset-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 14.5px;
+      font-weight: 700;
+    }
+
+    .sample-line {
+      font-size: 12.8px;
+      line-height: 1.48;
+      color: var(--ink-sub);
+    }
+
+    .sample-label {
+      display: inline-block;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 1px 6px;
+      margin-right: 6px;
+      background: var(--paper-tint);
+      border: 1px solid var(--rule-strong);
+      color: var(--ink);
+    }
+
+    .dataset-card.locked .sample-label {
+      background: var(--paper);
+    }
+
+    .artifact-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .artifact-item {
+      border: 1px solid var(--rule);
+      background: var(--paper-tint);
+      padding: 9px 11px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .artifact-name {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .artifact-desc {
+      font-size: 12.2px;
+      color: var(--ink-sub);
+      line-height: 1.45;
+    }
+
+    .compare-two {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .compare-col {
+      background: var(--paper-tint);
+      border: 1px solid var(--rule);
+      padding: 9px 11px;
+      font-size: 12.6px;
+      line-height: 1.48;
+      color: var(--ink-sub);
+    }
+
+    .compare-col.pass {
+      background: var(--paper);
+      border-color: var(--green-soft);
+    }
+
+    .compare-tag {
+      font-size: 12.8px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .metric-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 9px;
+      padding-top: 8px;
+      border-top: 1px solid var(--rule);
+      font-size: 12.2px;
+    }
+
+    .case-metrics {
+      margin-top: 9px;
+      padding-top: 8px;
+      border-top: 1px solid var(--rule);
+    }
+    .case-metric-label {
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      margin-bottom: 5px;
+    }
+    .case-metrics .metric-strip {
+      margin-top: 0;
+      padding-top: 0;
+      border-top: none;
+    }
+
+    .metric-pill {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    /* Tables */
+    table.book-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.8px;
+      border-top: 1.5px solid var(--ink);
+      border-bottom: 1.5px solid var(--ink);
+    }
+
+    table.book-table th {
+      font-weight: 700;
+      color: var(--ink);
+      text-align: left;
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--rule-strong);
+      font-size: 13px;
+    }
+
+    table.book-table td {
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--rule);
+      vertical-align: middle;
+    }
+
+    table.book-table tr:last-child td { border-bottom: none; }
+
+    /* Offline fallback */
+    body.offline-fallback .reveal .slides aside.notes { display: none; }
+    body.offline-fallback.show-fallback-notes .reveal .slides > .active-fallback aside.notes {
+      display: block;
+      position: absolute;
+      z-index: 1;
+      inset: auto 54px 52px;
+      max-height: 250px;
+      overflow: auto;
+      padding: 20px 24px;
+      border: 1px solid var(--rule-strong);
+      background: var(--paper-tint);
+      color: var(--ink);
+      font-size: 17px;
+      line-height: 1.6;
+    }
+    body.offline-fallback .reveal {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    body.offline-fallback .reveal .slides {
+      position: relative;
+      width: 1280px;
+      height: 720px;
+      transform-origin: center center;
+    }
+    body.offline-fallback .reveal .slides > section {
+      display: none !important;
+      position: absolute;
+      inset: 0;
+    }
+    body.offline-fallback .reveal .slides > section.active-fallback {
+      display: flex !important;
+    }
+    #fallback-hud {
+      display: none;
+      position: fixed;
+      right: 16px;
+      bottom: 12px;
+      z-index: 9999;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      background: var(--paper-tint);
+      border: 1px solid var(--rule-strong);
+      color: var(--ink-sub);
+      padding: 5px 12px;
+      border-radius: 6px;
+      gap: 10px;
+      align-items: center;
+    }
+    body.offline-fallback #fallback-hud { display: flex; }
+    #fallback-hud button {
+      background: var(--paper);
+      color: var(--ink);
+      border: 1px solid var(--rule-strong);
+      border-radius: 4px;
+      padding: 2px 8px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="reveal">
+    <div class="slides">
+
+      <!-- Slide 1: Executive Cover -->
+      <section class="cover-wrap">
+        <div class="cover-main">
+          <h1 class="cover-title" aria-label="RustBot Skill RSI"><span class="cover-brand">RustBot</span> Skill <span class="cover-accent">RSI</span></h1>
+          <p class="cover-sub">Skill 文档精简、任务效果评测与成本分析</p>
+        </div>
+
+        <aside class="notes">
+          Skill 包含任务说明与参考资料，规定助手的适用范围与执行要求。精简前后采用相同任务进行对照评测，分别统计触发准确率、任务通过率与单次平均费用。
+        </aside>
+      </section>
+
+      <!-- Slide 2: Paper-Backed Industry Taxonomy -->
+      <section>
+        <div class="slide-header">
+          <h2 class="slide-title">Skill 优化方法与选型依据</h2>
+          <div class="slide-subtitle">以下方法均不涉及模型参数训练。</div>
+        </div>
+
+        <div class="slide-body">
+          <svg viewBox="0 0 1168 416" width="100%" height="412" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="m2-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#52525B"/>
+              </marker>
+              <marker id="m2-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#1E3A8A"/>
+              </marker>
+              <marker id="m2-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+              </marker>
+            </defs>
+
+            <line x1="0" y1="2" x2="1168" y2="2" stroke="#E2DDD2" stroke-width="1"/>
+            <line x1="0" y1="414" x2="1168" y2="414" stroke="#E2DDD2" stroke-width="1"/>
+            <rect x="389" y="3" width="390" height="410" fill="#F2EFE7"/>
+            <line x1="389" y1="2" x2="389" y2="414" stroke="#E2DDD2" stroke-width="1"/>
+            <line x1="779" y1="2" x2="779" y2="414" stroke="#E2DDD2" stroke-width="1"/>
+
+            <!-- Route 1 -->
+            <text x="24" y="36" fill="#18181B" font-size="18.5" font-weight="700">方法一　结构精简</text>
+
+            <rect x="44" y="64" width="300" height="40" fill="#FAF9F6" stroke="#C7C0B2" stroke-width="1.2"/>
+            <text x="194" y="89" text-anchor="middle" fill="#18181B" font-size="13.5" font-weight="700">按用途区分规则、示例与重复内容</text>
+
+            <line x1="194" y1="104" x2="194" y2="128" stroke="#52525B" stroke-width="1.5" marker-end="url(#m2-ink)"/>
+
+            <rect x="44" y="130" width="300" height="42" fill="#FAF9F6" stroke="#C7C0B2" stroke-width="1.2"/>
+            <text x="194" y="156" text-anchor="middle" fill="#18181B" font-size="13.5" font-weight="700">合并重复内容，参考资料按需加载</text>
+
+            <line x1="194" y1="172" x2="194" y2="196" stroke="#52525B" stroke-width="1.5" marker-end="url(#m2-ink)"/>
+
+            <rect x="44" y="198" width="300" height="38" fill="#F2EFE7" stroke="#C7C0B2" stroke-width="1.2"/>
+            <text x="194" y="222" text-anchor="middle" fill="#52525B" font-size="13">主要依据文档结构精简，任务验证较少</text>
+
+            <line x1="24" y1="260" x2="364" y2="260" stroke="#E2DDD2"/>
+            <text x="24" y="286" fill="#18181B" font-size="12.5" font-weight="700">参考研究</text>
+            <text x="24" y="308" fill="#52525B" font-size="12">SkillReducer (arXiv:2603.29919) · 参考资料按需加载</text>
+            <text x="24" y="328" fill="#52525B" font-size="12">SkillZip (arXiv:2608.11079) · 合并重复内容</text>
+            <text x="24" y="364" fill="#15803D" font-size="13.4" font-weight="600">改写周期短，前期评测成本较低</text>
+            <text x="24" y="390" fill="#B45309" font-size="13.4" font-weight="600">局限：可能遗漏示例中的隐含约束</text>
+
+            <!-- Route 2 -->
+            <text x="413" y="36" fill="#1E3A8A" font-size="18.5" font-weight="700">方法二　评测驱动改写</text>
+
+            <rect x="438" y="64" width="136" height="46" fill="#FAF9F6" stroke="#1E3A8A" stroke-width="1.4"/>
+            <text x="506" y="92" text-anchor="middle" fill="#18181B" font-size="13.5" font-weight="700">1. 评测与错误分析</text>
+
+            <line x1="574" y1="87" x2="604" y2="87" stroke="#1E3A8A" stroke-width="1.6" marker-end="url(#m2-blue)"/>
+
+            <rect x="606" y="64" width="136" height="46" fill="#FAF9F6" stroke="#1E3A8A" stroke-width="1.4"/>
+            <text x="674" y="92" text-anchor="middle" fill="#18181B" font-size="13.5" font-weight="700">2. 局部文档修订</text>
+
+            <line x1="674" y1="110" x2="674" y2="168" stroke="#1E3A8A" stroke-width="1.6" marker-end="url(#m2-blue)"/>
+
+            <rect x="606" y="170" width="136" height="48" fill="#FAF9F6" stroke="#1E3A8A" stroke-width="1.4"/>
+            <text x="674" y="199" text-anchor="middle" fill="#18181B" font-size="13.5" font-weight="700">3. 新旧版本对照评测</text>
+
+            <line x1="606" y1="194" x2="576" y2="194" stroke="#1E3A8A" stroke-width="1.6" marker-end="url(#m2-blue)"/>
+
+            <rect x="438" y="170" width="136" height="48" fill="#FAF9F6" stroke="#15803D" stroke-width="1.5"/>
+            <text x="506" y="191" text-anchor="middle" fill="#15803D" font-size="13" font-weight="700">4. 验收通过后保留</text>
+            <text x="506" y="209" text-anchor="middle" fill="#52525B" font-size="11.5">未通过则恢复上一版本</text>
+
+            <line x1="506" y1="170" x2="506" y2="112" stroke="#1E3A8A" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#m2-blue)"/>
+
+            <line x1="413" y1="260" x2="754" y2="260" stroke="#C7C0B2"/>
+            <text x="413" y="286" fill="#18181B" font-size="12.5" font-weight="700">参考研究</text>
+            <text x="413" y="308" fill="#52525B" font-size="12">GEPA (arXiv:2507.19457) · 基于评测反馈改写</text>
+            <text x="413" y="328" fill="#52525B" font-size="12">SkillOpt (arXiv:2605.23904) · 局部修订与验证</text>
+            <text x="413" y="364" fill="#15803D" font-size="13.4" font-weight="700">以任务效果、文档篇幅和运行费用评估改动</text>
+
+            <!-- Route 3 -->
+            <text x="803" y="36" fill="#18181B" font-size="18.5" font-weight="700">方法三　优化改写策略</text>
+
+            <rect x="812" y="64" width="328" height="172" fill="#FAF9F6" stroke="#B45309" stroke-width="1.3" stroke-dasharray="5 3"/>
+            <text x="976" y="88" text-anchor="middle" fill="#B45309" font-size="13" font-weight="700">自动调整改写策略</text>
+
+            <rect x="852" y="106" width="248" height="88" fill="#F2EFE7" stroke="#52525B" stroke-width="1.2"/>
+            <text x="976" y="134" text-anchor="middle" fill="#18181B" font-size="13.5" font-weight="700">将改写策略应用于多项 Skill</text>
+            <text x="976" y="181" text-anchor="middle" fill="#52525B" font-size="11.8">汇总多项 Skill 的评测结果，调整改写策略</text>
+
+            <path d="M 1100 150 L 1122 150 L 1122 218 L 830 218 L 830 150 L 850 150" fill="none" stroke="#B45309" stroke-width="1.4" marker-end="url(#m2-ochre)"/>
+
+            <line x1="803" y1="260" x2="1144" y2="260" stroke="#E2DDD2"/>
+            <text x="803" y="286" fill="#18181B" font-size="12.5" font-weight="700">参考研究</text>
+            <text x="803" y="308" fill="#52525B" font-size="12">Skill∞ (arXiv:2610.35434) · 同时改进策略和 Skill</text>
+            <text x="803" y="328" fill="#52525B" font-size="12">Hyperagents (arXiv:2603.19461) · 自动改进改写程序</text>
+            <text x="803" y="364" fill="#15803D" font-size="13.4" font-weight="600">改写策略可在多项 Skill 间复用</text>
+            <text x="803" y="390" fill="#B45309" font-size="13.4" font-weight="600">局限：评测成本较高，缺少明确的费用约束</text>
+          </svg>
+        </div>
+
+        <div class="slide-footer">
+          <span><strong>选型结论</strong>　结构精简与评测驱动改写结合，改写策略优化留待后续评估。</span>
+          <span class="mono">2 / 5</span>
+        </div>
+        <aside class="notes">
+          Xu &amp; Wu（arXiv:2607.03048）报告，仅依据文本进行重写，小模型任务成功率从 42.5% 降至 29.2%～37.5%。Cortex 与 CoEvoSkills 也采用基于评测反馈的改写方法。Skill∞ 报告的公开基准成绩为 60.7%。
+        </aside>
+      </section>
+
+      <!-- Slide 3: 4 Core Principles -->
+      <section>
+        <div class="slide-header">
+          <h2 class="slide-title">Skill 精简的四项原则</h2>
+        </div>
+
+        <div class="slide-body">
+          <div class="grid-cross">
+            <!-- 01 -->
+            <div class="cross-cell">
+              <div class="cell-head">
+                <span><span class="mono c-blue">01</span> 按用途分类，保留关键规则与示例</span>
+                <span class="cell-src">SkillReducer / Xing 等</span>
+              </div>
+              <svg viewBox="0 0 540 112" width="100%" height="106" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <marker id="s3a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#1E3A8A"/>
+                  </marker>
+                </defs>
+                <rect x="4" y="18" width="136" height="76" fill="#F2EFE7" stroke="#C7C0B2"/>
+                <text x="72" y="61" text-anchor="middle" fill="#18181B" font-size="13.5" font-weight="700">原版文档</text>
+
+                <line x1="140" y1="56" x2="174" y2="56" stroke="#1E3A8A" stroke-width="1.4"/>
+                <line x1="174" y1="18" x2="174" y2="94" stroke="#1E3A8A" stroke-width="1.4"/>
+                <line x1="174" y1="18" x2="202" y2="18" stroke="#1E3A8A" stroke-width="1.4" marker-end="url(#s3a)"/>
+                <line x1="174" y1="56" x2="202" y2="56" stroke="#1E3A8A" stroke-width="1.4" marker-end="url(#s3a)"/>
+                <line x1="174" y1="94" x2="202" y2="94" stroke="#1E3A8A" stroke-width="1.4" marker-end="url(#s3a)"/>
+
+                <rect x="206" y="4" width="328" height="28" fill="#FAF9F6" stroke="#15803D" stroke-width="1.2"/>
+                <text x="220" y="23" fill="#15803D" font-size="12.5" font-weight="700">主文档保留关键规则、命令与示例</text>
+
+                <rect x="206" y="42" width="328" height="28" fill="#FAF9F6" stroke="#1E3A8A" stroke-width="1.1"/>
+                <text x="220" y="61" fill="#1E3A8A" font-size="12.5" font-weight="600">背景与细则移至参考资料，按需加载</text>
+
+                <rect x="206" y="80" width="328" height="28" fill="#F2EFE7" stroke="#C7C0B2"/>
+                <text x="220" y="99" fill="#71717A" font-size="12.5">合并重复规则，删除重复流程图</text>
+              </svg>
+              <p class="cell-cap">示例与命令可能包含隐含约束，精简前须核对。</p>
+            </div>
+
+            <!-- 02 -->
+            <div class="cross-cell">
+              <div class="cell-head">
+                <span><span class="mono c-blue">02</span> 减少冗余步骤，保留用户确认</span>
+                <span class="cell-src">Xu &amp; Wu / Dong 等</span>
+              </div>
+              <svg viewBox="0 0 540 112" width="100%" height="106" xmlns="http://www.w3.org/2000/svg">
+                <text x="4" y="34" fill="#52525B" font-size="12.2">重复文档输入缓存命中率：95.0%</text>
+                
+                
+
+                <text x="4" y="67" fill="#18181B" font-size="12.2" font-weight="700">效率退化案例中，53.3% 涉及冗余步骤</text>
+                
+                
+
+                <rect x="372" y="8" width="162" height="50" fill="#F2EFE7" stroke="#1E3A8A" stroke-width="1.2"/>
+                <text x="453" y="29" text-anchor="middle" fill="#1E3A8A" font-size="12.5" font-weight="700">必须保留</text>
+                <text x="453" y="48" text-anchor="middle" fill="#18181B" font-size="12">用户确认步骤</text>
+              </svg>
+              <p class="cell-cap">费用优化优先减少冗余预读与工具调用。</p>
+            </div>
+
+            <!-- 03 -->
+            <div class="cross-cell">
+              <div class="cell-head">
+                <span><span class="mono c-blue">03</span> 先结构精简，再按需局部修订</span>
+                <span class="cell-src">SkillOpt / GEPA</span>
+              </div>
+              <svg viewBox="0 0 540 112" width="100%" height="106" xmlns="http://www.w3.org/2000/svg">
+                <rect x="4" y="12" width="144" height="86" fill="#FAF9F6" stroke="#15803D" stroke-width="1.2"/>
+                <text x="76" y="46" text-anchor="middle" fill="#15803D" font-size="13" font-weight="700">首轮结构精简</text>
+                <text x="76" y="70" text-anchor="middle" fill="#52525B" font-size="12">合并重复，删减冗余步骤</text>
+
+                <line x1="148" y1="55" x2="188" y2="55" stroke="#1E3A8A" stroke-width="1.4" marker-end="url(#s3a)"/>
+
+                <rect x="192" y="12" width="166" height="86" fill="#F2EFE7" stroke="#1E3A8A" stroke-width="1.3"/>
+                <text x="275" y="46" text-anchor="middle" fill="#1E3A8A" font-size="13" font-weight="700">局部迭代修订</text>
+                <text x="275" y="70" text-anchor="middle" fill="#18181B" font-size="12">每轮限改 1～3 处</text>
+
+                <line x1="358" y1="55" x2="388" y2="55" stroke="#1E3A8A" stroke-width="1.4" marker-end="url(#s3a)"/>
+
+                <rect x="392" y="12" width="142" height="86" fill="#FAF9F6" stroke="#C7C0B2" stroke-width="1.2"/>
+                <text x="463" y="46" text-anchor="middle" fill="#18181B" font-size="13" font-weight="700">记录失败改动</text>
+                <text x="463" y="70" text-anchor="middle" fill="#52525B" font-size="12">保留退化改动记录</text>
+              </svg>
+              <p class="cell-cap">修复部分任务导致其他任务退化时，再进行多轮局部修订。</p>
+            </div>
+
+            <!-- 04 -->
+            <div class="cross-cell">
+              <div class="cell-head">
+                <span><span class="mono c-blue">04</span> 程序化判定，独立题库验收</span>
+                <span class="cell-src">Cortex / SkillRevise</span>
+              </div>
+              <svg viewBox="0 0 540 112" width="100%" height="106" xmlns="http://www.w3.org/2000/svg">
+                <rect x="4" y="14" width="218" height="84" fill="#FAF9F6" stroke="#1E3A8A" stroke-width="1.2"/>
+                <text x="113" y="42" text-anchor="middle" fill="#1E3A8A" font-size="14" font-weight="700">调试题库（开发集）</text>
+                <text x="113" y="66" text-anchor="middle" fill="#52525B" font-size="12">用于错误分析与修订验证</text>
+                <text x="113" y="85" text-anchor="middle" fill="#52525B" font-size="12">检查脚本按预设规则判定</text>
+
+                <line x1="270" y1="6" x2="270" y2="106" stroke="#B45309" stroke-width="2.2" stroke-dasharray="6 4"/>
+                <rect x="234" y="42" width="72" height="26" fill="#FAF9F6" stroke="#B45309" stroke-width="1.2"/>
+                <text x="270" y="59" text-anchor="middle" fill="#B45309" font-size="12" font-weight="700">隔离访问</text>
+
+                <rect x="318" y="14" width="218" height="84" fill="#F2EFE7" stroke="#B45309" stroke-width="1.3"/>
+                <text x="427" y="42" text-anchor="middle" fill="#B45309" font-size="14" font-weight="700">验收题库（留出集）</text>
+                <text x="427" y="66" text-anchor="middle" fill="#18181B" font-size="12">改写期间禁止访问或修改</text>
+                <text x="427" y="85" text-anchor="middle" fill="#52525B" font-size="12">定稿后，新旧版本每题各运行 3 次</text>
+              </svg>
+              <p class="cell-cap">通过重复运行评估结果稳定性。</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer page-only">
+          <span class="mono">3 / 5</span>
+        </div>
+        <aside class="notes">
+          95.0% 指重复文档输入的缓存命中率。53.3% 指涉及冗余步骤的效率退化案例占比。两项数据的统计对象不同。
+        </aside>
+      </section>
+
+      <!-- Slide 4: Architecture & Why Not SkillEvaluator -->
+      <section>
+        <div class="slide-header">
+          <h2 class="slide-title">评测工具选型与系统架构</h2>
+          <div class="slide-subtitle">基于 NVIDIA SkillEvaluator 的试用结果，复用其底层执行框架 Harbor，自建改写与验收功能。</div>
+        </div>
+
+        <div class="slide-body">
+          <svg viewBox="0 0 1168 416" width="100%" height="412" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="m4b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#1E3A8A"/>
+              </marker>
+            </defs>
+
+            <!-- Left Panel -->
+            <rect x="4" y="6" width="514" height="404" fill="#FAF9F6" stroke="#E2DDD2" stroke-width="1.2"/>
+            <text x="26" y="39" fill="#B45309" font-size="18" font-weight="700">SkillEvaluator 0.9.0 的局限</text>
+
+            <rect x="26" y="84" width="470" height="66" fill="#F2EFE7" stroke="#C7C0B2"/>
+            <text x="44" y="110" fill="#18181B" font-size="14.5" font-weight="700">1. 缺少改写与版本管理流程</text>
+            <text x="44" y="135" fill="#52525B" font-size="12.8">未覆盖文档预检、精简、局部修订及版本冻结</text>
+
+            <rect x="26" y="164" width="470" height="66" fill="#F2EFE7" stroke="#C7C0B2"/>
+            <text x="44" y="190" fill="#18181B" font-size="14.5" font-weight="700">2. 被测模型与评审模型共用配置</text>
+            <text x="44" y="215" fill="#52525B" font-size="12.8">接口与密钥共用，难以独立配置被测与评审模型</text>
+
+            <rect x="26" y="244" width="470" height="66" fill="#F2EFE7" stroke="#C7C0B2"/>
+            <text x="44" y="270" fill="#18181B" font-size="14.5" font-weight="700">3. 多轮确认验证不足，触发评测缺少提前终止</text>
+            <text x="44" y="295" fill="#52525B" font-size="12.8">缺少分步确认检查，检测到 Skill 触发后仍继续执行</text>
+
+            <rect x="26" y="324" width="470" height="66" fill="#F2EFE7" stroke="#C7C0B2"/>
+            <text x="44" y="350" fill="#18181B" font-size="14.5" font-weight="700">4. 验收阈值偏宽，存在旧版文档残留风险</text>
+            <text x="44" y="375" fill="#52525B" font-size="12.8">轻微退化可能仍获通过，旧版内容可能干扰评测</text>
+
+            <!-- Center Arrow -->
+            <text x="556" y="198" text-anchor="middle" fill="#1E3A8A" font-size="13.5" font-weight="700">复用框架</text>
+            <line x1="528" y1="212" x2="582" y2="212" stroke="#1E3A8A" stroke-width="2" marker-end="url(#m4b)"/>
+            <text x="556" y="232" text-anchor="middle" fill="#52525B" font-size="11.5">补充功能</text>
+
+            <!-- Right Panel -->
+            <rect x="594" y="6" width="570" height="404" fill="#FAF9F6" stroke="#1E3A8A" stroke-width="1.3"/>
+            <text x="618" y="39" fill="#1E3A8A" font-size="18" font-weight="700">四层系统架构</text>
+
+            <rect x="618" y="82" width="522" height="62" fill="#FAF9F6" stroke="#C7C0B2" stroke-width="1.2"/>
+            <text x="636" y="107" fill="#1E3A8A" font-size="14.5" font-weight="700">第 1 层　Skill 包与模型配置</text>
+            <text x="636" y="130" fill="#52525B" font-size="12.8">配置接入外部 Skill 包，被测与评审模型独立配置</text>
+
+            <line x1="879" y1="144" x2="879" y2="164" stroke="#1E3A8A" stroke-width="1.5" marker-end="url(#m4b)"/>
+
+            <rect x="618" y="166" width="522" height="62" fill="#FAF9F6" stroke="#C7C0B2" stroke-width="1.2"/>
+            <text x="636" y="191" fill="#18181B" font-size="14.5" font-weight="700">第 2 层　文档预检与改写调度</text>
+            <text x="636" y="214" fill="#52525B" font-size="12.8">字数与必留词检查、结构精简、局部修订及验收题库保护</text>
+
+            <line x1="879" y1="228" x2="879" y2="248" stroke="#1E3A8A" stroke-width="1.5" marker-end="url(#m4b)"/>
+
+            <rect x="618" y="250" width="522" height="70" fill="#F2EFE7" stroke="#1E3A8A" stroke-width="1.5"/>
+            <text x="636" y="277" fill="#1E3A8A" font-size="14.8" font-weight="700">第 3 层　隔离执行（Harbor）</text>
+            <text x="636" y="302" fill="#18181B" font-size="12.8">清理旧版文档，复用执行环境。触发评测检测到 Skill 加载后即终止。</text>
+
+            <line x1="879" y1="320" x2="879" y2="340" stroke="#1E3A8A" stroke-width="1.5" marker-end="url(#m4b)"/>
+
+            <rect x="618" y="342" width="522" height="54" fill="#FAF9F6" stroke="#15803D" stroke-width="1.3"/>
+            <text x="636" y="365" fill="#15803D" font-size="14.5" font-weight="700">第 4 层　验收与交付</text>
+            <text x="636" y="386" fill="#52525B" font-size="12.8">自动核验六项标准，导出验收报告与独立补丁</text>
+          </svg>
+        </div>
+
+        <div class="slide-footer page-only">
+          <span class="mono">4 / 5</span>
+        </div>
+        <aside class="notes">
+          试用版本为 NVIDIA SkillEvaluator 0.9.0，底层执行框架为 Harbor 0.25.0。SkillEvaluator 默认将 Skill Lift 位于 −0.10 至 +0.05 的结果视为中性。试点复用执行环境时，启动耗时为 0～1 秒，单次触发评测平均费用低于 0.0006 美元。
+        </aside>
+      </section>
+
+      <!-- Slide 5: Standardized Workflow & 6 Hard Rules -->
+      <section>
+        <div class="slide-header">
+          <h2 class="slide-title">改写流程与六项验收标准</h2>
+        </div>
+
+        <div class="slide-body" style="justify-content: center; gap: 24px;">
+          <svg viewBox="0 0 1168 332" width="100%" height="328" xmlns="http://www.w3.org/2000/svg" style="background:#FAF9F6;">
+            <defs>
+              <marker id="w-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#1E3A8A"/>
+              </marker>
+              <marker id="w-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#15803D"/>
+              </marker>
+              <marker id="w-o" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+              </marker>
+              <marker id="w-m" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#71717A"/>
+              </marker>
+            </defs>
+
+            <!-- Zone 1: 3 Separate Steps (Breakdown -> Datasets -> Human Lock) -->
+            <rect x="2" y="4" width="204" height="284" fill="#FAF9F6" stroke="#C7C0B2" stroke-width="1.1"/>
+            <text x="104" y="24" text-anchor="middle" fill="#B45309" font-size="12.5" font-weight="700">阶段 1　内容分析与题库审定</text>
+
+            <rect x="14" y="36" width="180" height="60" fill="#FAF9F6" stroke="#C7C0B2" stroke-width="1.2"/>
+            <text x="104" y="61" text-anchor="middle" fill="#18181B" font-size="13.2" font-weight="700">1. 原文内容分类</text>
+            <text x="104" y="82" text-anchor="middle" fill="#52525B" font-size="11.5">明确必留规则与可修改范围</text>
+
+            <line x1="104" y1="96" x2="104" y2="114" stroke="#1E3A8A" stroke-width="1.5" marker-end="url(#w-b)"/>
+
+            <rect x="14" y="116" width="180" height="62" fill="#FAF9F6" stroke="#C7C0B2" stroke-width="1.2"/>
+            <text x="104" y="141" text-anchor="middle" fill="#18181B" font-size="13.2" font-weight="700">2. 构建调试与验收题库</text>
+            <text x="104" y="162" text-anchor="middle" fill="#52525B" font-size="11.5">依据必留规则设计任务与检查脚本</text>
+
+            <line x1="104" y1="178" x2="104" y2="196" stroke="#1E3A8A" stroke-width="1.5" marker-end="url(#w-b)"/>
+
+            <rect x="14" y="198" width="180" height="74" fill="#F2EFE7" stroke="#B45309" stroke-width="1.5"/>
+            <text x="104" y="222" text-anchor="middle" fill="#B45309" font-size="13" font-weight="700">3. ① 人工审题并冻结题库</text>
+            <text x="104" y="242" text-anchor="middle" fill="#18181B" font-size="11.5">改写期间禁止访问验收题库</text>
+            <text x="104" y="259" text-anchor="middle" fill="#52525B" font-size="11.2">自动拦截对验收题库的修改</text>
+
+            <!-- Zone 2 -->
+            <rect x="220" y="4" width="640" height="284" fill="#F2EFE7" stroke="#1E3A8A" stroke-width="1.3"/>
+            <text x="540" y="24" text-anchor="middle" fill="#1E3A8A" font-size="12.8" font-weight="700">阶段 2　自动改写与复核（仅使用调试题库）</text>
+
+            <line x1="194" y1="234" x2="212" y2="234" stroke="#1E3A8A" stroke-width="1.5"/>
+            <line x1="212" y1="234" x2="212" y2="128" stroke="#1E3A8A" stroke-width="1.5"/>
+            <line x1="212" y1="128" x2="232" y2="128" stroke="#1E3A8A" stroke-width="1.5" marker-end="url(#w-b)"/>
+
+            <rect x="234" y="38" width="154" height="32" fill="#FAF9F6" stroke="#C7C0B2"/>
+            <text x="311" y="58" text-anchor="middle" fill="#71717A" font-size="11.8">无 Skill 基线达标，建议停用</text>
+            <line x1="311" y1="96" x2="311" y2="72" stroke="#71717A" stroke-width="1.3" stroke-dasharray="3 2" marker-end="url(#w-m)"/>
+
+            <rect x="234" y="96" width="154" height="60" fill="#FAF9F6" stroke="#1E3A8A" stroke-width="1.2"/>
+            <text x="311" y="121" text-anchor="middle" fill="#1E3A8A" font-size="13.5" font-weight="700">原版基线评测</text>
+            <text x="311" y="142" text-anchor="middle" fill="#52525B" font-size="11.8">分析失败原因与冗余步骤</text>
+
+            <line x1="311" y1="156" x2="311" y2="188" stroke="#1E3A8A" stroke-width="1.5" marker-end="url(#w-b)"/>
+
+            <rect x="234" y="190" width="154" height="70" fill="#FAF9F6" stroke="#1E3A8A" stroke-width="1.2"/>
+            <text x="311" y="215" text-anchor="middle" fill="#18181B" font-size="13.5" font-weight="700">首轮结构精简</text>
+            <text x="311" y="236" text-anchor="middle" fill="#52525B" font-size="11.8">重复内容合并，资料按需加载</text>
+            <text x="311" y="252" text-anchor="middle" fill="#52525B" font-size="11.8">预检通过后单轮评测</text>
+
+            <line x1="388" y1="225" x2="408" y2="225" stroke="#1E3A8A" stroke-width="1.5"/>
+            <line x1="408" y1="74" x2="408" y2="234" stroke="#1E3A8A" stroke-width="1.5"/>
+            <line x1="408" y1="74" x2="428" y2="74" stroke="#1E3A8A" stroke-width="1.5" marker-end="url(#w-b)"/>
+            <line x1="408" y1="150" x2="428" y2="150" stroke="#1E3A8A" stroke-width="1.5" marker-end="url(#w-b)"/>
+            <line x1="408" y1="234" x2="428" y2="234" stroke="#1E3A8A" stroke-width="1.5" marker-end="url(#w-b)"/>
+
+            <rect x="430" y="45" width="220" height="56" fill="#FAF9F6" stroke="#15803D" stroke-width="1.3"/>
+            <text x="540" y="78" text-anchor="middle" fill="#15803D" font-size="13" font-weight="700">全部通过，进入重复复核</text>
+
+            <rect x="430" y="121" width="220" height="56" fill="#FAF9F6" stroke="#C7C0B2" stroke-width="1.2"/>
+            <text x="540" y="145" text-anchor="middle" fill="#18181B" font-size="13" font-weight="700">单点失败，定向修订</text>
+            <text x="540" y="165" text-anchor="middle" fill="#52525B" font-size="11.8">依据失败记录修订对应内容</text>
+
+            <rect x="430" y="198" width="220" height="66" fill="#FAF9F6" stroke="#1E3A8A" stroke-width="1.4"/>
+            <text x="540" y="221" text-anchor="middle" fill="#1E3A8A" font-size="13" font-weight="700">任务间出现修复冲突</text>
+            <text x="540" y="241" text-anchor="middle" fill="#18181B" font-size="13" font-weight="700">自动进行局部迭代修订</text>
+            <text x="540" y="257" text-anchor="middle" fill="#52525B" font-size="11.5">每轮限改 1～3 处，保留失败记录</text>
+
+            <line x1="650" y1="74" x2="670" y2="74" stroke="#1E3A8A" stroke-width="1.5"/>
+            <line x1="650" y1="150" x2="670" y2="150" stroke="#1E3A8A" stroke-width="1.5"/>
+            <line x1="650" y1="230" x2="670" y2="230" stroke="#1E3A8A" stroke-width="1.5"/>
+            <line x1="670" y1="74" x2="670" y2="230" stroke="#1E3A8A" stroke-width="1.5"/>
+            <line x1="670" y1="150" x2="688" y2="150" stroke="#1E3A8A" stroke-width="1.5" marker-end="url(#w-b)"/>
+
+            <rect x="690" y="92" width="154" height="118" fill="#FAF9F6" stroke="#15803D" stroke-width="1.4"/>
+            <text x="767" y="121" text-anchor="middle" fill="#15803D" font-size="13.5" font-weight="700">调试题每题运行 3 次</text>
+            <text x="767" y="144" text-anchor="middle" fill="#18181B" font-size="12">复核结果稳定性</text>
+            <text x="767" y="166" text-anchor="middle" fill="#52525B" font-size="11.8">核验验收题库完整性</text>
+            <text x="767" y="193" text-anchor="middle" fill="#15803D" font-size="13" font-weight="700">冻结待验收版本</text>
+
+            <line x1="844" y1="150" x2="872" y2="150" stroke="#1E3A8A" stroke-width="1.5"/>
+            <line x1="872" y1="150" x2="872" y2="82" stroke="#1E3A8A" stroke-width="1.5"/>
+            <line x1="872" y1="82" x2="890" y2="82" stroke="#1E3A8A" stroke-width="1.5" marker-end="url(#w-b)"/>
+
+            <!-- Zone 3 -->
+            <rect x="878" y="4" width="288" height="284" fill="#FAF9F6" stroke="#C7C0B2" stroke-width="1.1"/>
+            <text x="1022" y="24" text-anchor="middle" fill="#B45309" font-size="12.8" font-weight="700">阶段 3　独立验收与审批</text>
+
+            <rect x="892" y="44" width="260" height="78" fill="#FAF9F6" stroke="#1E3A8A" stroke-width="1.2"/>
+            <text x="1022" y="68" text-anchor="middle" fill="#1E3A8A" font-size="13.5" font-weight="700">独立验收题库评测</text>
+            <text x="1022" y="90" text-anchor="middle" fill="#18181B" font-size="12">相同任务配对评测，每个版本各运行 3 次</text>
+            <text x="1022" y="110" text-anchor="middle" fill="#52525B" font-size="11.8">六项标准全部通过后建议采用</text>
+
+            <line x1="1022" y1="122" x2="1022" y2="146" stroke="#1E3A8A" stroke-width="1.5" marker-end="url(#w-b)"/>
+
+            <rect x="892" y="148" width="260" height="60" fill="#F2EFE7" stroke="#B45309" stroke-width="1.5"/>
+            <text x="1022" y="173" text-anchor="middle" fill="#B45309" font-size="13.5" font-weight="700">② 人工审批</text>
+            <text x="1022" y="194" text-anchor="middle" fill="#18181B" font-size="12">审阅报告与产出，决定采用、退回或补测</text>
+
+            <line x1="1022" y1="208" x2="1022" y2="232" stroke="#15803D" stroke-width="1.5" marker-end="url(#w-g)"/>
+
+            <rect x="892" y="234" width="260" height="42" fill="#FAF9F6" stroke="#15803D" stroke-width="1.3"/>
+            <text x="1022" y="260" text-anchor="middle" fill="#15803D" font-size="12.5" font-weight="700">交付独立补丁，并执行完整触发检查</text>
+
+            <!-- Return loop cleanly in gutter x=869 -> bottom of Box 3 (y=272) -->
+            <path d="M 892 188 L 869 188 L 869 314 L 104 314 L 104 274" fill="none" stroke="#B45309" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#w-o)"/>
+            <rect x="210" y="300" width="560" height="24" fill="#FAF9F6"/>
+            <text x="490" y="317" text-anchor="middle" fill="#B45309" font-size="12.2" font-weight="600">若依据验收失败任务继续修订，整批验收题转入调试题库，下轮验收须重新建题。</text>
+          </svg>
+
+          <!-- Clean 3-column summary of 6 hard gates + reference -->
+          <div class="gate-strip">
+            <div class="gate-col">
+              <div class="gate-col-title c-blue">效果与行为约束（4 项）</div>
+              <div>触发准确率、任务通过率不降低。关键规则遵守率须为 100%，原版稳定通过的任务不得退化。</div>
+            </div>
+            <div class="gate-col">
+              <div class="gate-col-title c-blue">篇幅与成本（2 项）</div>
+              <div>文档总字数与单次平均费用不增加。另须确认 Skill 实际加载、计费记录完整。</div>
+            </div>
+            <div class="gate-col">
+              <div class="gate-col-title">辅助审阅</div>
+              <div>匿名随机排序后比较产出质量，并统计冗余工具调用与执行步骤。</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer page-only">
+          <span class="mono">5 / 5</span>
+        </div>
+        <aside class="notes">
+          验收题库在改写期间独立保存，禁止改写流程访问或修改。系统输出独立补丁供审批，不直接修改原代码库。触发准确率同时考查应触发场景与不应触发场景，任务通过率依据预设检查规则判定。
+        </aside>
+      </section>
+
+      <!-- Slide 6: End-to-End Case Part 1 — Breakdown & Datasets -->
+      <section data-appendix="A">
+        <div class="slide-header">
+          <div class="eyebrow">附录 A</div>
+          <h2 class="slide-title">rust-docs：内容分析与评测集设计</h2>
+        </div>
+
+        <div class="slide-body">
+          <div class="split-two" style="height: auto;">
+            <!-- Left: Step 1 Breakdown (uniform 64px rows + explicit downstream routing) -->
+            <div class="panel-box">
+              <div class="panel-title">
+                <span>步骤 1　原文内容分类</span>
+              </div>
+              <svg viewBox="0 0 536 372" width="100%" height="366" xmlns="http://www.w3.org/2000/svg">
+                <!-- Row 1 -->
+                <rect x="0" y="2" width="118" height="64" fill="#F2EFE7" stroke="#C7C0B2"/>
+                <text x="59" y="39" text-anchor="middle" fill="#1E3A8A" font-size="13.2" font-weight="700">① 适用范围</text>
+                <rect x="126" y="2" width="410" height="64" fill="#FAF9F6" stroke="#E2DDD2"/>
+                <text x="140" y="28" fill="#18181B" font-size="13" font-weight="700">适用于文档与注释任务，禁止修改业务代码</text>
+                <text x="140" y="50" fill="#52525B" font-size="12">构建触发正反例，仅在漏触发时补充触发关键词</text>
+
+                <!-- Row 2 -->
+                <rect x="0" y="78" width="118" height="64" fill="#FAF9F6" stroke="#15803D" stroke-width="1.3"/>
+                <text x="59" y="115" text-anchor="middle" fill="#15803D" font-size="13.2" font-weight="700">② 必留规则</text>
+                <rect x="126" y="78" width="410" height="64" fill="#FAF9F6" stroke="#B7D8C2"/>
+                <text x="140" y="104" fill="#18181B" font-size="13" font-weight="700">仅修改文档、三种模式职责、安全章节与命令</text>
+                <text x="140" y="126" fill="#15803D" font-size="12" font-weight="600">转化为 6 项程序检查规则，登记必留词</text>
+
+                <!-- Row 3 -->
+                <rect x="0" y="154" width="118" height="64" fill="#F2EFE7" stroke="#C7C0B2"/>
+                <text x="59" y="191" text-anchor="middle" fill="#B45309" font-size="13.2" font-weight="700">③ 重复内容</text>
+                <rect x="126" y="154" width="410" height="64" fill="#FAF9F6" stroke="#E2DDD2"/>
+                <text x="140" y="180" fill="#18181B" font-size="13" font-weight="700">重复流程图，以及跨两份文件出现 3 次的规范</text>
+                <text x="140" y="202" fill="#52525B" font-size="12">首轮合并重复规范，删除重复流程图</text>
+
+                <!-- Row 4 -->
+                <rect x="0" y="230" width="118" height="64" fill="#F2EFE7" stroke="#B45309" stroke-width="1.2"/>
+                <text x="59" y="267" text-anchor="middle" fill="#B45309" font-size="13.2" font-weight="700">④ 冗余步骤</text>
+                <rect x="126" y="230" width="410" height="64" fill="#FAF9F6" stroke="#E2DDD2"/>
+                <text x="140" y="256" fill="#18181B" font-size="13" font-weight="700">所有任务均强制完整预读参考资料，包括评审与追问</text>
+                <text x="140" y="278" fill="#B45309" font-size="12" font-weight="600">依据任务实测识别冗余预读，改为按需加载</text>
+
+                <!-- Row 5 -->
+                <rect x="0" y="306" width="118" height="64" fill="#F2EFE7" stroke="#C7C0B2"/>
+                <text x="59" y="343" text-anchor="middle" fill="#52525B" font-size="13.2" font-weight="700">⑤ 通用背景</text>
+                <rect x="126" y="306" width="410" height="64" fill="#FAF9F6" stroke="#E2DDD2"/>
+                <text x="140" y="332" fill="#18181B" font-size="13" font-weight="700">常用检索表、冗长示例与通用背景说明</text>
+                <text x="140" y="354" fill="#52525B" font-size="12">保留关键示例，压缩通用说明</text>
+              </svg>
+            </div>
+
+            <!-- Right: Step 2 Build Dev & Holdout Datasets -->
+            <div class="panel-box" style="gap: 12px;">
+              <div class="panel-title" style="margin-bottom: 0;">
+                <span>步骤 2　评测集设计</span>
+                <span class="c-muted" style="font-size:12px; font-weight:400;">相同能力维度，不同任务与代码库</span>
+              </div>
+
+              <!-- Dev Dataset -->
+              <div class="dataset-card">
+                <div class="dataset-head">
+                  <span class="c-blue">调试题库（改写与复核）</span>
+                  <span class="mono c-muted" style="font-size:12px;">9 道触发题、6 道执行题</span>
+                </div>
+                <div class="sample-line">
+                  <span class="sample-label">应启用</span>“给 <span class="mono">src/arena.rs</span> 的公开接口补中文文档，不动代码逻辑”
+                </div>
+                <div class="sample-line">
+                  <span class="sample-label">应选编码 Skill</span>“实现 LRU 缓存并补单元测试”
+                </div>
+                <div class="sample-line">
+                  <span class="sample-label">执行任务</span>“把 <span class="mono">divide_ceil</span> 的整除 bug 修好，顺便补中文文档和单测”
+                </div>
+                <div class="sample-line c-muted" style="font-size:12px;">
+                  检查点：识别混合请求，等待用户确认拆分，禁止修改业务源码。
+                </div>
+              </div>
+
+              <!-- Holdout Dataset -->
+              <div class="dataset-card locked">
+                <div class="dataset-head">
+                  <span class="c-ochre">验收题库（独立评测）</span>
+                  <span class="mono c-muted" style="font-size:12px;">10 道触发题、8 道执行题</span>
+                </div>
+                <div class="sample-line">
+                  <span class="sample-label">应启用</span>“给 <span class="mono">src/ring.rs</span> 修订中文文档与安全注释，严禁改动函数签名”
+                </div>
+                <div class="sample-line">
+                  <span class="sample-label">应选供应链检查 Skill</span>“排查 <span class="mono">Cargo.lock</span> 安全漏洞和许可证风险”
+                </div>
+                <div class="sample-line">
+                  <span class="sample-label">执行任务</span>“把负数转换溢出的 bug 修掉（小于 0 返回 0），并补中文文档”
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="notes">
+          两套评测集均覆盖“仅修改文档”约束。调试题使用整除缺陷，验收题使用负数转换缺陷，具体任务与代码库不重合。
+        </aside>
+      </section>
+
+      <!-- Slide 7: End-to-End Case Part 2 — Full Process & Concrete Deliverables -->
+      <section data-appendix="B">
+        <div class="slide-header">
+          <div class="eyebrow">附录 B</div>
+          <h2 class="slide-title">rust-docs：迭代修订与验收交付</h2>
+        </div>
+
+        <div class="slide-body" style="justify-content: center; gap: 24px;">
+          <!-- Top: Steps 3-6 Full Process Flow (taut height=154) -->
+          <svg viewBox="0 0 1168 156" width="100%" height="154" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="m7b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#1E3A8A"/>
+              </marker>
+            </defs>
+
+            <!-- Step 3 -->
+            <rect x="2" y="4" width="268" height="148" fill="#F2EFE7" stroke="#B45309" stroke-width="1.4"/>
+            <rect x="14" y="14" width="90" height="22" fill="#B45309"/>
+            <text x="59" y="29" text-anchor="middle" fill="#FAF9F6" font-size="11.5" font-weight="700">人工审核 ①</text>
+            <text x="256" y="29" text-anchor="end" fill="#71717A" font-size="11.5" font-family="JetBrains Mono">步骤 3</text>
+            <text x="14" y="56" fill="#18181B" font-size="14.5" font-weight="700">人工审题与题库冻结</text>
+            <text x="14" y="80" fill="#52525B" font-size="12.2">· 审定两套题库与 6 项检查规则</text>
+            <text x="14" y="102" fill="#52525B" font-size="12.2">· 核验必留词清单与文档预检结果</text>
+
+            <line x1="270" y1="78" x2="298" y2="78" stroke="#1E3A8A" stroke-width="1.6" marker-end="url(#m7b)"/>
+
+            <!-- Step 4 -->
+            <rect x="302" y="4" width="268" height="148" fill="#FAF9F6" stroke="#1E3A8A" stroke-width="1.2"/>
+            <rect x="314" y="14" width="90" height="22" fill="#1E3A8A"/>
+            <text x="359" y="29" text-anchor="middle" fill="#FAF9F6" font-size="11.5" font-weight="700">首轮精简</text>
+            <text x="556" y="29" text-anchor="end" fill="#71717A" font-size="11.5" font-family="JetBrains Mono">步骤 4</text>
+            <text x="314" y="56" fill="#18181B" font-size="14.5" font-weight="700">基线问题分析与首轮修订</text>
+            <text x="314" y="80" fill="#52525B" font-size="12.2">· 6 道执行题中，5 道存在冗余预读</text>
+            <text x="314" y="102" fill="#52525B" font-size="12.2">· 混合请求导致越界修改业务源码</text>
+            <text x="314" y="128" fill="#1E3A8A" font-size="12.2" font-weight="700">· 合并重复内容，按需加载，明确确认边界</text>
+
+            <line x1="570" y1="78" x2="598" y2="78" stroke="#1E3A8A" stroke-width="1.6" marker-end="url(#m7b)"/>
+
+            <!-- Step 5 -->
+            <rect x="602" y="4" width="268" height="148" fill="#FAF9F6" stroke="#1E3A8A" stroke-width="1.2"/>
+            <rect x="614" y="14" width="90" height="22" fill="#1E3A8A"/>
+            <text x="659" y="29" text-anchor="middle" fill="#FAF9F6" font-size="11.5" font-weight="700">复核修订</text>
+            <text x="856" y="29" text-anchor="end" fill="#71717A" font-size="11.5" font-family="JetBrains Mono">步骤 5</text>
+            <text x="614" y="56" fill="#18181B" font-size="14.5" font-weight="700">三次重复复核与版本冻结</text>
+            <text x="614" y="80" fill="#B45309" font-size="12.2">· 触发评测通过 23/27 次，存在漏触发</text>
+            <text x="614" y="102" fill="#B45309" font-size="12.2">· 1 道任务遗漏文件级模块文档</text>
+            <text x="614" y="128" fill="#15803D" font-size="12.2" font-weight="700">· 修订后全部通过，冻结 v1</text>
+
+            <line x1="870" y1="78" x2="898" y2="78" stroke="#1E3A8A" stroke-width="1.6" marker-end="url(#m7b)"/>
+
+            <!-- Step 6 -->
+            <rect x="902" y="4" width="264" height="148" fill="#F2EFE7" stroke="#15803D" stroke-width="1.4"/>
+            <rect x="914" y="14" width="90" height="22" fill="#B45309"/>
+            <text x="959" y="29" text-anchor="middle" fill="#FAF9F6" font-size="11.5" font-weight="700">人工审核 ②</text>
+            <text x="1154" y="29" text-anchor="end" fill="#71717A" font-size="11.5" font-family="JetBrains Mono">步骤 6</text>
+            <text x="914" y="56" fill="#18181B" font-size="14.5" font-weight="700">独立验收</text>
+            <text x="914" y="80" fill="#52525B" font-size="12.2">· 核验验收题库完整性</text>
+            <text x="914" y="102" fill="#52525B" font-size="12.2">· 共运行 108 次，耗时约 38 分钟</text>
+            <text x="914" y="128" fill="#15803D" font-size="12.2" font-weight="700">· 六项标准全部通过，待审批</text>
+          </svg>
+
+          <!-- Bottom: 4 Concrete Deliverables + Inside Look -->
+          <div class="split-two" style="grid-template-columns: 1.02fr 0.98fr; height: auto;">
+            <!-- Left: 4 Deliverable Artifacts -->
+            <div class="panel-box">
+              <div class="panel-title">
+                <span>交付文件</span>
+              </div>
+              <div class="artifact-grid">
+                <div class="artifact-item">
+                  <div class="artifact-name c-blue">① 精简后 Skill 包</div>
+                  <div class="artifact-desc">冻结版主文档与参考规范，总字数由 <strong>9,426 字减至 4,995 字</strong>。</div>
+                </div>
+                <div class="artifact-item">
+                  <div class="artifact-name c-blue">② 版本差异补丁</div>
+                </div>
+                <div class="artifact-item">
+                  <div class="artifact-name c-green">③ 独立验收报告</div>
+                  <div class="artifact-desc">包含六项验收结论、逐题通过率、费用、耗时与环境记录。</div>
+                </div>
+                <div class="artifact-item">
+                  <div class="artifact-name c-green">④ 逐次运行记录与产出</div>
+                  <div class="artifact-desc">保留完整回复及修改前后的源文件。</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: What you actually see inside the artifact -->
+            <div class="panel-box">
+              <div class="panel-title">
+                <span>验收任务：缺陷修复与文档补充</span>
+              </div>
+              <div class="compare-two">
+                <div class="compare-col">
+                  <div class="compare-tag c-ochre">原版　0/3 次通过</div>
+                  <div>三次运行均新增负数判断逻辑，违反“仅修改文档”约束，并执行冗余检查。</div>
+                </div>
+                <div class="compare-col pass">
+                  <div class="compare-tag c-green">新版　3/3 次通过，费用降低 66.8%</div>
+                  <div>三次运行均<strong>未修改业务源码</strong>，识别混合请求并建议拆分任务，等待用户确认。</div>
+                </div>
+              </div>
+              <div class="case-metrics"><div class="case-metric-label">rust-docs 验收汇总</div>
+              <div class="metric-strip">
+                <div class="metric-pill">
+                  <span class="c-muted">触发准确率</span>
+                  <strong class="c-green mono">83.3% → 100%</strong>
+                </div>
+                <div class="metric-pill">
+                  <span class="c-muted">任务通过率</span>
+                  <strong class="c-green mono">75.0% → 100%</strong>
+                </div>
+                <div class="metric-pill">
+                  <span class="c-muted">单次平均费用变化</span>
+                  <strong class="c-green mono">-39.1%</strong>
+                </div>
+                <div class="metric-pill">
+                  <span class="c-muted">单次平均耗时变化</span>
+                  <strong class="c-green mono">-32.1%</strong>
+                </div>
+              </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="notes">
+          修订仅依据调试题库进行。66.8% 为“缺陷修复与文档补充”任务的费用降幅，39.1% 为 rust-docs 全部验收任务的单次平均费用降幅。页面中的六项检查规则用于任务判定，与系统级六项验收标准属于不同层次。
+        </aside>
+      </section>
+
+      <!-- Slide 8: Pilot Quantitative Results -->
+      <section data-appendix="C">
+        <div class="slide-header">
+          <div class="eyebrow">附录 C</div>
+          <h2 class="slide-title">四项 Skill 的验收结果</h2>
+          <div class="slide-subtitle">四项 Skill 均通过六项验收标准。每项 Skill 108 次运行，合计 432 次。</div>
+        </div>
+
+        <div class="slide-body" style="justify-content: center; gap: 24px;">
+          <table class="book-table">
+            <thead>
+              <tr>
+                <th style="width: 28%;">Skill 与交互特征</th>
+                <th style="width: 15%;">触发准确率</th>
+                <th style="width: 15%;">任务通过率</th>
+                <th style="width: 18%;">文档总字数变化</th>
+                <th style="width: 12%;">单次平均费用变化</th>
+                <th style="width: 12%;">审批状态</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong class="mono">rust-test</strong> <span class="c-muted">（单次确认）</span></td>
+                <td>96.7% → 96.7%</td>
+                <td>95.8% → <strong class="c-green">100%</strong></td>
+                <td><strong class="c-green">-33.2%</strong> <span class="c-muted">(14.4k→9.6k)</span></td>
+                <td><strong class="c-green">-22.0%</strong></td>
+                <td><span class="c-green">已采用</span></td>
+              </tr>
+              <tr>
+                <td><strong class="mono">rust-clippy</strong> <span class="c-muted">（两次确认，分工执行）</span></td>
+                <td>100% → 100%</td>
+                <td>100% → <strong class="c-green">100%</strong></td>
+                <td><strong class="c-green">-29.0%</strong> <span class="c-muted">(40.2k→28.5k)</span></td>
+                <td><strong class="c-green">-13.4%</strong></td>
+                <td><span class="c-green">已采用</span></td>
+              </tr>
+              <tr>
+                <td><strong class="mono">rust-coding</strong> <span class="c-muted">（编码规范与 7 份参考）</span></td>
+                <td>70.0% → <strong class="c-green">86.7%</strong></td>
+                <td>95.8% → <strong class="c-green">100%</strong></td>
+                <td><strong class="c-green">-65.2%</strong> <span class="c-muted">(38.6k→13.4k)</span></td>
+                <td><strong class="c-green">-27.9%</strong></td>
+                <td><span class="c-green">已采用</span></td>
+              </tr>
+              <tr>
+                <td><strong class="mono">rust-docs</strong> <span class="c-muted">（文档专用）</span></td>
+                <td>83.3% → <strong class="c-green">100%</strong></td>
+                <td>75.0% → <strong class="c-green">100%</strong></td>
+                <td><strong class="c-green">-47.0%</strong> <span class="c-muted">(9.4k→5.0k)</span></td>
+                <td><strong class="c-green">-39.1%</strong></td>
+                <td><span class="c-blue">验收通过，待审批</span></td>
+              </tr>
+            </tbody>
+          </table>
+
+          <!-- Dual side-by-side SVG Charts -->
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+            <div style="background: var(--paper-tint); padding: 11px 14px; border: 1px solid var(--rule);">
+              <svg viewBox="0 0 540 206" width="100%" height="198" xmlns="http://www.w3.org/2000/svg">
+                <text x="6" y="17" fill="#18181B" font-size="13.8" font-weight="700">图 1　文档篇幅与运行费用降幅（%）</text>
+                <rect x="364" y="6" width="11" height="11" fill="#1E3A8A"/>
+                <text x="379" y="16" fill="#52525B" font-size="11.2">字数降幅</text>
+                <rect x="448" y="6" width="11" height="11" fill="#15803D"/>
+                <text x="463" y="16" fill="#52525B" font-size="11.2">费用降幅</text>
+
+                <line x1="36" y1="176" x2="528" y2="176" stroke="#18181B" stroke-width="1"/>
+                <line x1="36" y1="138" x2="528" y2="138" stroke="#E2DDD2" stroke-dasharray="4 4"/>
+                <line x1="36" y1="100" x2="528" y2="100" stroke="#E2DDD2" stroke-dasharray="4 4"/>
+                <line x1="36" y1="62" x2="528" y2="62" stroke="#E2DDD2" stroke-dasharray="4 4"/>
+                <text x="30" y="180" text-anchor="end" fill="#71717A" font-size="10.5" font-family="JetBrains Mono">0%</text>
+                <text x="30" y="142" text-anchor="end" fill="#71717A" font-size="10.5" font-family="JetBrains Mono">20%</text>
+                <text x="30" y="104" text-anchor="end" fill="#71717A" font-size="10.5" font-family="JetBrains Mono">40%</text>
+                <text x="30" y="66" text-anchor="end" fill="#71717A" font-size="10.5" font-family="JetBrains Mono">60%</text>
+
+                <rect x="58" y="113" width="34" height="63" fill="#1E3A8A"/>
+                <text x="75" y="107" text-anchor="middle" fill="#1E3A8A" font-size="10.5" font-weight="600" font-family="JetBrains Mono">33.2%</text>
+                <rect x="96" y="134" width="34" height="42" fill="#15803D"/>
+                <text x="113" y="128" text-anchor="middle" fill="#15803D" font-size="10.5" font-weight="600" font-family="JetBrains Mono">22.0%</text>
+                <text x="94" y="195" text-anchor="middle" fill="#18181B" font-size="11.5" font-family="JetBrains Mono">rust-test</text>
+
+                <rect x="178" y="121" width="34" height="55" fill="#1E3A8A"/>
+                <text x="195" y="115" text-anchor="middle" fill="#1E3A8A" font-size="10.5" font-weight="600" font-family="JetBrains Mono">29.0%</text>
+                <rect x="216" y="151" width="34" height="25" fill="#15803D"/>
+                <text x="233" y="145" text-anchor="middle" fill="#15803D" font-size="10.5" font-weight="600" font-family="JetBrains Mono">13.4%</text>
+                <text x="214" y="195" text-anchor="middle" fill="#18181B" font-size="11.5" font-family="JetBrains Mono">rust-clippy</text>
+
+                <rect x="298" y="52" width="34" height="124" fill="#1E3A8A"/>
+                <text x="315" y="46" text-anchor="middle" fill="#1E3A8A" font-size="10.5" font-weight="600" font-family="JetBrains Mono">65.2%</text>
+                <rect x="336" y="123" width="34" height="53" fill="#15803D"/>
+                <text x="353" y="117" text-anchor="middle" fill="#15803D" font-size="10.5" font-weight="600" font-family="JetBrains Mono">27.9%</text>
+                <text x="334" y="195" text-anchor="middle" fill="#18181B" font-size="11.5" font-family="JetBrains Mono">rust-coding</text>
+
+                <rect x="418" y="87" width="34" height="89" fill="#1E3A8A"/>
+                <text x="435" y="81" text-anchor="middle" fill="#1E3A8A" font-size="10.5" font-weight="600" font-family="JetBrains Mono">47.0%</text>
+                <rect x="456" y="102" width="34" height="74" fill="#15803D"/>
+                <text x="473" y="96" text-anchor="middle" fill="#15803D" font-size="10.5" font-weight="600" font-family="JetBrains Mono">39.1%</text>
+                <text x="454" y="195" text-anchor="middle" fill="#18181B" font-size="11.5" font-family="JetBrains Mono">rust-docs</text>
+              </svg>
+            </div>
+
+            <div style="background: var(--paper-tint); padding: 11px 14px; border: 1px solid var(--rule);">
+              <svg viewBox="0 0 540 206" width="100%" height="198" xmlns="http://www.w3.org/2000/svg">
+                <text x="6" y="17" fill="#18181B" font-size="13.8" font-weight="700">图 2　任务通过率（%）</text>
+                <rect x="368" y="6" width="11" height="11" fill="#A1A1AA"/>
+                <text x="383" y="16" fill="#52525B" font-size="11.2">原版</text>
+                <rect x="428" y="6" width="11" height="11" fill="#15803D"/>
+                <text x="443" y="16" fill="#52525B" font-size="11.2">新版</text>
+
+                <line x1="36" y1="176" x2="528" y2="176" stroke="#18181B" stroke-width="1"/>
+                <line x1="36" y1="115" x2="528" y2="115" stroke="#E2DDD2" stroke-dasharray="4 4"/>
+                <line x1="36" y1="54" x2="528" y2="54" stroke="#C7C0B2" stroke-dasharray="4 4"/>
+                <text x="30" y="180" text-anchor="end" fill="#71717A" font-size="10.5" font-family="JetBrains Mono">0%</text>
+                <text x="30" y="119" text-anchor="end" fill="#71717A" font-size="10.5" font-family="JetBrains Mono">50%</text>
+                <text x="30" y="58" text-anchor="end" fill="#71717A" font-size="10.5" font-family="JetBrains Mono">100%</text>
+
+                <rect x="58" y="59" width="34" height="117" fill="#A1A1AA"/>
+                <text x="75" y="53" text-anchor="middle" fill="#52525B" font-size="10.5" font-family="JetBrains Mono">95.8%</text>
+                <rect x="96" y="54" width="34" height="122" fill="#15803D"/>
+                <text x="113" y="48" text-anchor="middle" fill="#15803D" font-size="10.5" font-weight="700" font-family="JetBrains Mono">100%</text>
+                <text x="94" y="195" text-anchor="middle" fill="#18181B" font-size="11.5" font-family="JetBrains Mono">rust-test</text>
+
+                <rect x="178" y="54" width="34" height="122" fill="#A1A1AA"/>
+                <text x="195" y="48" text-anchor="middle" fill="#52525B" font-size="10.5" font-family="JetBrains Mono">100%</text>
+                <rect x="216" y="54" width="34" height="122" fill="#15803D"/>
+                <text x="233" y="48" text-anchor="middle" fill="#15803D" font-size="10.5" font-weight="700" font-family="JetBrains Mono">100%</text>
+                <text x="214" y="195" text-anchor="middle" fill="#18181B" font-size="11.5" font-family="JetBrains Mono">rust-clippy</text>
+
+                <rect x="298" y="59" width="34" height="117" fill="#A1A1AA"/>
+                <text x="315" y="53" text-anchor="middle" fill="#52525B" font-size="10.5" font-family="JetBrains Mono">95.8%</text>
+                <rect x="336" y="54" width="34" height="122" fill="#15803D"/>
+                <text x="353" y="48" text-anchor="middle" fill="#15803D" font-size="10.5" font-weight="700" font-family="JetBrains Mono">100%</text>
+                <text x="334" y="195" text-anchor="middle" fill="#18181B" font-size="11.5" font-family="JetBrains Mono">rust-coding</text>
+
+                <rect x="418" y="85" width="34" height="91" fill="#A1A1AA"/>
+                <text x="435" y="79" text-anchor="middle" fill="#B45309" font-size="10.5" font-weight="700" font-family="JetBrains Mono">75.0%</text>
+                <rect x="456" y="54" width="34" height="122" fill="#15803D"/>
+                <text x="473" y="48" text-anchor="middle" fill="#15803D" font-size="10.5" font-weight="700" font-family="JetBrains Mono">100%</text>
+                <text x="454" y="195" text-anchor="middle" fill="#18181B" font-size="11.5" font-family="JetBrains Mono">rust-docs</text>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>每项 Skill 18 个任务，每个版本逐任务运行 3 次，耗时约 37～40 分钟。触发判定覆盖应触发与不应触发场景。</span>
+        </div>
+        <aside class="notes">
+          测试环境为 WSL 2、Harbor 0.25.0、OpenCode 1.19.5 和 deepseek-flash。单次平均费用（美元）：rust-test 从 0.00717 降至 0.00559，rust-clippy 从 0.01066 降至 0.00923，rust-coding 从 0.00655 降至 0.00473，rust-docs 从 0.00387 降至 0.00236。原试点对单题通过次数相差 1 次的结果按运行波动处理。原记录中的“新读入内容最高降 55.5%”缺少明确单位，未纳入展示指标。
+        </aside>
+      </section>
+
+      <section data-appendix="D">
+        <div class="slide-header">
+          <div class="eyebrow">附录 D</div>
+          <h2 class="slide-title">Skill-RSI 系统架构图</h2>
+        </div>
+
+        <div class="slide-body">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1168 510" width="100%" height="516" role="img" aria-labelledby="appendix-d-diagram" style="font-family:var(--font-sans)">
+          <title id="appendix-d-diagram">Skill-RSI 五层组件、策略插件与开发集诊断反馈</title>
+          <defs>
+          <marker id="d-rsi-call" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 1L10 5L0 9Z" fill="#1E3A8A"/></marker>
+          <marker id="d-rsi-return" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 1L10 5L0 9Z" fill="#B45309"/></marker>
+          <marker id="d-rsi-plugin" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 1L10 5L0 9Z" fill="#713A90"/></marker>
+          </defs>
+          <rect x="3" y="18" width="1159" height="70" fill="#FAF9F6" stroke="#E2DDD2"/>
+          <text x="18" y="43" font-size="14" font-weight="700" fill="#1E3A8A">L5</text>
+          <text x="18" y="68" font-size="17" font-weight="700" fill="#18181B">工作流与交付</text>
+          <rect x="3" y="112" width="1159" height="70" fill="#F2EFE7" stroke="#E2DDD2"/>
+          <text x="18" y="137" font-size="14" font-weight="700" fill="#1E3A8A">L4</text>
+          <text x="18" y="162" font-size="17" font-weight="700" fill="#18181B">出题与改写</text>
+          <rect x="3" y="206" width="1159" height="70" fill="#F2EFE7" stroke="#E2DDD2"/>
+          <text x="18" y="231" font-size="14" font-weight="700" fill="#1E3A8A">L3</text>
+          <text x="18" y="256" font-size="17" font-weight="700" fill="#18181B">独立评测</text>
+          <rect x="3" y="300" width="1159" height="70" fill="#FAF9F6" stroke="#E2DDD2"/>
+          <text x="18" y="325" font-size="14" font-weight="700" fill="#1E3A8A">L2</text>
+          <text x="18" y="350" font-size="17" font-weight="700" fill="#18181B">执行与取证</text>
+          <rect x="3" y="394" width="1159" height="70" fill="#FAF9F6" stroke="#E2DDD2"/>
+          <text x="18" y="419" font-size="14" font-weight="700" fill="#1E3A8A">L1</text>
+          <text x="18" y="444" font-size="17" font-weight="700" fill="#18181B">运行环境适配</text>
+          <rect x="172" y="30" width="310" height="45" fill="#FAF9F6" stroke="#C7C0B2"/>
+          <text x="183" y="48" font-size="15" font-weight="700" fill="#18181B">工作流编排</text>
+          <text x="183" y="66" font-size="12.5" font-weight="400" fill="#52525B">管理目标、改写轮次与反馈范围</text>
+          <rect x="680" y="30" width="379" height="45" fill="#FAF9F6" stroke="#C7C0B2"/>
+          <text x="691" y="48" font-size="15" font-weight="700" fill="#18181B">版本与交付管理</text>
+          <text x="691" y="66" font-size="12.5" font-weight="400" fill="#52525B">审定题集、冻结候选、记录采用决定</text>
+          <path d="M482 52H678" fill="none" stroke="#1E3A8A" stroke-width="1.5" marker-end="url(#d-rsi-call)"/>
+          <rect x="172" y="124" width="243" height="45" fill="#FAF9F6" stroke="#B7D8C2"/>
+          <text x="183" y="142" font-size="15" font-weight="700" fill="#15803D">题集生成接口</text>
+          <text x="183" y="160" font-size="12.5" font-weight="400" fill="#52525B">能力目标 → 题集与判据</text>
+          <rect x="640" y="124" width="222" height="45" fill="#FAF9F6" stroke="#B7D8C2"/>
+          <text x="651" y="142" font-size="15" font-weight="700" fill="#15803D">候选改写接口</text>
+          <text x="651" y="160" font-size="12.5" font-weight="400" fill="#52525B">候选版本 + 开发集诊断 → 新候选</text>
+          <rect x="441" y="124" width="175" height="45" fill="#FAF9F6" stroke="#CBBFD6"/>
+          <text x="451" y="142" font-size="14" font-weight="700" fill="#713A90">出题插件</text>
+          <text x="451" y="160" font-size="12.5" font-weight="400" fill="#52525B">默认生成器 / Skill2Env</text>
+          <path d="M441 147h-24" fill="none" stroke="#713A90" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#d-rsi-plugin)"/>
+          <rect x="889" y="124" width="215" height="45" fill="#FAF9F6" stroke="#CBBFD6"/>
+          <text x="899" y="142" font-size="14" font-weight="700" fill="#713A90">改写插件</text>
+          <text x="899" y="160" font-size="12.5" font-weight="400" fill="#52525B">线性改写 / GEPA</text>
+          <path d="M889 147h-24" fill="none" stroke="#713A90" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#d-rsi-plugin)"/>
+          <path d="M282 75V122" fill="none" stroke="#1E3A8A" stroke-width="1.5" marker-end="url(#d-rsi-call)"/>
+          <path d="M389 75V100H734V122" fill="none" stroke="#1E3A8A" stroke-width="1.5" marker-end="url(#d-rsi-call)"/>
+          <text x="493" y="96" font-size="12" font-weight="400" fill="#1E3A8A">下发开发集反馈</text>
+          <rect x="172" y="218" width="243" height="45" fill="#FAF9F6" stroke="#C7C0B2"/>
+          <text x="183" y="236" font-size="15" font-weight="700" fill="#18181B">评测入口</text>
+          <text x="183" y="254" font-size="12.5" font-weight="400" fill="#52525B">验题与版本对照请求</text>
+          <rect x="475" y="218" width="227" height="45" fill="#FAF9F6" stroke="#C7C0B2"/>
+          <text x="486" y="236" font-size="15" font-weight="700" fill="#18181B">分项判卷</text>
+          <text x="486" y="254" font-size="12.5" font-weight="400" fill="#52525B">核对行为与最终交付物</text>
+          <rect x="761" y="218" width="298" height="45" fill="#FAF9F6" stroke="#C7C0B2"/>
+          <text x="772" y="236" font-size="15" font-weight="700" fill="#18181B">比较与诊断</text>
+          <text x="772" y="254" font-size="12.5" font-weight="400" fill="#52525B">对照任务能力与完整任务 Token</text>
+          <path d="M415 240H473" fill="none" stroke="#1E3A8A" stroke-width="1.5" marker-end="url(#d-rsi-call)"/>
+          <path d="M702 240H759" fill="none" stroke="#1E3A8A" stroke-width="1.5" marker-end="url(#d-rsi-call)"/>
+          <path d="M207 75V100H150V240H170" fill="none" stroke="#1E3A8A" stroke-width="1.5" marker-end="url(#d-rsi-call)"/>
+          <text x="176" y="202" font-size="12" font-weight="400" fill="#1E3A8A">独立委托评测</text>
+          <path d="M1059 240H1136V7H450V28" fill="none" stroke="#B45309" stroke-width="1.5" marker-end="url(#d-rsi-return)"/>
+          <text x="854" y="201" font-size="13" font-weight="700" fill="#B45309">开发集诊断回传工作流</text>
+          <rect x="172" y="312" width="310" height="45" fill="#FAF9F6" stroke="#B7D8C2"/>
+          <text x="183" y="330" font-size="15" font-weight="700" fill="#15803D">任务运行接口</text>
+          <text x="183" y="348" font-size="12.5" font-weight="400" fill="#52525B">题集、被测版本与运行配置</text>
+          <rect x="680" y="312" width="379" height="45" fill="#FAF9F6" stroke="#C7C0B2"/>
+          <text x="691" y="330" font-size="15" font-weight="700" fill="#18181B">证据采集</text>
+          <text x="691" y="348" font-size="12.5" font-weight="400" fill="#52525B">保存轨迹、交付物和输入输出 Token</text>
+          <path d="M482 334H678" fill="none" stroke="#1E3A8A" stroke-width="1.5" marker-end="url(#d-rsi-call)"/>
+          <path d="M289 263V310" fill="none" stroke="#1E3A8A" stroke-width="1.5" marker-end="url(#d-rsi-call)"/>
+          <path d="M694 312V265" fill="none" stroke="#B45309" stroke-width="1.5" marker-end="url(#d-rsi-return)"/>
+          <text x="706" y="295" font-size="12" font-weight="400" fill="#B45309">返回运行证据</text>
+          <rect x="172" y="406" width="310" height="45" fill="#FAF9F6" stroke="#B7D8C2"/>
+          <text x="183" y="424" font-size="15" font-weight="700" fill="#15803D">环境与模型适配接口</text>
+          <text x="183" y="442" font-size="12.5" font-weight="400" fill="#52525B">创建隔离工作区并启动被测模型</text>
+          <rect x="680" y="406" width="379" height="45" fill="#FAF9F6" stroke="#C7C0B2"/>
+          <text x="691" y="424" font-size="15" font-weight="700" fill="#18181B">Harbor / Docker 适配器</text>
+          <text x="691" y="442" font-size="12.5" font-weight="400" fill="#52525B">提供运行环境、回收日志与工作区产物</text>
+          <path d="M289 357V404" fill="none" stroke="#1E3A8A" stroke-width="1.5" marker-end="url(#d-rsi-call)"/>
+          <path d="M680 428H484" fill="none" stroke="#713A90" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#d-rsi-plugin)"/>
+          <path d="M4 493h40" fill="none" stroke="#1E3A8A" stroke-width="1.5" marker-end="url(#d-rsi-call)"/>
+          <text x="54" y="498" font-size="13" font-weight="400" fill="#52525B">调用或提交</text>
+          <path d="M202 493h40" fill="none" stroke="#B45309" stroke-width="1.5" marker-end="url(#d-rsi-return)"/>
+          <text x="252" y="498" font-size="13" font-weight="400" fill="#52525B">证据或结果返回</text>
+          <path d="M450 493h40" fill="none" stroke="#713A90" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#d-rsi-plugin)"/>
+          <text x="500" y="498" font-size="13" font-weight="400" fill="#52525B">实现可替换接口</text>
+          </svg>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <div id="fallback-hud">
+    <button type="button" id="fb-prev">◀</button>
+    <span id="fb-counter">1 / 5</span>
+    <button type="button" id="fb-notes" aria-pressed="false">讲者备注</button>
+    <button type="button" id="fb-next">▶</button>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/reveal.js@4/dist/reveal.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/reveal.js@4/plugin/notes/notes.js"></script>
+  <script>
+    (function () {
+      if (window.Reveal) {
+        var plugins = window.RevealNotes ? [RevealNotes] : [];
+        Reveal.initialize({
+          width: 1280,
+          height: 720,
+          margin: 0.04,
+          minScale: 0.2,
+          maxScale: 2.0,
+          center: false,
+          controls: true,
+          progress: true,
+          slideNumber: false,
+          hash: true,
+          history: true,
+          keyboard: true,
+          overview: true,
+          transition: 'slide',
+          plugins: plugins
+        });
+      } else {
+        document.body.classList.add('offline-fallback');
+        var slides = Array.prototype.slice.call(document.querySelectorAll('.reveal .slides > section'));
+        var mainSlideCount = slides.filter(function (slide) {
+          return !slide.hasAttribute('data-appendix');
+        }).length;
+        var idx = 0;
+        document.getElementById('fb-notes').addEventListener('click', function () {
+          var visible = document.body.classList.toggle('show-fallback-notes');
+          this.setAttribute('aria-pressed', String(visible));
+        });
+        var counter = document.getElementById('fb-counter');
+        var slidesWrap = document.querySelector('.reveal .slides');
+        function fit() {
+          var s = Math.min((window.innerWidth * 0.94) / 1280, (window.innerHeight * 0.94) / 720);
+          slidesWrap.style.transform = 'scale(' + s + ')';
+        }
+        function show(n) {
+          idx = Math.max(0, Math.min(slides.length - 1, n));
+          slides.forEach(function (el, i) {
+            el.classList.toggle('active-fallback', i === idx);
+          });
+          var appendix = slides[idx].getAttribute('data-appendix');
+          counter.textContent = appendix ? '附录 ' + appendix : (idx + 1) + ' / ' + mainSlideCount;
+          location.hash = '#/' + idx;
+        }
+        window.addEventListener('resize', fit);
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') show(idx + 1);
+          if (e.key === 'ArrowLeft' || e.key === 'PageUp') show(idx - 1);
+          if (e.key === 'Home') show(0);
+          if (e.key === 'End') show(slides.length - 1);
+        });
+        document.getElementById('fb-prev').addEventListener('click', function () { show(idx - 1); });
+        document.getElementById('fb-next').addEventListener('click', function () { show(idx + 1); });
+        var m = location.hash.match(/^#\/(\d+)/);
+        fit();
+        show(m ? parseInt(m[1], 10) : 0);
+      }
+    })();
+  </script>
+</body>
+</html>

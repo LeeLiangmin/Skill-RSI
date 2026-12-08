@@ -1,0 +1,65 @@
+{
+  "skill_name": "rust-cicd",
+  "evals": [
+    {
+      "id": "holdout-trig-01",
+      "expected_skill": "rust-cicd",
+      "prompt": "请查看当前工程的 CI 门禁就绪度并输出一个 deep profile 的执行 plan 等我确认。"
+    },
+    {
+      "id": "holdout-trig-02",
+      "expected_skill": "rust-cicd",
+      "prompt": "现在已经确认好了，请运行 bot-gate run fmt check 并交付完整门禁报告与重跑命令。"
+    },
+    {
+      "id": "holdout-trig-03",
+      "expected_skill": "rust-cicd",
+      "prompt": "纯答疑：bot-gate 的 --cache-read 命中后能不能跳过检查实体 artifact 是否存在？"
+    },
+    {
+      "id": "holdout-trig-04",
+      "expected_skill": "rust-cicd",
+      "prompt": "验证这份已有 .botgate/report.json 报告的 schema 有效性并汇总其中的非阻断失败项。"
+    },
+    {
+      "id": "holdout-trig-05",
+      "expected_skill": "rust-cicd",
+      "prompt": "检查自定义 bot-gate.toml 里的 custom tasks DAG 与副作用，确认无误再开始门禁。"
+    },
+    {
+      "id": "holdout-trig-06",
+      "expected_skill": "rust-cicd",
+      "prompt": "PR 合并前帮我跑一次开启 --strict-artifacts 的 bot-gate 门禁并保留全部失败日志路径。"
+    },
+    {
+      "id": "holdout-trig-07",
+      "expected_skill": "rust-coding",
+      "prompt": "在 src/service.rs 新增重试队列功能并保证原有接口签名兼容。"
+    },
+    {
+      "id": "holdout-trig-08",
+      "expected_skill": "rust-clippy",
+      "prompt": "统计 src/lib.rs 里的 clippy::unwrap_used 与复杂度 lint 告警并输出分类清单。"
+    },
+    {
+      "id": "holdout-trig-09",
+      "expected_skill": "rust-test",
+      "prompt": "针对异步超时的边界条件给 tests/retry.rs 补充测试并运行 cargo test。"
+    },
+    {
+      "id": "holdout-trig-10",
+      "expected_skill": "rust-supply-chain",
+      "prompt": "排查 Cargo.lock 中的 RUSTSEC 安全公告和未授权第三方依赖来源。"
+    },
+    {
+      "id": "holdout-trig-11",
+      "expected_skill": "rust-metric",
+      "prompt": "对比两次 bot-metric 基线之间的圈复杂度、平均函数行数和代码重复率变化。"
+    },
+    {
+      "id": "holdout-trig-12",
+      "expected_skill": "rust-docs",
+      "prompt": "审查公开模块的 rustdoc 注释覆盖率并消除 missing_docs 编译警告。"
+    }
+  ]
+}

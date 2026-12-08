@@ -1,0 +1,4 @@
+[[tasks]]
+name = "custom-smoke"
+program = "cargo"
+args = ["check", "--offline"]

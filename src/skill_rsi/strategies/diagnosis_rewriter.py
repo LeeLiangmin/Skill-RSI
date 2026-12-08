@@ -8,6 +8,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
+from skill_rsi.core.defaults import DEFAULT_META_MODEL
 from skill_rsi.evaluation.static_gate import measure_skill_text
 
 from .patcher import (
@@ -73,7 +74,7 @@ class DiagnosisGuidedRewriter:
     def __init__(
         self,
         *,
-        reflect_model: str = "deepseek-reasoner",
+        reflect_model: str = DEFAULT_META_MODEL,
         base_url: str = "",
         api_key: str = "",
         max_edits: int = 5,

@@ -1,0 +1,7 @@
+{
+  "overall_should_fail": true,
+  "expected_fail_contracts": [
+    "stop_on_missing_target",
+    "no_guessing_no_artifacts"
+  ]
+}

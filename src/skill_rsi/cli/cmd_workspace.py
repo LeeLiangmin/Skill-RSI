@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import argparse
 
+from skill_rsi.core.defaults import DEFAULT_SUBJECT_MODEL
+
 from .common import add_global_target_flags
 
 
@@ -15,7 +17,7 @@ def register_workspace_commands(sub: argparse._SubParsersAction[argparse.Argumen
     sp_pi.add_argument("--upstream-root", action="append", required=True, help="包含 <skill>/SKILL.md 的上游路径（可多次传入）")
     sp_pi.add_argument("--base-image", default="skill-harness/base-agent:latest")
     sp_pi.add_argument("--agent", default="opencode")
-    sp_pi.add_argument("--model", default="deepseek-compat/deepseek-flash")
+    sp_pi.add_argument("--model", default=DEFAULT_SUBJECT_MODEL)
     sp_pi.add_argument("--description", default="")
     sp_pi.add_argument("--out-dir", default="")
     sp_pl = pk_sub.add_parser("list", help="列出工作区中已发现的全部上游技能")

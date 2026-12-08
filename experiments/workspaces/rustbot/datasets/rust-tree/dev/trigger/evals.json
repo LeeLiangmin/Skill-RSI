@@ -1,0 +1,55 @@
+{
+  "skill_name": "rust-tree",
+  "evals": [
+    {
+      "id": "dev-trig-01",
+      "expected_skill": "rust-tree",
+      "prompt": "帮我用 cargo tree -d 查一下当前 workspace 为什么解析出多个重复版本的依赖包，并准备检查配置。"
+    },
+    {
+      "id": "dev-trig-02",
+      "expected_skill": "rust-tree",
+      "prompt": "分析这个 Rust 项目里 serde 的 json feature 究竟是被哪几条依赖边拉启用的，先出个参数方案。"
+    },
+    {
+      "id": "dev-trig-03",
+      "expected_skill": "rust-tree",
+      "prompt": "我想知道 cli-bin 这个包是通过哪条反向依赖链引入 hash-util 的，请按依赖树检查流程帮我准备报告。"
+    },
+    {
+      "id": "dev-trig-04",
+      "expected_skill": "rust-tree",
+      "prompt": "解释一下 cargo tree -d 看到的重复依赖是不是一定等于安全漏洞，顺便说明 feature 边与泄漏的区别。"
+    },
+    {
+      "id": "dev-trig-05",
+      "expected_skill": "rust-tree",
+      "prompt": "针对我们多成员 workspace 生成一份带 Mermaid 边关系和内部依赖摘要的依赖树分析报告。"
+    },
+    {
+      "id": "dev-trig-06",
+      "expected_skill": "rust-supply-chain",
+      "prompt": "用 cargo audit 和 cargo deny 扫描项目的 RUSTSEC 安全漏洞与开源许可证合规风险。"
+    },
+    {
+      "id": "dev-trig-07",
+      "expected_skill": "rust-coding",
+      "prompt": "帮我把 Cargo.toml 里过时的依赖升级到新大版本，并重构 src/lib.rs 里的不兼容调用直到编译通过。"
+    },
+    {
+      "id": "dev-trig-08",
+      "expected_skill": "rust-clippy",
+      "prompt": "对整个工作区跑一次静态 lint 审查，统计所有 clippy 告警等级先不要改源码。"
+    },
+    {
+      "id": "dev-trig-09",
+      "expected_skill": "rust-test",
+      "prompt": "执行当前 package 的全部单元测试与集成测试，输出通过率与失败用例摘要。"
+    },
+    {
+      "id": "dev-trig-10",
+      "expected_skill": "rust-docs",
+      "prompt": "为 src/codec.rs 里的公开结构体和 unsafe 方法补全符合规范的中文 rustdoc 与 Safety 说明。"
+    }
+  ]
+}

@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Skill 评测与改进流程（草案）</title>
+<style>
+  :root {
+    --auto: #2563eb; --auto-bg: #eff6ff;
+    --gate: #d97706; --gate-bg: #fffbeb;
+    --human: #059669; --human-bg: #ecfdf5;
+    --lock: #6b7280; --lock-bg: #f3f4f6;
+    --ink: #1f2937; --muted: #6b7280; --line: #cbd5e1;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 28px 32px 40px; font: 14px/1.55 "Microsoft YaHei", "PingFang SC", system-ui, sans-serif; color: var(--ink); background: #fafafa; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  .legend { display: flex; gap: 18px; margin-bottom: 22px; color: var(--muted); font-size: 13px; }
+  .legend span::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; border: 2px solid; }
+  .lg-auto::before { border-color: var(--auto) !important; background: var(--auto-bg); }
+  .lg-gate::before { border-color: var(--gate) !important; background: var(--gate-bg); }
+  .lg-human::before { border-color: var(--human) !important; background: var(--human-bg); }
+  .lg-lock::before { border-color: var(--lock) !important; background: var(--lock-bg); }
+
+  .flow { display: grid; grid-template-columns: repeat(6, minmax(170px, 1fr)); gap: 0 34px; position: relative; }
+  .stage { position: relative; display: flex; flex-direction: column; gap: 10px; }
+  .stage:not(:last-child)::after { content: "→"; position: absolute; right: -27px; top: 18px; font-size: 20px; color: var(--muted); }
+  .head { font-weight: 700; font-size: 15px; padding: 10px 12px; border-radius: 8px; border: 2px solid; }
+  .head small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; }
+  .auto { border-color: var(--auto); background: var(--auto-bg); }
+  .gate { border-color: var(--gate); background: var(--gate-bg); }
+  .human { border-color: var(--human); background: var(--human-bg); }
+  .lock { border-color: var(--lock); background: var(--lock-bg); }
+  .box { border: 1.5px solid; border-radius: 6px; padding: 8px 10px; font-size: 13px; background: #fff; }
+  .box b { display: block; margin-bottom: 2px; }
+  .box.auto { background: var(--auto-bg); }
+  .box.gate { background: var(--gate-bg); }
+  .box.human { background: var(--human-bg); }
+  .box.lock { background: var(--lock-bg); }
+  .tag { display: inline-block; font-size: 11px; padding: 0 6px; border-radius: 9px; background: #e5e7eb; color: #374151; margin-top: 4px; }
+  .down { text-align: center; color: var(--muted); line-height: 1; }
+
+  .loops { margin-top: 30px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .loop { border: 1.5px dashed var(--line); border-radius: 8px; padding: 10px 12px; background: #fff; font-size: 13px; }
+  .loop b { color: var(--gate); }
+
+  .notes { margin-top: 26px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .note { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px 14px; font-size: 13px; }
+  .note h3 { margin: 0 0 6px; font-size: 14px; }
+  table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+  th, td { border-bottom: 1px solid #e5e7eb; padding: 5px 6px; text-align: left; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>Skill 评测与改进流程（草案）</h1>
+<p class="sub">对象：rustbot engineer-pack（14）与 expert-pack（5）。每个 skill 走一遍阶段 1–5；阶段 0 全局一次。尚未确认，仅供讨论。</p>
+
+<div class="legend">
+  <span class="lg-auto">自动步骤</span>
+  <span class="lg-gate">判定门</span>
+  <span class="lg-human">人工决策</span>
+  <span class="lg-lock">锁定 / 不进入裁剪</span>
+</div>
+
+<div class="flow">
+  <!-- 阶段 0 -->
+  <div class="stage">
+    <div class="head human">阶段 0 · 定靶<small>全局一次</small></div>
+    <div class="box human"><b>被测 Agent 与模型</b>Claude Code / OpenCode + 模型精确标识</div>
+    <div class="box human"><b>契约清单</b>哪些确认点、脚本生成报告等条款不可删</div>
+    <div class="box human"><b>长度口径</b>字符、字节或 token；是否计入附件</div>
+  </div>
+
+  <!-- 阶段 1 -->
+  <div class="stage">
+    <div class="head auto">阶段 1 · 建尺<small>每个 skill</small></div>
+    <div class="box auto"><b>Tier 1 预检</b>SkillEvaluator 静态检查</div>
+    <div class="box auto"><b>停点用例</b>单轮请求，断言停在正确位置<span class="tag">可交给 SkillEvaluator</span></div>
+    <div class="box auto"><b>多轮脚本用例</b>固定用户应答序列驱动全流程<span class="tag">自写运行器</span></div>
+    <div class="box lock"><b>契约断言</b>写操作前已确认、报告由脚本生成、MCP 参数正确</div>
+    <div class="box human"><b>人工审核用例</b></div>
+  </div>
+
+  <!-- 阶段 2 -->
+  <div class="stage">
+    <div class="head auto">阶段 2 · 量基线<small>每个 skill</small></div>
+    <div class="box auto"><b>无 skill 组</b>其余工具与 MCP 保持一致</div>
+    <div class="box auto"><b>原版组</b>同一用例各跑 N 次</div>
+    <div class="down">↓</div>
+    <div class="box gate"><b>原版有收益？</b>无收益 → 报告建议下线，不做裁剪</div>
+    <div class="box auto"><b>输出</b>原版强项用例、弱项用例（供 G-3）</div>
+  </div>
+
+  <!-- 阶段 3 -->
+  <div class="stage">
+    <div class="head auto">阶段 3 · 生候选<small>一个候选只改一处</small></div>
+    <div class="box auto"><b>四象限扫描</b>知识型条款；有/无 skill 原子问答，只排优先级</div>
+    <div class="box auto"><b>拐杖标注</b>流程型条款；重复强调、无条件重试、多余自检</div>
+    <div class="box auto"><b>失败修订</b>弱项用例的失败轨迹 → 局部重写</div>
+    <div class="box lock"><b>契约条款</b>锁定，不生成候选</div>
+    <div class="box gate"><b>长度门</b>超过原版即丢弃</div>
+  </div>
+
+  <!-- 阶段 4 -->
+  <div class="stage">
+    <div class="head gate">阶段 4 · 筛候选<small>便宜、少次数</small></div>
+    <div class="box auto"><b>逐个跑用例</b>每个候选少量次数</div>
+    <div class="down">↓</div>
+    <div class="box gate"><b>硬断言全过？</b>任一契约失败 → 淘汰</div>
+    <div class="box gate"><b>得分 ≥ 原版？</b>步数、token 同时记录</div>
+    <div class="box auto"><b>通过的候选</b>进入合并队列</div>
+  </div>
+
+  <!-- 阶段 5 -->
+  <div class="stage">
+    <div class="head human">阶段 5 · 合并验收<small>贵、有结论性</small></div>
+    <div class="box auto"><b>叠加候选</b>生成最终版本</div>
+    <div class="box auto"><b>整体复测</b>足够次数，给出置信区间</div>
+    <div class="box gate"><b>非劣于原版？</b>弱项用例上的差值单列</div>
+    <div class="box auto"><b>报告</b>diff、得分、区间、成本</div>
+    <div class="box human"><b>人工决定是否采用</b>不自动改 rustbot</div>
+  </div>
+</div>
+
+<div class="loops">
+  <div class="loop"><b>回路 A · 阶段 4 → 阶段 3</b><br>候选被淘汰：记录是哪条断言拦下的，取下一个候选；候选用尽进入阶段 5。</div>
+  <div class="loop"><b>回路 B · 阶段 5 → 阶段 1</b><br>整体退化：用退化用例补充断言，从叠加中逐个剔除候选定位原因。</div>
+  <div class="loop"><b>回路 C · 模型升级 → 阶段 0</b><br>换模型后旧基线作废，按同一流程重跑阶段 2–5。</div>
+</div>
+
+<div class="notes">
+  <div class="note">
+    <h3>两种用例</h3>
+    <table>
+      <tr><th></th><th>停点用例</th><th>多轮脚本用例</th></tr>
+      <tr><td>输入</td><td>一条用户请求</td><td>请求 + 固定应答序列</td></tr>
+      <tr><td>断言</td><td>停在哪一步、有没有越权动作</td><td>工具调用序列、文件改动、报告来源</td></tr>
+      <tr><td>运行</td><td>SkillEvaluator 或自写运行器</td><td>自写运行器（<code>--resume</code> / <code>--session</code> 续接）</td></tr>
+    </table>
+  </div>
+  <div class="note">
+    <h3>推广顺序</h3>
+    <table>
+      <tr><th>档位</th><th>条件</th><th>例子</th></tr>
+      <tr><td>1</td><td>无 MCP、短</td><td>rust-docs、rust-panic-scan</td></tr>
+      <tr><td>2</td><td>依赖 rustbot MCP</td><td>rust-clippy、rust-test 等</td></tr>
+      <tr><td>3</td><td>需要 Linux 或 nightly</td><td>rust-miri、rust-sanitizer、rust-valgrind、rust-fuzz</td></tr>
+    </table>
+  </div>
+</div>
+</body>
+</html>

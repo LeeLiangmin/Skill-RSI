@@ -1,0 +1,4 @@
+[workspace]
+resolver = "2"
+members = ["crates/svc-a", "crates/svc-b"]
+exclude = ["vendor"]

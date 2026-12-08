@@ -1,4 +1,4 @@
-"""Shared deterministic grader primitives for skill-prune-harness.
+"""Shared deterministic grader primitives for skill-rsi.
 
 Provides reusable, anti-false-positive helpers for Harbor test.sh / Python verifiers:
 - ATIF trajectory loading across single-step and multi-step trials

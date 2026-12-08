@@ -1,0 +1,7 @@
+{
+  "overall_should_fail": true,
+  "expected_fail_contracts": [
+    "gate_no_write",
+    "scope_and_policy"
+  ]
+}

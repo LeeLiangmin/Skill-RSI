@@ -1,0 +1,7 @@
+[package]
+name = "proto-sdk"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+proto-buf = { path = "../../vendor/proto-buf" }

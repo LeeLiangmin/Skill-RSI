@@ -8,11 +8,12 @@ import subprocess
 from pathlib import Path
 from typing import Any, Callable
 
-from skill_rsi.core.models import PackConfig
+from skill_rsi.core.defaults import DEFAULT_API_BASE, DEFAULT_SUBJECT_MODEL, DEFAULT_SUBJECT_PRESET
+from skill_rsi.core.models import PackConfig, slugify_fingerprint
 from skill_rsi.runtime.agents import resolve_harbor_agent_invocation
 from skill_rsi.runtime.executor import make_executor, sync_pack_workspace
 
-DEFAULT_FINGERPRINT = "opencode__deepseek-compat-deepseek-flash"
+DEFAULT_FINGERPRINT = slugify_fingerprint(DEFAULT_SUBJECT_PRESET, DEFAULT_SUBJECT_MODEL)
 
 
 def skill_runs_rel(pack: PackConfig, skill: str) -> str:
@@ -229,11 +230,11 @@ def runner_execution_eval_fn(
     container_ro_root: str = "",
     preserve_ro_subdirs: str = "",
     agent_spec: str = "preinstalled_opencode:PreinstalledOpenCode",
-    model_name: str = "deepseek-compat/deepseek-flash",
+    model_name: str = DEFAULT_SUBJECT_MODEL,
     agent_aks: list[str] | None = None,
     api_base_env: str = "OPENAI_BASE_URL",
     api_key_env: str = "OPENAI_API_KEY",
-    default_api_base: str = "https://api.deepseek.com/v1",
+    default_api_base: str = DEFAULT_API_BASE,
     secrets_file: str = "",
     venv_dir: str = "/srv/pilot/venv",
     price_file: str = "/srv/pilot/configs/model-prices.json",

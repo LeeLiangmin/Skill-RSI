@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import tomllib
 from pathlib import Path
 
+from skill_rsi.core.defaults import DEFAULT_API_BASE, DEFAULT_META_MODEL, DEFAULT_SUBJECT_MODEL
 from skill_rsi.core.models import (
     GoalSpec,
     HostConfig,
@@ -31,7 +33,29 @@ __all__ = [
     "load_host_config",
     "resolve_pack_toml",
     "load_pack_config",
+    "expand_path_vars",
 ]
+
+_PATH_VAR_RE = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
+
+
+def expand_path_vars(raw: str, host_paths: dict[str, str], unresolved: list[str] | None = None) -> str:
+    """Expand `${NAME}` in a pack.toml path: environment variable first, then host `[paths]` table.
+
+    Unresolved names are kept literally (so later "path not found" errors show the variable name)
+    and appended to `unresolved` for `env doctor` / `preflight` reporting.
+    """
+
+    def _sub(m: re.Match[str]) -> str:
+        name = m.group(1)
+        val = os.environ.get(name, "").strip() or str(host_paths.get(name, "")).strip()
+        if val:
+            return val
+        if unresolved is not None and name not in unresolved:
+            unresolved.append(name)
+        return m.group(0)
+
+    return _PATH_VAR_RE.sub(_sub, raw)
 
 
 def resolve_skill_goal(pack: PackConfig, skill: str) -> GoalSpec:
@@ -96,6 +120,7 @@ def load_host_config(explicit_path: Path | None = None) -> HostConfig:
         if raw_pf:
             pp = Path(raw_pf)
             hc.price_file = pp if pp.is_absolute() else (cfg_path.parent / pp).resolve()
+        hc.paths = {str(k): str(v) for k, v in (raw.get("paths") or {}).items()}
 
     env_distro = os.environ.get("SKILL_RSI_WSL_DISTRO", "").strip()
     if env_distro:
@@ -189,25 +214,23 @@ def load_pack_config(
 
     up = raw.get("upstream") or {}
     raw_roots = up.get("roots") or []
-    upstream_roots = [
-        (Path(r) if Path(r).is_absolute() else (pack_dir / r)).resolve()
-        for r in raw_roots
-    ]
+    unresolved_vars: list[str] = []
+
+    def _pack_path(raw_path: str) -> Path:
+        p = Path(expand_path_vars(str(raw_path), hc.paths, unresolved_vars))
+        return (p if p.is_absolute() else (pack_dir / p)).resolve()
+
+    upstream_roots = [_pack_path(r) for r in raw_roots]
     upstream_commit = str(up.get("commit") or "untracked")
 
     im = raw.get("image") or {}
     base_image = str(im.get("tag") or "skill-harness/base-agent:latest")
     base_image_digest = str(im.get("digest") or "")
     dockerfile_rel = str(im.get("dockerfile") or "").strip()
-    dockerfile = (
-        (Path(dockerfile_rel) if Path(dockerfile_rel).is_absolute() else (pack_dir / dockerfile_rel)).resolve()
-        if dockerfile_rel
-        else None
-    )
+    dockerfile = _pack_path(dockerfile_rel) if dockerfile_rel else None
     ctx_roots: dict[str, Path] = {}
     for k, v in (im.get("context_staging") or {}).items():
-        vp = Path(v)
-        ctx_roots[str(k)] = (vp if vp.is_absolute() else (pack_dir / vp)).resolve()
+        ctx_roots[str(k)] = _pack_path(str(v))
 
     container_ro = str(im.get("container_readonly_root") or "")
     preserve_ro = [str(x) for x in (im.get("preserve_readonly_subdirs") or [])]
@@ -231,18 +254,18 @@ def load_pack_config(
 
     ml = raw.get("meta_llm") or {}
     meta_llm = MetaLLMSpec(
-        reflect_model=str(ml.get("reflect_model") or tg.get("reflect_model") or "deepseek-reasoner"),
-        judge_model=str(ml.get("judge_model") or tg.get("judge_model") or "deepseek-reasoner"),
+        reflect_model=str(ml.get("reflect_model") or tg.get("reflect_model") or DEFAULT_META_MODEL),
+        judge_model=str(ml.get("judge_model") or tg.get("judge_model") or DEFAULT_META_MODEL),
         api_base_env=str(ml.get("api_base_env") or tg.get("api_base_env") or "OPENAI_BASE_URL"),
         api_key_env=str(ml.get("api_key_env") or tg.get("api_key_env") or "OPENAI_API_KEY"),
-        default_api_base=str(ml.get("default_api_base") or tg.get("default_api_base") or "https://api.deepseek.com/v1"),
+        default_api_base=str(ml.get("default_api_base") or tg.get("default_api_base") or DEFAULT_API_BASE),
         secrets_env_file=str(ml.get("secrets_env_file") or ""),
     )
 
     target = TargetSpec(
         preset=effective_preset,
         harbor_agent=str(tg.get("harbor_agent") or ""),
-        model=str(override_model or tg.get("model") or "deepseek-compat/deepseek-flash"),
+        model=str(override_model or tg.get("model") or DEFAULT_SUBJECT_MODEL),
         api_base_env=subj_api_base_env,
         api_key_env=subj_api_key_env,
         default_api_base=subj_default_api_base,
@@ -271,4 +294,5 @@ def load_pack_config(
         goal=goal,
         eval_profile=eval_profile,
         default_trigger_workspace=default_trig_ws,
+        unresolved_path_vars=unresolved_vars,
     )

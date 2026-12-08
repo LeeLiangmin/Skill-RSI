@@ -1,1 +1,1 @@
-"""Unit test suite for skill-prune-harness."""
+"""Unit test suite for skill-rsi."""

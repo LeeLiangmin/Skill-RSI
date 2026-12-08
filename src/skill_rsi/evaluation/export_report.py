@@ -13,6 +13,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from skill_rsi.core.defaults import DEFAULT_SUBJECT_MODEL
 from skill_rsi.core.fs import safe_copytree, safe_rmtree, win_long_path
 
 from .token_metrics import compute_physical_token_comparison, get_trial_physical_tokens, summary_physical_token_stats
@@ -502,7 +503,7 @@ def export_review_pack(
     upstream_commit: str = "untracked",
     host_label: str = "Linux / Docker",
     agent_label: str = "opencode",
-    model_label: str = "deepseek-compat/deepseek-flash",
+    model_label: str = DEFAULT_SUBJECT_MODEL,
     fingerprint: str = "",
     price_label: str = "configs/model-prices.json",
     image: str = "skill-harness/base-agent:latest",
@@ -940,7 +941,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--upstream-commit", default="untracked")
     parser.add_argument("--host-label", default="Linux / Docker")
     parser.add_argument("--agent-label", default="opencode")
-    parser.add_argument("--model-label", default="deepseek-compat/deepseek-flash")
+    parser.add_argument("--model-label", default=DEFAULT_SUBJECT_MODEL)
     parser.add_argument("--fingerprint", default="")
     parser.add_argument("--price-label", default="configs/model-prices.json")
     parser.add_argument("--image", default="skill-harness/base-agent:latest")

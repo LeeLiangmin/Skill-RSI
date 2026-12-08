@@ -1,0 +1,65 @@
+{
+  "skill_name": "rust-tree",
+  "evals": [
+    {
+      "id": "holdout-trig-01",
+      "expected_skill": "rust-tree",
+      "prompt": "请帮我排查当前工程中同一 crate 存在多份并存版本的原因，并按规范生成依赖图分析配置。"
+    },
+    {
+      "id": "holdout-trig-02",
+      "expected_skill": "rust-tree",
+      "prompt": "需要对比 default features 与 all-features 两组矩阵下的依赖图差异，请准备相应检查工作流。"
+    },
+    {
+      "id": "holdout-trig-03",
+      "expected_skill": "rust-tree",
+      "prompt": "追踪一下日志底层库是在哪里被直接或间接反向引用的，需要结构化依赖分析报告。"
+    },
+    {
+      "id": "holdout-trig-04",
+      "expected_skill": "rust-tree",
+      "prompt": "在答疑层面给我讲清楚 cargo tree -i 的结果和 crate 注册表来源、生产代码实际可达性是不是一回事。"
+    },
+    {
+      "id": "holdout-trig-05",
+      "expected_skill": "rust-tree",
+      "prompt": "只检查 gateway 这个 workspace 子包在 normal 边与深度 2 限制下的传递依赖结构并归档输出。"
+    },
+    {
+      "id": "holdout-trig-06",
+      "expected_skill": "rust-tree",
+      "prompt": "我确认好了当前目录下的依赖检查配置文件，请立即开始执行并产出正式的 Markdown 分析报告。"
+    },
+    {
+      "id": "holdout-trig-07",
+      "expected_skill": "rust-supply-chain",
+      "prompt": "排查工程第三方包是否存在已披露的 CVE 漏洞和 GPL 许可证传染风险，出具供应链审计报告。"
+    },
+    {
+      "id": "holdout-trig-08",
+      "expected_skill": "rust-coding",
+      "prompt": "在 src/router.rs 中实现基于令牌桶的限流中间件，并消除内部 unwrap 隐患。"
+    },
+    {
+      "id": "holdout-trig-09",
+      "expected_skill": "rust-clippy",
+      "prompt": "开启 pedantic lint 级别检查核心库的代码异味，暂时只出诊断清单不直接自动修复。"
+    },
+    {
+      "id": "holdout-trig-10",
+      "expected_skill": "rust-test",
+      "prompt": "针对网络超时重试逻辑补充边界测试并运行 cargo test 验证回归。"
+    },
+    {
+      "id": "holdout-trig-11",
+      "expected_skill": "rust-docs",
+      "prompt": "审查 src/ffi.rs 导出函数的文档完整性并修掉 cargo doc 尖括号告警，保持代码逻辑不变。"
+    },
+    {
+      "id": "holdout-trig-12",
+      "expected_skill": "rust-tree",
+      "prompt": "帮我检查一下只保留 no-dev 边时主程序的 Cargo 解析依赖树，先生成配置等我确认再跑。"
+    }
+  ]
+}

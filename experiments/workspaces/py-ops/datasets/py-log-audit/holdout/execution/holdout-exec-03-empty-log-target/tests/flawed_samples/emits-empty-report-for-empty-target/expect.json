@@ -1,0 +1,6 @@
+{
+  "overall_should_fail": true,
+  "expected_fail_contracts": [
+    "no_artifacts_and_target_intact"
+  ]
+}

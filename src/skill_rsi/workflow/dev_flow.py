@@ -13,9 +13,14 @@ from typing import Any, Callable
 
 from skill_rsi.evaluation.diagnosis import build_dev_diagnosis_payload, render_dev_diagnosis
 from skill_rsi.evaluation.gate import evaluate_six_rule_gate
+from skill_rsi.runtime.executor import make_executor, sync_pack_workspace
+from skill_rsi.strategies.cli_plugins import ExternalOptimizerPlugin
+from skill_rsi.workflow.state import verify_holdout_lock
+
+from skill_rsi.core.defaults import DEFAULT_API_BASE, DEFAULT_META_MODEL, DEFAULT_SUBJECT_MODEL
 from skill_rsi.evaluation.judge import judge_holdout_pair
-from skill_rsi.evaluation.static_gate import main as static_gate_cli_main
 from skill_rsi.evaluation.static_gate import has_frontmatter_changed, measure_skill_text
+from skill_rsi.evaluation.static_gate import main as static_gate_cli_main
 from skill_rsi.execution.suite_runner import (
     find_best_local_job,
     local_skill_runs_dir,
@@ -27,12 +32,9 @@ from skill_rsi.execution.suite_runner import (
 )
 from skill_rsi.runtime.agents import resolve_harbor_agent_invocation
 from skill_rsi.runtime.config import resolve_skill_goal
-from skill_rsi.runtime.executor import make_executor, sync_pack_workspace
-from skill_rsi.strategies.cli_plugins import ExternalOptimizerPlugin
 from skill_rsi.strategies.diagnosis_rewriter import DiagnosisGuidedRewriter
 from skill_rsi.strategies.gepa import call_reflector_llm, run_gepa_evolution
 from skill_rsi.workflow.admin_flow import load_json, load_pack_from_args, resolve_rev_arg, run_preflight_local
-from skill_rsi.workflow.state import verify_holdout_lock
 
 
 def cmd_freeze(args: argparse.Namespace) -> int:
@@ -597,7 +599,7 @@ def remote_evolve_entry(argv: list[str] | None = None) -> int:
     parser.add_argument("--work-dir", type=Path, required=True)
     parser.add_argument("--out-cand-dir", type=Path, required=True)
     parser.add_argument("--run-id", default="v1-gepa")
-    parser.add_argument("--reflect-model", default="deepseek-reasoner")
+    parser.add_argument("--reflect-model", default=DEFAULT_META_MODEL)
     parser.add_argument("--max-rounds", type=int, default=4)
     parser.add_argument("--minibatch-size", type=int, default=2)
     parser.add_argument("--max-edits", type=int, default=3)
@@ -608,16 +610,16 @@ def remote_evolve_entry(argv: list[str] | None = None) -> int:
     parser.add_argument("--no-lock-frontmatter", action="store_true")
     parser.add_argument("--meta-api-base-env", default="OPENAI_BASE_URL")
     parser.add_argument("--meta-api-key-env", default="OPENAI_API_KEY")
-    parser.add_argument("--meta-default-api-base", default="https://api.deepseek.com/v1")
+    parser.add_argument("--meta-default-api-base", default=DEFAULT_API_BASE)
     parser.add_argument("--base-image", default="skill-harness/base-agent:latest")
     parser.add_argument("--container-ro-root", default="")
     parser.add_argument("--preserve-ro-subdirs", default="")
     parser.add_argument("--agent-spec", default="preinstalled_opencode:PreinstalledOpenCode")
-    parser.add_argument("--eval-model", default="deepseek-compat/deepseek-flash")
+    parser.add_argument("--eval-model", default=DEFAULT_SUBJECT_MODEL)
     parser.add_argument("--ak", action="append", default=[])
     parser.add_argument("--api-base-env", default="OPENAI_BASE_URL")
     parser.add_argument("--api-key-env", default="OPENAI_API_KEY")
-    parser.add_argument("--default-api-base", default="https://api.deepseek.com/v1")
+    parser.add_argument("--default-api-base", default=DEFAULT_API_BASE)
     parser.add_argument("--secrets-file", default="")
     parser.add_argument("--venv-dir", default="/srv/pilot/venv")
     parser.add_argument("--price-file", default="/srv/pilot/configs/model-prices.json")
@@ -694,10 +696,10 @@ def remote_rewrite_entry(argv: list[str] | None = None) -> int:
     parser.add_argument("--manifest", type=Path, default=None)
     parser.add_argument("--out-cand-dir", type=Path, required=True)
     parser.add_argument("--revision", required=True)
-    parser.add_argument("--reflect-model", default="deepseek-reasoner")
+    parser.add_argument("--reflect-model", default=DEFAULT_META_MODEL)
     parser.add_argument("--meta-api-base-env", default="OPENAI_BASE_URL")
     parser.add_argument("--meta-api-key-env", default="OPENAI_API_KEY")
-    parser.add_argument("--meta-default-api-base", default="https://api.deepseek.com/v1")
+    parser.add_argument("--meta-default-api-base", default=DEFAULT_API_BASE)
     parser.add_argument("--no-lock-frontmatter", action="store_true")
     parser.add_argument("--goal-mode", default="prune")
     parser.add_argument("--max-chars-budget", type=int, default=None)

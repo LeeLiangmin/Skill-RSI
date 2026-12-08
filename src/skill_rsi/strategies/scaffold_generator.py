@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 from pathlib import Path
 from typing import Any
+
+from skill_rsi.core.defaults import DEFAULT_API_BASE, DEFAULT_META_MODEL, DEFAULT_SUBJECT_MODEL
 
 from .protocol import GeneratedSuiteResult
 
@@ -36,15 +39,15 @@ digest = ""
 # 内置预设：opencode | claude_code | codex | gemini_cli | qwen_code | custom
 preset = "{agent}"
 model = "{model}"
-default_api_base = "https://api.deepseek.com/v1"
+default_api_base = "{api_base}"
 
 [meta_llm]
 # 反思演化与双盲 A/B 评审模型（与被测 [subject] 解耦）
-reflect_model = "deepseek-reasoner"
-judge_model = "deepseek-reasoner"
+reflect_model = "{meta_model}"
+judge_model = "{meta_model}"
 api_base_env = "OPENAI_BASE_URL"
 api_key_env = "OPENAI_API_KEY"
-default_api_base = "https://api.deepseek.com/v1"
+default_api_base = "{api_base}"
 """
 
 
@@ -100,7 +103,7 @@ def _build_smoke_task(
 version = "1.0"
 
 [metadata]
-author_name = "skill-prune-harness"
+author_name = "skill-rsi"
 category = "skill-execution"
 difficulty = "easy"
 task_family = "{split}-smoke-{skill}"
@@ -200,6 +203,11 @@ def init_skill_scaffold(
         raise ValueError(f"无效评测档位 profile={eff_profile!r}（仅支持 standard / lite）")
 
     info = _scan_skill_structure(upstream_skill_dir)
+    # 记录相对工作区（datasets/ 的上级）的上游路径，避免把宿主机绝对路径写入受控资产
+    try:
+        upstream_display = Path(os.path.relpath(upstream_skill_dir.resolve(), datasets_dir.resolve().parent)).as_posix()
+    except ValueError:  # Windows 跨盘符时无法求相对路径
+        upstream_display = upstream_skill_dir.resolve().as_posix()
 
     ds_dir.mkdir(parents=True, exist_ok=True)
     file_lines = [f"- `{fname}`：`{chars}` 字符" for fname, chars in info["files"].items()]
@@ -211,7 +219,7 @@ def init_skill_scaffold(
 - 所属技能包：`{pack_name}`
 - 技能类型：`{skill_type}`
 - 评测档位：`{eff_profile}`
-- 上游路径：`{upstream_skill_dir}`
+- 上游路径（相对工作区）：`{upstream_display}`
 - 上游文本总字符数（不含 `scripts/`）：`{info["total_chars"]}`
 - 配套目录：`scripts={info["has_scripts"]}`、`references={info["has_references"]}`、`templates={info["has_templates"]}`
 
@@ -312,7 +320,7 @@ def init_pack_workspace(
     out_dir: Path,
     base_image: str = "skill-harness/base-agent:latest",
     agent: str = "opencode",
-    model: str = "deepseek-compat/deepseek-flash",
+    model: str = DEFAULT_SUBJECT_MODEL,
     description: str = "",
     repo_root: Path | None = None,
 ) -> Path:
@@ -356,6 +364,8 @@ def init_pack_workspace(
         base_image=base_image,
         agent=agent,
         model=model,
+        api_base=DEFAULT_API_BASE,
+        meta_model=DEFAULT_META_MODEL,
     )
     pack_toml.write_text(content, encoding="utf-8")
     print(f"[PACK_INIT] 已创建通用技能包工作空间: {pack_dir}")

@@ -12,6 +12,7 @@ import urllib.request
 from pathlib import Path, PurePosixPath
 from typing import Any, Callable
 
+from skill_rsi.core.defaults import DEFAULT_META_MODEL
 from skill_rsi.evaluation.preflight import run_preflight
 
 from .protocol import GeneratedSuiteResult
@@ -293,7 +294,7 @@ class DraftTaskGenerator:
     def __init__(
         self,
         *,
-        reflect_model: str = "deepseek-reasoner",
+        reflect_model: str = DEFAULT_META_MODEL,
         base_url: str = "",
         api_key: str = "",
         llm_fn: Callable[[str, str, str, str, str], dict[str, Any]] = call_draft_llm,

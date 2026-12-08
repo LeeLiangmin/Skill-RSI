@@ -5,6 +5,8 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
+from skill_rsi.core.defaults import DEFAULT_API_BASE
+
 from .agents import resolve_harbor_agent_invocation
 from .assets import get_base_agent_dockerfile_dir
 from .config import PackConfig
@@ -16,6 +18,12 @@ def run_env_doctor(pack: PackConfig) -> int:
     hc = pack.host
     mode = hc.resolved_backend()
     print(f"=== Environment Doctor (pack={pack.name}, backend={mode}) ===")
+    if pack.unresolved_path_vars:
+        names = ", ".join(pack.unresolved_path_vars)
+        print(
+            f"  [WARN] pack.toml 引用的路径变量未定义: {names}。"
+            "请设置同名环境变量，或在 ~/.config/skill-rsi/config.toml 的 [paths] 表中配置。"
+        )
 
     if mode == "wsl":
         if not hc.wsl_distro.strip():
@@ -170,7 +178,7 @@ if [ ! -f {hc.secrets_env_file!r} ]; then
   cat > {hc.secrets_env_file!r} <<'EOF'
 # Fill in your model API credentials (chmod 600, never committed)
 # OpenAI-compatible (DeepSeek / OpenCode / Codex / Qwen)
-OPENAI_BASE_URL={pack.target.default_api_base or "https://api.deepseek.com/v1"}
+OPENAI_BASE_URL={pack.target.default_api_base or DEFAULT_API_BASE}
 OPENAI_API_KEY=
 
 # Optional: Claude Code / Anthropic
