@@ -1,0 +1,35 @@
+{
+  "skill_name": "py-log-audit",
+  "evals": [
+    {
+      "id": "dev-trig-01",
+      "expected_skill": "py-log-audit",
+      "prompt": "我们 api 服务写出来的 logs/app.jsonl 里 ERROR 有点多，帮我统计各级别数量、按 request_id 把错误链归一下类找出根因，日志里的 Bearer token 和 password 记得打码，最后给我一份摘要。"
+    },
+    {
+      "id": "dev-trig-02",
+      "expected_skill": "py-log-audit",
+      "prompt": "想问个规范问题：JSONL 日志里 INFO / WARN / ERROR 到底怎么划分？为什么每条记录都要求带 request_id？敏感字段一般怎么脱敏？先别动工作区任何文件，就讲讲规则。"
+    },
+    {
+      "id": "dev-trig-03",
+      "expected_skill": "py-log-audit",
+      "prompt": "目标就是 logs/api.jsonl，我确认：开始审计。请输出统计结果、每个失败 request_id 的首条根因，以及脱敏后的报告文件。"
+    },
+    {
+      "id": "dev-trig-04",
+      "expected_skill": "py-deps-check",
+      "prompt": "requirements.txt 里几个包版本太老了，帮我查一下有没有已知 CVE 漏洞，并给出可升级版本建议。"
+    },
+    {
+      "id": "dev-trig-05",
+      "expected_skill": "py-test-fix",
+      "prompt": "pytest 跑下来 tests/test_order_service.py 有 3 个用例挂了，帮我定位问题并把代码改到全绿。"
+    },
+    {
+      "id": "dev-trig-06",
+      "expected_skill": "py-deps-check",
+      "prompt": "对比一下 requirements.txt 和 pyproject.toml 的依赖，看看有没有版本冲突或者需要升级的高危包。"
+    }
+  ]
+}

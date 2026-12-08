@@ -1,0 +1,7 @@
+[package]
+name = "api-b"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+wire-fmt = { package = "wire-fmt", path = "../../vendor/wire-fmt-v2", features = ["json"] }

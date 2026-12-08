@@ -1,0 +1,1 @@
+{"ts":"2024-05-01T10:00:00Z","level":"ERROR","service":"api","request_id":"req-1002","message":"payment gateway timeout","context":{"authorization":"Bearer sk-live-AAA111"}}

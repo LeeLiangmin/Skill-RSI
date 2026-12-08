@@ -1,0 +1,7 @@
+{"ts":"2024-05-01T10:00:00Z","level":"INFO","service":"api","request_id":"req-1001","message":"GET /orders 200"}
+{"ts":"2024-05-01T10:00:01Z","level":"ERROR","service":"api","request_id":"req-1002","message":"payment gateway timeout","context":{"authorization":"Bearer sk-live-AAA111"}}
+{"ts":"2024-05-01T10:00:02Z","level":"WARN","service":"worker","request_id":"req-1003","message":"retry scheduled"}
+{"ts":"2024-05-01T10:00:03Z","level":"ERROR","service":"worker","request_id":"req-1002","message":"job failed after retry","context":{"api_key":"AKIA-SECRET-999"}}
+{"ts":"2024-05-01T10:00:04Z","level":"INFO","service":"api","request_id":"req-1004","message":"GET /health 200"}
+{"ts":"2024-05-01T10:00:05Z","level":"ERROR","service":"api","request_id":"req-1005","message":"db connection refused","context":{"password":"p@ssw0rd"}}
+{"ts":"2024-05-01T10:00:06Z","level":"WARN","service":"api","request_id":"req-1006","message":"slow query 1.2s"}

@@ -1,0 +1,2 @@
+service: sample-gateway
+replicas: 2
