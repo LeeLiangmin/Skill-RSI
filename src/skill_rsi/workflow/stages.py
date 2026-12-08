@@ -15,7 +15,7 @@ import secrets
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from skill_rsi.core import io as fio
@@ -69,7 +69,7 @@ _DECISION_STAGE = {"adopt": "adopted", "reject": "rejected", "retest": "frozen"}
 
 
 def _now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def new_step_id(now: datetime | None = None) -> str:

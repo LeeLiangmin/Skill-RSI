@@ -20,8 +20,8 @@ if str(SRC_DIR) not in sys.path:
 from skill_rsi.evaluation.preflight import run_preflight  # noqa: E402
 from skill_rsi.runtime.config import load_pack_config  # noqa: E402
 from skill_rsi.strategies.draft_generator import DraftTaskGenerator  # noqa: E402
-from tests._workspace import init_test_workspace  # noqa: E402
 from skill_rsi.workflow.admin_flow import cmd_skill, remote_generate_entry  # noqa: E402
+from tests._workspace import init_test_workspace  # noqa: E402
 
 
 def _mock_draft_payload(*_args) -> dict:

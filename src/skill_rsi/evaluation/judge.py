@@ -15,7 +15,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -255,7 +255,7 @@ def _load_meta(summary_path: Path, task_name: str, attempt: int) -> dict[str, An
         return None
     try:
         return json.loads(meta_p.read_text(encoding="utf-8-sig"))
-    except Exception:
+    except (OSError, ValueError):
         return None
 
 
@@ -422,7 +422,7 @@ def judge_holdout_pair(
 
     return {
         "protocol": "blind_pairwise_ab_swapped",
-        "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+        "generated_at_utc": datetime.now(UTC).isoformat(),
         "judge_model": model,
         "tasks_filter": list(tasks) if tasks else None,
         "baseline_score": 50.0,

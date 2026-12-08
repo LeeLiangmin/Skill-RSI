@@ -17,17 +17,19 @@ SRC_DIR = REPO_ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
+from skill_rsi.core.layout import skill_layout  # noqa: E402
 from skill_rsi.evaluation.preflight import run_preflight  # noqa: E402
 from skill_rsi.evaluation.summarize_run import summarize_job  # noqa: E402
 from skill_rsi.runtime.assets import get_default_price_file, get_runners_dir  # noqa: E402
 from skill_rsi.runtime.config import load_host_config, load_pack_config  # noqa: E402
 from skill_rsi.runtime.executor import LocalExecutor  # noqa: E402
-from skill_rsi.strategies.scaffold_generator import init_skill_scaffold  # noqa: E402
-from skill_rsi.strategies.scaffold_generator import upstream_path_var  # noqa: E402
-from tests._workspace import init_test_workspace  # noqa: E402
+from skill_rsi.strategies.scaffold_generator import (  # noqa: E402
+    init_skill_scaffold,
+    upstream_path_var,
+)
 from skill_rsi.workflow.orchestrator import _run_single_suite  # noqa: E402
-from skill_rsi.core.layout import skill_layout  # noqa: E402
 from skill_rsi.workflow.state import infer_skill_status, lock_skill_dataset, record_decision  # noqa: E402
+from tests._workspace import init_test_workspace  # noqa: E402
 
 
 class Phase1IsolationE2ETest(unittest.TestCase):

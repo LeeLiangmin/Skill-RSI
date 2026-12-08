@@ -11,6 +11,7 @@ from typing import Any
 
 from skill_rsi.evaluation.preflight import run_preflight
 from skill_rsi.evaluation.static_gate import evaluate_static_gate
+
 from .protocol import GeneratedSuiteResult, OptimizedCandidateResult
 
 

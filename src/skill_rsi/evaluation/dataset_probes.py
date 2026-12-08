@@ -11,7 +11,6 @@ from typing import Any
 
 from skill_rsi.core import io as fio
 
-
 _LIST_EXPECT_KEYS = {"overall_should_fail", "expected_fail_contracts", "expected_pass_contracts"}
 
 

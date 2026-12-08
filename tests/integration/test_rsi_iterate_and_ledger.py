@@ -16,16 +16,17 @@ SRC_DIR = REPO_ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
+from skill_rsi.core.errors import ExecutionEnvironmentError  # noqa: E402
 from skill_rsi.evaluation.export_report import export_review_pack  # noqa: E402
 from skill_rsi.evaluation.gate import evaluate_six_rule_gate  # noqa: E402
 from skill_rsi.execution.suite_runner import local_skill_runs_dir  # noqa: E402
 from skill_rsi.runtime.config import load_pack_config  # noqa: E402
 from skill_rsi.strategies.protocol import OptimizedCandidateResult  # noqa: E402
 from skill_rsi.strategies.scaffold_generator import init_skill_scaffold  # noqa: E402
-from tests._workspace import init_test_workspace  # noqa: E402
 from skill_rsi.workflow.ledger import load_ledger  # noqa: E402
 from skill_rsi.workflow.rsi_controller import IterateConfig, run_rsi_iterate  # noqa: E402
 from skill_rsi.workflow.state import lock_skill_dataset  # noqa: E402
+from tests._workspace import init_test_workspace  # noqa: E402
 
 
 def _setup_locked_workspace(root: Path, skill: str = "iter-skill"):
@@ -129,6 +130,34 @@ class RsiIterateAndLedgerTest(unittest.TestCase):
             self.assertFalse((pack.releases_dir / "iter-skill" / "v1").exists())
             entries = load_ledger(runs_dir, run_id=outcome.run_id)
             self.assertTrue(any(e.get("event") == "converged" for e in entries))
+
+    def test_proposal_errors_are_ledgered_but_environment_errors_abort(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            pack, _ = _setup_locked_workspace(Path(tmp))
+            lock_skill_dataset(pack, "iter-skill")
+            runs_dir = local_skill_runs_dir(pack, "iter-skill")
+            runs_dir.mkdir(parents=True, exist_ok=True)
+            (runs_dir / "diagnosis-original.json").write_text(
+                json.dumps({"split": "dev", "ability": {"overall_pass_rate": 1.0}, "tokens": {"cand_avg_physical_tokens": 1000.0}, "routing_hint": "linear_fix"}),
+                encoding="utf-8",
+            )
+
+            class RaisingRewriter:
+                def __init__(self, exc: Exception) -> None:
+                    self.exc = exc
+
+                def optimize(self, **_kw):
+                    raise self.exc
+
+            out = run_rsi_iterate(pack, "iter-skill", IterateConfig(max_rounds=1, patience=3),
+                                  rewrite_strategy=RaisingRewriter(ValueError("模型输出不是 JSON")))
+            self.assertEqual(out.status, "budget_exhausted")
+            entries = load_ledger(runs_dir, run_id=out.run_id)
+            self.assertTrue(any(e.get("event") == "proposal_rejected" for e in entries))
+
+            with self.assertRaises(ExecutionEnvironmentError):
+                run_rsi_iterate(pack, "iter-skill", IterateConfig(max_rounds=1, patience=3),
+                                rewrite_strategy=RaisingRewriter(ExecutionEnvironmentError("WSL 未启动")))
 
     def test_iterate_blocks_static_gate_failure_and_supports_resume(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

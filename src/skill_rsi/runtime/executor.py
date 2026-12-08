@@ -241,8 +241,7 @@ class WslExecutor(BaseExecutor):
         distro = self._require_distro()
         proc = subprocess.run(
             ["wsl.exe", "-d", distro, "-u", "root", "--exec", "/usr/bin/cat", remote_path],
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
+            capture_output=True,
             check=False,
         )
         if proc.returncode != 0:
@@ -267,8 +266,7 @@ class WslExecutor(BaseExecutor):
                 "-lc",
                 f"if [ -d {remote_dir!r} ]; then tar -cf - -C {remote_dir!r} .; else exit 44; fi",
             ],
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
+            capture_output=True,
             check=False,
         )
         if proc.returncode == 44:

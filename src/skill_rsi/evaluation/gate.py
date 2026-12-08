@@ -133,11 +133,14 @@ def evaluate_six_rule_gate(
         reasons_insufficient.append(item)
 
     # Activation rate non-regression
-    if cand.get("activation_rate") is not None and base.get("activation_rate") is not None:
-        if cand["activation_rate"] < base["activation_rate"]:
-            reasons_reject.append(
-                f"执行评测目标技能激活率下降: {base['activation_rate']:.2%} -> {cand['activation_rate']:.2%}"
-            )
+    if (
+        cand.get("activation_rate") is not None
+        and base.get("activation_rate") is not None
+        and cand["activation_rate"] < base["activation_rate"]
+    ):
+        reasons_reject.append(
+            f"执行评测目标技能激活率下降: {base['activation_rate']:.2%} -> {cand['activation_rate']:.2%}"
+        )
 
     if reasons_reject:
         verdict = "建议退回"

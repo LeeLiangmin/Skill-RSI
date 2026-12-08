@@ -46,7 +46,7 @@ def detect_trial_skill_activation(trial_dir: Path, target_skill: str | None) -> 
         try:
             raw = p.read_text(encoding="utf-8")
             doc = json.loads(raw)
-        except Exception:
+        except (OSError, ValueError):
             continue
         if needle_skill_md in raw:
             return True
@@ -58,7 +58,7 @@ def detect_trial_skill_activation(trial_dir: Path, target_skill: str | None) -> 
                     if isinstance(args, str):
                         try:
                             args = json.loads(args)
-                        except Exception:
+                        except ValueError:
                             args = {}
                     if isinstance(args, dict):
                         sname = str(args.get("name") or args.get("skill") or "").strip()
@@ -125,7 +125,7 @@ def _extract_step_replies(trial_dir: Path) -> list[dict[str, str]]:
     for step_label, tp in step_trajs:
         try:
             doc = json.loads(tp.read_text(encoding="utf-8"))
-        except Exception:
+        except (OSError, ValueError):
             continue
         assistant_msgs: list[str] = []
         for st in doc.get("steps") or []:
@@ -174,7 +174,7 @@ def _reconstruct_files_from_trajectories(trial_dir: Path, init_files: dict[str, 
     for tp in trajs:
         try:
             doc = json.loads(tp.read_text(encoding="utf-8"))
-        except Exception:
+        except (OSError, ValueError):
             continue
         for st in doc.get("steps") or []:
             for tc in st.get("tool_calls") or []:
@@ -183,7 +183,7 @@ def _reconstruct_files_from_trajectories(trial_dir: Path, init_files: dict[str, 
                 if isinstance(args, str):
                     try:
                         args = json.loads(args)
-                    except Exception:
+                    except ValueError:
                         args = {}
                 if not isinstance(args, dict):
                     continue

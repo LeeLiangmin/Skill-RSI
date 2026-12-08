@@ -38,14 +38,14 @@ __all__ = [
     "PackConfig",
     "SubjectSpec",
     "TargetSpec",
-    "slugify_fingerprint",
-    "resolve_skill_goal",
-    "find_host_config_path",
-    "read_config_file",
-    "load_host_config",
-    "resolve_pack_toml",
-    "load_pack_config",
     "expand_path_vars",
+    "find_host_config_path",
+    "load_host_config",
+    "load_pack_config",
+    "read_config_file",
+    "resolve_pack_toml",
+    "resolve_skill_goal",
+    "slugify_fingerprint",
 ]
 
 _PATH_VAR_RE = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
@@ -91,7 +91,7 @@ def resolve_skill_goal(pack: PackConfig, skill: str) -> GoalSpec:
                     goal.max_chars_budget = int(mf["max_chars_budget"])
                 if mf.get("max_tokens_budget") is not None:
                     goal.max_tokens_budget = int(mf["max_tokens_budget"])
-        except Exception:
+        except (OSError, ValueError, TypeError):
             pass
     goal.validate()
     return goal

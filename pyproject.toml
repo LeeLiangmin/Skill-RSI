@@ -14,7 +14,7 @@ dependencies = []
 [project.optional-dependencies]
 dev = [
   "pytest>=8.0",
-  "ruff>=0.6",
+  "ruff>=0.15,<1",
 ]
 
 [project.scripts]
@@ -42,3 +42,16 @@ testpaths = ["tests"]
 target-version = "py311"
 line-length = 120
 src = ["src", "tests"]
+
+[tool.ruff.lint]
+# 显式列出规则，结果不随 ruff 版本的默认规则集变化
+select = [
+  "E4", "E7", "E9", "F", "W", "I", "UP", "B", "C4", "SIM", "RUF", "BLE", "PIE", "FURB", "PYI", "ISC",
+  "S110", "S112", "PLR1716", "PLW1510",
+]
+# 中文文档与提示使用全角标点
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.ruff.lint.per-file-ignores]
+# 测试中逐层嵌套的 patch 上下文比合并成一行更易读
+"tests/**" = ["SIM117"]

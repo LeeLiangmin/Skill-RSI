@@ -95,7 +95,7 @@ def _scan_skill_structure(skill_dir: Path) -> dict[str, Any]:
         total_chars += len(txt)
 
     skill_md = (skill_dir / "SKILL.md").read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n")
-    headings = [m.group(0).strip() for m in re.finditer(r"^#{1,3}\s+.+$", skill_md, re.M)]
+    headings = [m.group(0).strip() for m in re.finditer(r"^#{1,3}\s+.+$", skill_md, re.MULTILINE)]
 
     tpl_anchors: list[str] = []
     tpl_dir = skill_dir / "templates"

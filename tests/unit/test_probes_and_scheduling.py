@@ -22,9 +22,9 @@ from skill_rsi.evaluation.preflight import run_preflight  # noqa: E402
 from skill_rsi.evaluation.static_gate import extract_frontmatter, has_frontmatter_changed  # noqa: E402
 from skill_rsi.runtime.config import load_host_config, load_pack_config  # noqa: E402
 from skill_rsi.strategies.scaffold_generator import init_skill_scaffold  # noqa: E402
-from tests._workspace import init_test_workspace  # noqa: E402
 from skill_rsi.workflow.orchestrator import cmd_dev, cmd_skill  # noqa: E402
 from skill_rsi.workflow.state import load_skill_state  # noqa: E402
+from tests._workspace import init_test_workspace  # noqa: E402
 
 
 class ProbesAndSchedulingTest(unittest.TestCase):

@@ -7,8 +7,9 @@ import json
 import os
 import shlex
 import sys
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from skill_rsi.core import io as fio
 from skill_rsi.core.defaults import DEFAULT_API_BASE, DEFAULT_META_MODEL, DEFAULT_SUBJECT_MODEL
@@ -433,7 +434,7 @@ def cmd_skill(
                     smoke=bool(getattr(args, "smoke", False)),
                     require_oracle=bool(getattr(args, "require_oracle", False)),
                 )
-            except Exception as exc:
+            except (OSError, ValueError) as exc:
                 print(f"ERROR: 无法拉取三探针报告 ({exc})，拒绝锁定数据集。", file=sys.stderr)
                 return 1
             if rc_p != 0:

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -14,7 +14,7 @@ from skill_rsi.core.layout import LEDGER_FILE
 
 def generate_run_id(prefix: str = "iter") -> str:
     """Generate a sortable unique run_id (e.g., `iter-20261207T074500Z-a1b2c3`)."""
-    ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    ts = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     short_hex = uuid.uuid4().hex[:6]
     clean_prefix = prefix.strip("-") or "run"
     return f"{clean_prefix}-{ts}-{short_hex}"
@@ -28,7 +28,7 @@ def append_ledger_entry(runs_dir: Path, entry: dict[str, Any]) -> Path:
     """Append a structured JSONL event record to `<runs_dir>/ledger.jsonl`."""
     p = ledger_path(runs_dir)
     record = dict(entry)
-    record.setdefault("recorded_at_utc", datetime.now(timezone.utc).isoformat())
+    record.setdefault("recorded_at_utc", datetime.now(UTC).isoformat())
     fio.append_record(p, record, "ledger-event")
     return p
 
@@ -45,7 +45,7 @@ def load_ledger(runs_dir: Path, run_id: str = "") -> list[dict[str, Any]]:
             continue
         try:
             doc = json.loads(line)
-        except Exception:
+        except ValueError:
             continue
         if not isinstance(doc, dict):
             continue

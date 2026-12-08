@@ -24,10 +24,10 @@ def hash_workspace(ws_dir: Path) -> str:
     for p in sorted(ws_dir.rglob("*")):
         rel = p.relative_to(ws_dir).as_posix()
         if p.is_file():
-            h.update(f"F:{rel}:".encode("utf-8"))
+            h.update(f"F:{rel}:".encode())
             h.update(p.read_bytes())
         elif p.is_dir():
-            h.update(f"D:{rel}\n".encode("utf-8"))
+            h.update(f"D:{rel}\n".encode())
     return h.hexdigest()
 
 
@@ -37,7 +37,7 @@ def check_trigger_file(path: Path, skill: str, errors: list[str], notes: list[st
         return
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-    except Exception as exc:
+    except (OSError, ValueError) as exc:
         errors.append(f"触发评测 JSON 解析失败 ({path}): {exc}")
         return
     if data.get("skill_name") != skill:
@@ -61,7 +61,7 @@ def check_trigger_file(path: Path, skill: str, errors: list[str], notes: list[st
 def _read_task_family(task_toml_path: Path) -> str:
     try:
         doc = tomllib.loads(task_toml_path.read_text(encoding="utf-8-sig"))
-    except Exception:
+    except (OSError, ValueError):
         return ""
     meta = doc.get("metadata") if isinstance(doc.get("metadata"), dict) else {}
     return str(meta.get("task_family") or doc.get("task_family") or "").strip()
@@ -170,7 +170,7 @@ def check_candidate_and_anchors(
                 refs.add(m.group(1))
         broken = [
             r for r in sorted(refs)
-            if not re.search(rf"(?:Step\s+{re.escape(r)}\b|^#+\s*{re.escape(r)}\b)", skill_text, re.M)
+            if not re.search(rf"(?:Step\s+{re.escape(r)}\b|^#+\s*{re.escape(r)}\b)", skill_text, re.MULTILINE)
         ]
         if broken:
             warnings.append(f"templates/ 反向引用了 Step {broken}，但候选 SKILL.md 未匹配到对应标题锚点")
@@ -203,7 +203,7 @@ def run_preflight(
                 notes.append(
                     f"manifest.json: type={manifest.get('skill_type', 'unknown')} profile={eval_profile} anchors={len(anchors)}"
                 )
-            except Exception as exc:
+            except (OSError, ValueError, AttributeError, TypeError) as exc:
                 errors.append(f"manifest.json 解析失败: {exc}")
 
         split_families: dict[str, set[str]] = {}
@@ -234,7 +234,7 @@ def run_preflight(
                         n_trig = len(json.loads(trig_p.read_text(encoding="utf-8")).get("evals") or [])
                         if n_trig < trig_min:
                             warnings.append(f"{split}/trigger 仅 {n_trig} 题（{eval_profile} 档建议 >= {trig_min} 题）")
-                    except Exception:
+                    except (OSError, ValueError, AttributeError):
                         pass
                 ex_p = ds / split / "execution"
                 if ex_p.is_dir():

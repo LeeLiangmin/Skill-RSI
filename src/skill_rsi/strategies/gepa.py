@@ -6,7 +6,7 @@ from __future__ import annotations
 import difflib
 import json
 import random
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -61,22 +61,22 @@ _format_editable_references = format_editable_references
 
 __all__ = [
     "EXCLUDED_DIRS",
-    "REFLECT_SYSTEM_PROMPT",
     "MERGE_SYSTEM_PROMPT",
+    "REFLECT_SYSTEM_PROMPT",
     "CandidateNode",
-    "extract_frontmatter",
+    "GepaSkillOptimizer",
     "apply_bounded_edits",
-    "validate_candidate_static_gate",
+    "build_diagnostic_feedback",
+    "call_reflector_llm",
     "compute_pareto_frontier",
-    "sample_pareto_parent",
-    "select_minibatch",
+    "extract_frontmatter",
     "find_complementary_merge_pair",
     "parse_llm_json",
-    "call_reflector_llm",
-    "build_diagnostic_feedback",
     "pick_best_candidate",
     "run_gepa_evolution",
-    "GepaSkillOptimizer",
+    "sample_pareto_parent",
+    "select_minibatch",
+    "validate_candidate_static_gate",
 ]
 
 
@@ -248,7 +248,7 @@ def run_gepa_evolution(
             ref_out, ref_tok = reflect_fn(base_url, api_key, reflect_model, sys_prompt, user_prompt)
             tot_ref_prompt += ref_tok["prompt_tokens"]
             tot_ref_comp += ref_tok["completion_tokens"]
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 — 反思模型调用失败只记入本轮假设，不中断演化
             msg = f"轮次 {r} 反思生成异常：{exc}"
             failed_hypotheses.append(msg)
             history_log.append({"round": r, "cand_id": cand_id, "status": "reflect_error", "reason": str(exc)})
@@ -464,7 +464,7 @@ def run_gepa_evolution(
     trace_doc = {
         "run_id": run_id,
         "skill": skill_name,
-        "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+        "generated_at_utc": datetime.now(UTC).isoformat(),
         "reflect_model": reflect_model,
         "max_rounds": max_rounds,
         "minibatch_size": minibatch_size,

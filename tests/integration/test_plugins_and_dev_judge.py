@@ -29,8 +29,8 @@ from skill_rsi.evaluation.judge import (  # noqa: E402
 from skill_rsi.runtime.config import load_host_config, load_pack_config  # noqa: E402
 from skill_rsi.strategies.cli_plugins import ExternalGeneratorPlugin, ExternalOptimizerPlugin  # noqa: E402
 from skill_rsi.strategies.scaffold_generator import upstream_path_var  # noqa: E402
-from tests._workspace import set_stage  # noqa: E402
 from skill_rsi.workflow.orchestrator import cmd_dev, cmd_freeze  # noqa: E402
+from tests._workspace import set_stage  # noqa: E402
 
 
 class PluginsAndDevJudgeTest(unittest.TestCase):

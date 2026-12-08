@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import difflib
 import hashlib
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -36,12 +36,12 @@ def compute_dir_tree_sha256(root: Path) -> str:
             continue
         rel = p.relative_to(root).as_posix()
         if p.is_dir():
-            h.update(f"D:{rel}\n".encode("utf-8"))
+            h.update(f"D:{rel}\n".encode())
         elif p.is_file():
             raw = p.read_bytes()
             if p.suffix.lower() in TEXT_SUFFIXES or p.name in {"Dockerfile", "Makefile"}:
                 raw = raw.replace(b"\r\n", b"\n")
-            h.update(f"F:{rel}:".encode("utf-8"))
+            h.update(f"F:{rel}:".encode())
             h.update(raw)
             h.update(b"\0")
     return h.hexdigest()
@@ -71,7 +71,7 @@ def load_skill_state(pack: PackConfig, skill: str) -> dict[str, Any]:
 
 def save_skill_state(pack: PackConfig, skill: str, state: dict[str, Any]) -> Path:
     p = skill_layout(pack, skill).state_file
-    state["updated_at_utc"] = datetime.now(timezone.utc).isoformat()
+    state["updated_at_utc"] = datetime.now(UTC).isoformat()
     written = fio.write_record(p, state, "state")
     state.clear()
     state.update(written)
@@ -96,11 +96,11 @@ def lock_skill_dataset(
         try:
             mf = fio.read_json(manifest_p)
             eval_profile = str(mf.get("eval_profile") or eval_profile)
-        except Exception:
+        except (OSError, ValueError, AttributeError):
             pass
 
     lock_info = {
-        "locked_at_utc": datetime.now(timezone.utc).isoformat(),
+        "locked_at_utc": datetime.now(UTC).isoformat(),
         "holdout_sha256": compute_dir_tree_sha256(holdout_dir),
         "dev_sha256": compute_dir_tree_sha256(dev_dir),
         "eval_profile": eval_profile,
@@ -125,8 +125,10 @@ def verify_holdout_lock(pack: PackConfig, skill: str) -> tuple[bool, str]:
         return True, f"holdout 哈希锁一致 ({cur_sha[:12]})"
     return (
         False,
-        f"holdout/ 内容自锁版后已被修改（locked={locked_sha[:12]}, current={cur_sha[:12]}）；"
-        "若为合法修订测试集请重新运行 `skill-rsi dataset lock`，若已用于指导改写请运行 `skill-rsi dataset rotate-holdout` 迁入 dev/。",
+        (
+            f"holdout/ 内容自锁版后已被修改（locked={locked_sha[:12]}, current={cur_sha[:12]}）；"
+            "若为合法修订测试集请重新运行 `skill-rsi dataset lock`，若已用于指导改写请运行 `skill-rsi dataset rotate-holdout` 迁入 dev/。"
+        ),
     )
 
 
@@ -143,7 +145,7 @@ def rotate_holdout_to_dev(
     if not holdout_dir.is_dir():
         raise FileNotFoundError(f"未找到 holdout 目录: {holdout_dir}")
 
-    ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    ts = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     rot_id = f"{ts}-{tag}" if tag else ts
     backup_dir = lay.rotated_holdout_dir(rot_id)
     if backup_dir.exists():
@@ -194,7 +196,7 @@ def rotate_holdout_to_dev(
     state["dataset_lock"] = None
     rotations = list(state.get("holdout_rotations") or [])
     record = {
-        "rotated_at_utc": datetime.now(timezone.utc).isoformat(),
+        "rotated_at_utc": datetime.now(UTC).isoformat(),
         "rotation_id": rot_id,
         "backup_dir": pack.rel(backup_dir),
         "migrated_trigger_evals": migrated_trig,
@@ -212,7 +214,7 @@ def _load_json_safe(path: Path) -> dict[str, Any] | None:
     try:
         doc = fio.read_json(path)
         return doc if isinstance(doc, dict) else None
-    except Exception:
+    except (OSError, ValueError):
         return None
 
 
@@ -453,7 +455,7 @@ def record_decision(
         "verdict": verdict,
         "note": note,
         "target_fingerprint": pack.target.fingerprint,
-        "decided_at_utc": datetime.now(timezone.utc).isoformat(),
+        "decided_at_utc": datetime.now(UTC).isoformat(),
     }
     if verdict == "adopt" and regressions:
         entry["acknowledged_regressions"] = regressions
@@ -578,7 +580,7 @@ def deliver_release_patch(
     deliveries.append(
         {
             "version": version,
-            "delivered_at_utc": datetime.now(timezone.utc).isoformat(),
+            "delivered_at_utc": datetime.now(UTC).isoformat(),
             "patch_file": pack.rel(dst / patch_name),
             "orig_chars": orig_chars,
             "release_chars": rel_chars,

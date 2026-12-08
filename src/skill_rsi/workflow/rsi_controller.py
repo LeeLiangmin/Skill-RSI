@@ -5,10 +5,12 @@ from __future__ import annotations
 import argparse
 import os
 import shlex
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
+from skill_rsi.core.errors import ExecutionEnvironmentError
 from skill_rsi.core.layout import SUMMARY_FILE, attempts_tag, skill_layout
 from skill_rsi.evaluation.static_gate import evaluate_static_gate
 from skill_rsi.execution.suite_runner import (
@@ -72,7 +74,7 @@ def _extract_diag_usage(diag_doc: dict[str, Any], runs_dir: Path, rev: str, atte
         if tok <= 0:
             avg_t = float(sdoc.get("avg_physical_tokens") or 0.0)
             trials = int(sdoc.get("total_trials") or 0)
-            tok = int(round(avg_t * trials))
+            tok = round(avg_t * trials)
         cost = float(sdoc.get("total_cost_usd") or 0.0)
         return tok, cost
     tokens_blk = diag_doc.get("tokens") or {}
@@ -461,7 +463,7 @@ def run_rsi_iterate(
         if dj_seed_p.is_file():
             try:
                 seed_judge_blocking = bool(load_json(dj_seed_p).get("reproducible_regressions"))
-            except Exception:
+            except (OSError, ValueError, AttributeError):
                 seed_judge_blocking = False
 
     best_diag_path: Path | None = current_diag_path
@@ -693,7 +695,9 @@ def run_rsi_iterate(
                             "dev_judge_path": seed_dev_judge,
                         },
                     )
-        except Exception as exc:
+        except ExecutionEnvironmentError:
+            raise
+        except Exception as exc:  # noqa: BLE001 — 策略提案失败只记入台账并计一轮，不中断迭代
             rounds_executed = next_round
             no_improve_rounds += 1
             append_ledger_entry(

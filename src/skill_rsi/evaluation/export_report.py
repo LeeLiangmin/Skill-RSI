@@ -9,7 +9,7 @@ import hashlib
 import html
 import json
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -321,7 +321,7 @@ def _load_trial_artifact_meta(summary_path: Path, task_name: str, attempt_idx: i
         return None, None
     try:
         meta = json.loads(meta_p.read_text(encoding="utf-8-sig"))
-    except Exception:
+    except (OSError, ValueError):
         return None, None
     return meta, art_dir / "files"
 
@@ -584,7 +584,7 @@ def export_review_pack(
         "skill": skill,
         "version": version,
         "target_fingerprint": fingerprint or f"{agent_label}__{model_label}",
-        "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+        "generated_at_utc": datetime.now(UTC).isoformat(),
         "environment": {
             "host": host_label,
             "image": image,

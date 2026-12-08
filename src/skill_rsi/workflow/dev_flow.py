@@ -7,18 +7,15 @@ import json
 import os
 import shlex
 import sys
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable
-
-from skill_rsi.evaluation.diagnosis import build_dev_diagnosis_payload, render_dev_diagnosis
-from skill_rsi.evaluation.gate import evaluate_six_rule_gate
-from skill_rsi.runtime.executor import make_executor, sync_pack_workspace
-from skill_rsi.strategies.cli_plugins import ExternalOptimizerPlugin
-from skill_rsi.workflow.state import has_holdout_result, verify_holdout_lock
+from typing import Any
 
 from skill_rsi.core import io as fio
-from skill_rsi.core.layout import SUMMARY_FILE, attempts_tag, skill_layout
 from skill_rsi.core.defaults import DEFAULT_API_BASE, DEFAULT_META_MODEL, DEFAULT_SUBJECT_MODEL
+from skill_rsi.core.layout import SUMMARY_FILE, attempts_tag, skill_layout
+from skill_rsi.evaluation.diagnosis import build_dev_diagnosis_payload, render_dev_diagnosis
+from skill_rsi.evaluation.gate import evaluate_six_rule_gate
 from skill_rsi.evaluation.judge import judge_holdout_pair
 from skill_rsi.evaluation.static_gate import has_frontmatter_changed, measure_skill_text
 from skill_rsi.evaluation.static_gate import main as static_gate_cli_main
@@ -31,9 +28,12 @@ from skill_rsi.execution.suite_runner import (
 )
 from skill_rsi.runtime.agents import resolve_harbor_agent_invocation
 from skill_rsi.runtime.config import resolve_skill_goal
+from skill_rsi.runtime.executor import make_executor, sync_pack_workspace
+from skill_rsi.strategies.cli_plugins import ExternalOptimizerPlugin
 from skill_rsi.strategies.diagnosis_rewriter import DiagnosisGuidedRewriter
 from skill_rsi.strategies.gepa import call_reflector_llm, run_gepa_evolution
 from skill_rsi.workflow.admin_flow import load_json, load_pack_from_args, resolve_rev_arg, run_preflight_local
+from skill_rsi.workflow.state import has_holdout_result, verify_holdout_lock
 
 
 def cmd_freeze(args: argparse.Namespace) -> int:
@@ -325,7 +325,7 @@ def cmd_dev(
         if manifest_p.is_file():
             try:
                 key_tasks = [str(t) for t in (load_json(manifest_p).get("key_review_tasks") or []) if str(t).strip()]
-            except Exception:
+            except (OSError, ValueError, AttributeError):
                 key_tasks = []
         if key_tasks and not getattr(args, "skip_dev_judge", False):
             meta_base = os.environ.get(pack.meta_llm.api_base_env, "").strip() or pack.meta_llm.default_api_base

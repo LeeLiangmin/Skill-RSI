@@ -35,8 +35,8 @@ def parse_iso(ts: str | None) -> float | None:
     if not ts:
         return None
     try:
-        return datetime.fromisoformat(ts.replace("Z", "+00:00")).timestamp()
-    except Exception:
+        return datetime.fromisoformat(ts).timestamp()
+    except ValueError:
         return None
 
 
@@ -62,7 +62,7 @@ def collect_trial_tokens(trial_dir: Path) -> tuple[int, int, int, bool]:
     for t in trajs:
         try:
             fm = json.loads(t.read_text(encoding="utf-8")).get("final_metrics") or {}
-        except Exception:
+        except (OSError, ValueError, AttributeError):
             return 0, 0, 0, False
         if "total_prompt_tokens" not in fm or "total_completion_tokens" not in fm:
             return 0, 0, 0, False
@@ -93,7 +93,7 @@ def collect_trial_turns_and_refs(trial_dir: Path) -> tuple[int, int]:
     for tp in trajs:
         try:
             doc = json.loads(tp.read_text(encoding="utf-8"))
-        except Exception:
+        except (OSError, ValueError):
             continue
         for st in doc.get("steps") or []:
             if st.get("source") in {"agent", "assistant"}:
@@ -283,7 +283,7 @@ def analyze_trial_tool_efficiency(trial_dir: Path) -> dict[str, Any] | None:
     for tp in trajs:
         try:
             doc = json.loads(tp.read_text(encoding="utf-8"))
-        except Exception:
+        except (OSError, ValueError):
             continue
         for st in doc.get("steps") or []:
             for tc in st.get("tool_calls") or []:
@@ -300,7 +300,7 @@ def analyze_trial_tool_efficiency(trial_dir: Path) -> dict[str, Any] | None:
                     try:
                         parsed = json.loads(raw_args)
                         args_dict = parsed if isinstance(parsed, dict) else {}
-                    except Exception:
+                    except ValueError:
                         args_dict = {}
                     args_sig = json.dumps(args_dict, sort_keys=True, ensure_ascii=False) if args_dict else raw_args.strip()
                 elif isinstance(raw_args, dict):

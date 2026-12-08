@@ -8,8 +8,9 @@ import json
 import re
 import urllib.error
 import urllib.request
+from collections.abc import Callable
 from pathlib import Path, PurePosixPath
-from typing import Any, Callable
+from typing import Any
 
 from skill_rsi.core import io as fio
 from skill_rsi.core.defaults import DEFAULT_META_MODEL
@@ -280,7 +281,7 @@ def _normalize_solve_sh(raw_solve: str, task_id: str) -> str:
 def _hash_ws_dict(files: dict[str, str]) -> str:
     h = hashlib.sha256()
     for rel in sorted(files):
-        h.update(f"F:{rel}:".encode("utf-8"))
+        h.update(f"F:{rel}:".encode())
         h.update(files[rel].replace("\r\n", "\n").encode("utf-8"))
     return h.hexdigest()
 

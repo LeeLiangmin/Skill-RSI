@@ -203,7 +203,7 @@ class AdaptObjective:
         )
 
 
-_OBJECTIVE_REGISTRY: dict[str, type[PruneObjective] | type[EnhanceObjective] | type[RepairObjective] | type[AdaptObjective]] = {
+_OBJECTIVE_REGISTRY: dict[str, type[PruneObjective | EnhanceObjective | RepairObjective | AdaptObjective]] = {
     "prune": PruneObjective,
     "enhance": EnhanceObjective,
     "repair": RepairObjective,

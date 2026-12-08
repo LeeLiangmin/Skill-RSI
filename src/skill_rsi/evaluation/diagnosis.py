@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from .token_metrics import compute_physical_token_comparison, summary_physical_token_stats
@@ -13,7 +13,7 @@ def summarize_task_failure_lines(summary: dict[str, Any]) -> list[str]:
     for tname, tinfo in sorted((summary.get("tasks") or {}).items()):
         passed = int(tinfo.get("passed", 0))
         attempts = int(tinfo.get("attempts", 0))
-        if passed >= attempts and attempts > 0:
+        if passed >= attempts > 0:
             continue
         failed_contracts: set[str] = set()
         for tr in tinfo.get("trials") or []:
@@ -34,7 +34,7 @@ def _collect_failed_tasks(summary: dict[str, Any]) -> list[dict[str, Any]]:
     for tname, tinfo in sorted((summary.get("tasks") or {}).items()):
         passed = int(tinfo.get("passed", 0))
         attempts = int(tinfo.get("attempts", 0))
-        if passed >= attempts and attempts > 0:
+        if passed >= attempts > 0:
             continue
         failed_contracts: set[str] = set()
         for tr in tinfo.get("trials") or []:
@@ -169,7 +169,7 @@ def build_dev_diagnosis_payload(
     return {
         "schema_version": 1,
         "split": "dev",
-        "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+        "generated_at_utc": datetime.now(UTC).isoformat(),
         "pack": pack,
         "skill": skill,
         "revision": revision,

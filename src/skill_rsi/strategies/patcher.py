@@ -174,7 +174,7 @@ def validate_candidate_static_gate(
         broken = [
             r
             for r in sorted(refs)
-            if not re.search(rf"(?:Step\s+{re.escape(r)}\b|^#+\s*{re.escape(r)}\b)", skill_md, re.M)
+            if not re.search(rf"(?:Step\s+{re.escape(r)}\b|^#+\s*{re.escape(r)}\b)", skill_md, re.MULTILINE)
         ]
         if broken:
             reasons.append(f"templates/ 反向引用的 Step {broken} 在 SKILL.md 中缺失")

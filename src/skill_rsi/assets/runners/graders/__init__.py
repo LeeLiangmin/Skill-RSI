@@ -58,7 +58,7 @@ def iter_tool_calls(trajs: list[dict[str, Any]]) -> list[tuple[str, dict[str, An
                     try:
                         parsed = json.loads(raw_args)
                         args_dict = parsed if isinstance(parsed, dict) else {}
-                    except Exception:
+                    except ValueError:
                         args_dict = {}
                 elif isinstance(raw_args, dict):
                     args_dict = raw_args

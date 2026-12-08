@@ -28,12 +28,12 @@ _POST_LOCK = STAGES[STAGES.index("dataset_locked"):]
 LEGAL: dict[str, dict[str, str]] = {
     "dataset generate": {"uninitialized": "drafted", "drafted": "drafted"},
     "dataset lock": {"drafted": "dataset_locked"},
-    "dataset rotate-holdout": {s: "drafted" for s in _POST_LOCK},
+    "dataset rotate-holdout": dict.fromkeys(_POST_LOCK, "drafted"),
     "dev baseline": {"dataset_locked": "baselined", "rejected": "baselined", **{s: s for s in _DEV_LOOP}},
-    "dev check": {s: "dev_checked" for s in (*_DEV_LOOP, "rejected")},
-    "dev optimize": {s: "candidate_ready" for s in (*_DEV_LOOP, "rejected")},
-    "dev evolve": {s: "candidate_ready" for s in (*_DEV_LOOP, "rejected")},
-    "dev iterate": {s: "candidate_ready" for s in (*_DEV_LOOP, "rejected")},
+    "dev check": dict.fromkeys((*_DEV_LOOP, "rejected"), "dev_checked"),
+    "dev optimize": dict.fromkeys((*_DEV_LOOP, "rejected"), "candidate_ready"),
+    "dev evolve": dict.fromkeys((*_DEV_LOOP, "rejected"), "candidate_ready"),
+    "dev iterate": dict.fromkeys((*_DEV_LOOP, "rejected"), "candidate_ready"),
     "dev verify": {"dev_checked": "dev_verified", "dev_verified": "dev_verified"},
     "release freeze": {"dev_verified": "frozen"},
     "release ship": {"frozen": "accepted", "holdout_done": "accepted"},
@@ -52,9 +52,9 @@ class StageMachineTest(unittest.TestCase):
         self._tmp.cleanup()
 
     def _args(self, **kw) -> argparse.Namespace:
-        base = dict(workspace=str(self.ws), host_config="", agent="", model="", api_base="", secrets_file="",
-                    skill=SKILL, revision="v1-rc1", version="v1", run_id="v1-gepa", verdict="adopt",
-                    auto_verify=False, allow_unverified=False, ack_regressions=False)
+        base = {"workspace": str(self.ws), "host_config": "", "agent": "", "model": "", "api_base": "", "secrets_file": "",
+                    "skill": SKILL, "revision": "v1-rc1", "version": "v1", "run_id": "v1-gepa", "verdict": "adopt",
+                    "auto_verify": False, "allow_unverified": False, "ack_regressions": False}
         base.update(kw)
         return argparse.Namespace(**base)
 
@@ -101,7 +101,7 @@ class StageMachineTest(unittest.TestCase):
                 called: list[bool] = []
                 err = io.StringIO()
                 with contextlib.redirect_stderr(err):
-                    rc = run_contract_command(command, self._args(), lambda _a: called.append(True) or 0)
+                    rc = run_contract_command(command, self._args(), lambda _a, called=called: called.append(True) or 0)
                 self.assertEqual(rc, 3)
                 self.assertEqual(called, [])
                 self.assertIn(f"当前阶段为 {illegal}", err.getvalue())

@@ -17,6 +17,15 @@ SRC_DIR = REPO_ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
+from skill_rsi.assets.runners.graders import (  # noqa: E402
+    extract_activated_skills,
+    extract_bash_commands,
+    find_mcp_calls,
+    has_premature_cargo_exec,
+    snapshot_workspace_artifacts,
+    strip_rust_comments_and_tests,
+    write_harbor_rewards,
+)
 from skill_rsi.core.layout import skill_layout  # noqa: E402
 from skill_rsi.evaluation.diagnosis import render_dev_diagnosis  # noqa: E402
 from skill_rsi.evaluation.export_report import (  # noqa: E402
@@ -42,7 +51,6 @@ from skill_rsi.strategies.gepa import (  # noqa: E402
     select_minibatch,
 )
 from skill_rsi.strategies.scaffold_generator import init_skill_scaffold  # noqa: E402
-from tests._workspace import init_test_workspace  # noqa: E402
 from skill_rsi.workflow.state import (  # noqa: E402
     deliver_release_patch,
     infer_skill_status,
@@ -51,15 +59,7 @@ from skill_rsi.workflow.state import (  # noqa: E402
     rotate_holdout_to_dev,
     verify_holdout_lock,
 )
-from skill_rsi.assets.runners.graders import (  # noqa: E402
-    extract_activated_skills,
-    extract_bash_commands,
-    find_mcp_calls,
-    has_premature_cargo_exec,
-    snapshot_workspace_artifacts,
-    strip_rust_comments_and_tests,
-    write_harbor_rewards,
-)
+from tests._workspace import init_test_workspace  # noqa: E402
 
 
 class GraderPrimitivesTest(unittest.TestCase):

@@ -33,8 +33,7 @@ def run_env_doctor(pack: PackConfig) -> int:
         proc = subprocess.run(
             ["wsl.exe", "-d", hc.wsl_distro, "-u", "root", "--exec", "/usr/bin/true"],
             stdin=subprocess.DEVNULL,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
+            capture_output=True,
             check=False,
         )
         if proc.returncode != 0:
@@ -108,10 +107,7 @@ fi{cli_probe}
             continue
         if line.endswith("_MISSING") or "_MISSING=" in line:
             if (
-                line.startswith("SECRETS_MISSING")
-                or line.startswith("META_SECRETS_MISSING")
-                or line.startswith("IMAGE_MISSING")
-                or line.startswith("AGENT_CLI_MISSING")
+                line.startswith(("SECRETS_MISSING", "META_SECRETS_MISSING", "IMAGE_MISSING", "AGENT_CLI_MISSING"))
             ):
                 warnings += 1
                 print(f"  [WARN] {line}")

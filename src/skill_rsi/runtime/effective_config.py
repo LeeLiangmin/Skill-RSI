@@ -102,10 +102,13 @@ def _source(key: str, pack_raw: dict[str, Any], host_raw: dict[str, Any], cli: d
         return "default"
     if _has(pack_raw, table, name):
         return "pack"
-    if table == "executor" and _has(host_raw, table, name):
-        # 宿主配置中 price_file 留空表示使用随包价格表
-        if not (name == "price_file" and not str(host_raw[table][name]).strip()):
-            return "host"
+    # 宿主配置中 price_file 留空表示使用随包价格表
+    if (
+        table == "executor"
+        and _has(host_raw, table, name)
+        and not (name == "price_file" and not str(host_raw[table][name]).strip())
+    ):
+        return "host"
     return "default"
 
 

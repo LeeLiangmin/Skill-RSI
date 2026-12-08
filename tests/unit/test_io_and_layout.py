@@ -19,7 +19,6 @@ from skill_rsi.core import io as fio  # noqa: E402
 from skill_rsi.core.layout import job_name, skill_layout  # noqa: E402
 from skill_rsi.runtime.config import load_pack_config  # noqa: E402
 from skill_rsi.strategies.scaffold_generator import init_skill_scaffold  # noqa: E402
-from tests._workspace import init_test_workspace  # noqa: E402
 from skill_rsi.workflow.admin_flow import cmd_skill  # noqa: E402
 from skill_rsi.workflow.dev_flow import cmd_freeze  # noqa: E402
 from skill_rsi.workflow.ledger import append_ledger_entry, load_ledger  # noqa: E402
@@ -30,6 +29,7 @@ from skill_rsi.workflow.state import (  # noqa: E402
     lock_skill_dataset,
     record_decision,
 )
+from tests._workspace import init_test_workspace  # noqa: E402
 
 SKILL_MD = "---\nname: demo-skill\ndescription: demo\n---\n# Demo\n" + ("说明。" * 20) + "\n"
 CAND_MD = SKILL_MD.replace("说明。" * 20, "说明。")

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### v2.0 phase 4: lint and doc debt
+- `pyproject.toml` now lists the ruff rules explicitly (`[tool.ruff.lint] select`), so results no longer change with ruff's default rule set; full-width punctuation rules (`RUF001`–`RUF003`) are ignored for the Chinese text, and nested `with` (`SIM117`) is allowed in tests. `ruff check src tests scripts` passes and runs in CI; the dev extra requires `ruff>=0.15,<1`.
+- `except Exception` narrowed to the errors that can actually occur (mostly `OSError`/`ValueError` around JSON/TOML parsing) at 25 sites. Two intentional broad catches remain, annotated: the GEPA reflection call, and strategy proposals in `dev iterate`, which now re-raise `ExecutionEnvironmentError` (exit `4`) instead of logging it as a rejected proposal and continuing. `dataset lock --verify-probes` likewise lets environment errors exit `4` instead of `1`.
+- CI preflight uses `skill-rsi dataset preflight`.
+- Docs: `repair` and `adapt` are described as implemented (gate criteria via the `Objective` interface, no live pilot yet) rather than planned; the leftover v1.0 target markers are removed.
+
 ### v2.0 phase 3: process stages, command contracts and CLI groups
 - Each skill's stage is recorded in `state/<skill>.json` (`stage`, `revision`, `version`) with an append-only `stage_history[]` (`from`, `to`, `command`, `step_id`, `transitioned_at_utc`). The first stage-advancing command on a v1 state file first writes the stage inferred from disk as a `migrate` entry.
 - Command contracts (`skill_rsi.workflow.stages`): `dataset generate|lock|rotate-holdout`, `dev baseline|check|optimize|evolve|iterate|verify` and `release freeze|ship|decide|deliver` check the current stage and, where required, the holdout hash lock before running; otherwise they exit `3` with the current stage, the required stages and the suggested command, and write nothing but the journal entry. Beyond the spec draft: `release ship` also runs from `holdout_done`, `dev baseline` from `rejected` returns to `baselined`, and `dev iterate --auto-verify` with an `adopt` dev gate reaches `dev_verified`.

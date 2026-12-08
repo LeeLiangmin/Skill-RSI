@@ -19,9 +19,9 @@ from skill_rsi.evaluation.export_report import export_review_pack  # noqa: E402
 from skill_rsi.execution.suite_runner import job_name, local_skill_runs_dir  # noqa: E402
 from skill_rsi.runtime.config import load_pack_config  # noqa: E402
 from skill_rsi.strategies.scaffold_generator import init_skill_scaffold  # noqa: E402
-from tests._workspace import init_test_workspace  # noqa: E402
 from skill_rsi.workflow.dev_flow import cmd_dev  # noqa: E402
 from skill_rsi.workflow.state import deliver_release_patch, load_skill_state, record_decision, rotate_holdout_to_dev  # noqa: E402
+from tests._workspace import init_test_workspace  # noqa: E402
 
 SAMPLE_RUNS = REPO_ROOT / "workspaces/rustbot/samples/rust-tree-e2e/artifacts/runs/rust-tree"
 SKILL_MD = "---\nname: demo-skill\ndescription: demo\n---\n# Demo\n" + ("说明。" * 20) + "\n"

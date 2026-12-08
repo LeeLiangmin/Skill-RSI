@@ -13,8 +13,8 @@ SRC_DIR = Path(__file__).resolve().parents[2] / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from skill_rsi.core.models import HostConfig
-from skill_rsi.runtime.config import expand_path_vars, load_host_config, load_pack_config
+from skill_rsi.core.models import HostConfig  # noqa: E402
+from skill_rsi.runtime.config import expand_path_vars, load_host_config, load_pack_config  # noqa: E402
 
 PACK_TOML = """[pack]
 name = "demo"

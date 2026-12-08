@@ -217,7 +217,7 @@ def build_diagnostic_feedback(
                 meta = json.loads(meta_p.read_text(encoding="utf-8-sig"))
                 replies = meta.get("replies") or []
                 reply_snip = format_replies_summary(replies)
-            except Exception:
+            except (OSError, ValueError, AttributeError):
                 pass
 
         te = t0.get("tool_efficiency") or {}
@@ -232,7 +232,7 @@ def build_diagnostic_feedback(
         chunks.append(
             f"### 任务 `{tname}` [{status_lbl}]\n"
             f"- 题面摘要：{inst_snip}\n"
-            f"- 失败检查项：{failed_contracts if failed_contracts else '无'}\n"
+            f"- 失败检查项：{failed_contracts or '无'}\n"
             f"- 通过检查项：{passed_contracts}\n"
             f"- 低效工具调用：{wasted_str}\n"
             f"- Agent 最终回复摘要：{reply_snip or '（无）'}"
