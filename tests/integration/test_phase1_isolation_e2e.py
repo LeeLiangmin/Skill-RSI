@@ -191,7 +191,7 @@ class Phase1IsolationE2ETest(unittest.TestCase):
             self.assertTrue((pulled_summary.parent / "artifacts" / "task-01-smoke" / "attempt-1" / "meta.json").is_file())
             self.assertFalse((synced_ds / "holdout").exists())
 
-    def test_synthetic_adopted_skill_status_and_legacy_layout_fallback(self) -> None:
+    def test_synthetic_adopted_skill_status(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             up = root / "upstream"

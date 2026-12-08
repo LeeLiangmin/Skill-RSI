@@ -31,13 +31,6 @@ def local_skill_runs_dir(pack: PackConfig, skill: str) -> Path:
     return pack.runs_dir / fp / skill
 
 
-def resolve_existing_local_runs_dir(pack: PackConfig, skill: str) -> Path:
-    scoped = local_skill_runs_dir(pack, skill)
-    if scoped.is_dir():
-        return scoped
-    return pack.runs_dir / skill
-
-
 def local_skill_exports_dir(pack: PackConfig, skill: str) -> Path:
     fp = pack.target.fingerprint
     if fp == DEFAULT_FINGERPRINT:
@@ -83,6 +76,17 @@ def meta_secrets_source_cmd(pack: PackConfig) -> str:
     if not sec:
         return ""
     return f"if [ -f {sec!r} ]; then set -a && . {sec!r} && set +a; fi\n"
+
+
+def job_name(split: str, track: str, arm_tag: str, tag: str = "") -> str:
+    """运行目录名的唯一生成规则：`<split>-<track>-<arm>[-<tag>]`。
+
+    dev 上 `tag` 为 attempts>1 时的 `Nx`；留出集上为版本号（如 `holdout-execution-release-v1`）。
+    """
+    return f"{split}-{track}-{arm_tag}-{tag}" if tag else f"{split}-{track}-{arm_tag}"
+
+
+_job_name = job_name  # run_single_suite 的参数名 job_name 会遮蔽同名函数
 
 
 def find_best_local_job(runs_dir: Path, candidates: list[str]) -> Path | None:
@@ -140,7 +144,7 @@ def run_single_suite(
         arm_tag = f"release-{version}"
         arm_flags = ["--skill-dir", f"{r_pack}/releases/{skill}/{version}"]
 
-    computed_job = job_name or (f"{split}-{track}-{arm_tag}-{tag}" if tag else f"{split}-{track}-{arm_tag}")
+    computed_job = job_name or _job_name(split, track, arm_tag, tag)
     r_jobs_dir = f"{r_root}/{skill_runs_rel(pack, skill)}"
 
     inv = resolve_harbor_agent_invocation(

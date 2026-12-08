@@ -486,6 +486,21 @@ def export_task_artifact_comparisons(
     return links
 
 
+def _display_path(p: Path, workspace_dir: Path | None) -> str:
+    """审阅包中只写工作区相对路径；工作区外（如仓外上游）只写目录名，不暴露宿主绝对路径。"""
+    if workspace_dir is not None:
+        try:
+            return Path(p).resolve().relative_to(Path(workspace_dir).resolve()).as_posix()
+        except ValueError:
+            pass
+    return Path(p).name
+
+
+def _job_label(job_dir: Any) -> str:
+    """运行目录只显示目录名（summary.json 中的 job_dir 是执行机上的路径）。"""
+    return str(job_dir or "").replace("\\", "/").rstrip("/").rsplit("/", 1)[-1]
+
+
 def export_review_pack(
     skill: str,
     version: str,
@@ -508,6 +523,7 @@ def export_review_pack(
     price_label: str = "configs/model-prices.json",
     image: str = "skill-harness/base-agent:latest",
     image_digest: str = "",
+    workspace_dir: Path | None = None,
 ) -> Path:
     ex_b = json.loads(holdout_exec_orig.read_text(encoding="utf-8-sig"))
     ex_c = json.loads(holdout_exec_rel.read_text(encoding="utf-8-sig"))
@@ -579,10 +595,10 @@ def export_review_pack(
             "upstream_commit": upstream_commit,
         },
         "releases": {
-            "original_dir": str(original_dir),
+            "original_dir": _display_path(original_dir, workspace_dir),
             "original_sha256": base_hash,
             "original_chars": base_total,
-            "release_dir": str(release_dir),
+            "release_dir": _display_path(release_dir, workspace_dir),
             "release_sha256": cand_hash,
             "release_chars": cand_total,
         },
@@ -760,11 +776,11 @@ def export_review_pack(
     lines.append("## 6. 版本与环境清单")
     lines.append("")
     lines.append(f"- 技能包：`{pack_name}`，上游基准提交：`{upstream_commit}`（原版文本 SHA-256：`{base_hash[:16]}...`）")
-    lines.append(f"- 冻结版本快照：`{release_dir}`（文本 SHA-256：`{cand_hash[:16]}...`）")
+    lines.append(f"- 冻结版本快照：`{_display_path(release_dir, workspace_dir)}`（文本 SHA-256：`{cand_hash[:16]}...`）")
     digest_sfx = f"（`{image_digest[:19]}...`）" if image_digest else ""
     lines.append(f"- 基础镜像：`{image}`{digest_sfx}，执行底座：`Harbor 0.25.0`（宿主：`{host_label}`）")
     lines.append(f"- Agent / 模型：`{agent_label}` + `{model_label}`，单价口径：`{price_label}`")
-    lines.append(f"- 原始运行目录：`{ex_b['job_dir']}`、`{ex_c['job_dir']}`、`{tr_b['job_dir']}`、`{tr_c['job_dir']}`")
+    lines.append(f"- 原始运行目录：`{_job_label(ex_b['job_dir'])}`、`{_job_label(ex_c['job_dir'])}`、`{_job_label(tr_b['job_dir'])}`、`{_job_label(tr_c['job_dir'])}`")
     lines.append("")
     lines.append("## 7. 人工决定记录")
     lines.append("")

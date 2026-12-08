@@ -14,10 +14,10 @@ from skill_rsi.evaluation.export_report import export_review_pack
 from skill_rsi.evaluation.static_gate import measure_skill_text
 from skill_rsi.execution.suite_runner import (
     common_remote_flags,
+    job_name,
     local_skill_exports_dir,
     local_skill_runs_dir,
     meta_secrets_source_cmd,
-    resolve_existing_local_runs_dir,
     skill_runs_rel,
 )
 from skill_rsi.runtime.agents import resolve_harbor_agent_invocation
@@ -110,15 +110,15 @@ def cmd_accept(
 
     local_runs = local_skill_runs_dir(pack, args.skill)
     for jname in (
-        f"holdout-trigger-original-{tag}",
-        f"holdout-trigger-release-{tag}",
-        f"holdout-execution-original-{tag}",
-        f"holdout-execution-release-{tag}",
+        job_name("holdout", "trigger", "original", tag),
+        job_name("holdout", "trigger", "release", tag),
+        job_name("holdout", "execution", "original", tag),
+        job_name("holdout", "execution", "release", tag),
     ):
         ex.pull_file(f"{r_jobs}/{jname}/summary.json", local_runs / jname / "summary.json")
     for exec_jname in (
-        f"holdout-execution-original-{tag}",
-        f"holdout-execution-release-{tag}",
+        job_name("holdout", "execution", "original", tag),
+        job_name("holdout", "execution", "release", tag),
     ):
         ex.pull_dir(f"{r_jobs}/{exec_jname}/artifacts", local_runs / exec_jname / "artifacts")
     ex.pull_file(f"{r_jobs}/holdout-gate-{tag}.json", local_runs / f"holdout-gate-{tag}.json")
@@ -185,7 +185,7 @@ def cmd_export(args: argparse.Namespace) -> int:
     orig_dir = pack.resolve_upstream_skill_dir(args.skill)
     rel_dir = pack.resolve_release_dir(args.skill, args.version)
     tag = args.version
-    runs_dir = resolve_existing_local_runs_dir(pack, args.skill)
+    runs_dir = local_skill_runs_dir(pack, args.skill)
     out_dir = local_skill_exports_dir(pack, args.skill) / tag
 
     host_lbl = f"WSL 2 ({pack.host.wsl_distro})" if pack.host.resolved_backend() == "wsl" else "Local Linux/macOS Docker"
@@ -197,10 +197,10 @@ def cmd_export(args: argparse.Namespace) -> int:
         version=tag,
         original_dir=orig_dir,
         release_dir=rel_dir,
-        holdout_exec_orig=runs_dir / f"holdout-execution-original-{tag}" / "summary.json",
-        holdout_exec_rel=runs_dir / f"holdout-execution-release-{tag}" / "summary.json",
-        holdout_trig_orig=runs_dir / f"holdout-trigger-original-{tag}" / "summary.json",
-        holdout_trig_rel=runs_dir / f"holdout-trigger-release-{tag}" / "summary.json",
+        holdout_exec_orig=runs_dir / job_name("holdout", "execution", "original", tag) / "summary.json",
+        holdout_exec_rel=runs_dir / job_name("holdout", "execution", "release", tag) / "summary.json",
+        holdout_trig_orig=runs_dir / job_name("holdout", "trigger", "original", tag) / "summary.json",
+        holdout_trig_rel=runs_dir / job_name("holdout", "trigger", "release", tag) / "summary.json",
         gate_json=runs_dir / f"holdout-gate-{tag}.json",
         change_summary=args.change_summary,
         out_dir=out_dir,
@@ -208,6 +208,7 @@ def cmd_export(args: argparse.Namespace) -> int:
         pack_name=pack.name,
         upstream_commit=pack.upstream_commit,
         host_label=host_lbl,
+        workspace_dir=pack.pack_dir,
         agent_label=f"{pack.target.preset} ({inv['agent_spec']})",
         model_label=pack.target.model,
         fingerprint=pack.target.fingerprint,
@@ -237,7 +238,7 @@ def cmd_ship(
 def cmd_decide(args: argparse.Namespace) -> int:
     pack = load_pack_from_args(args)
     exp_dir = local_skill_exports_dir(pack, args.skill) / args.version
-    judge_path = resolve_existing_local_runs_dir(pack, args.skill) / f"holdout-judge-{args.version}.json"
+    judge_path = local_skill_runs_dir(pack, args.skill) / f"holdout-judge-{args.version}.json"
     regressions: list[str] = []
     if judge_path.is_file():
         regressions = list(json.loads(judge_path.read_text(encoding="utf-8-sig")).get("reproducible_regressions") or [])

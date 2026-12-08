@@ -23,9 +23,9 @@ from skill_rsi.evaluation.static_gate import has_frontmatter_changed, measure_sk
 from skill_rsi.evaluation.static_gate import main as static_gate_cli_main
 from skill_rsi.execution.suite_runner import (
     find_best_local_job,
+    job_name,
     local_skill_runs_dir,
     meta_secrets_source_cmd,
-    resolve_existing_local_runs_dir,
     run_single_suite,
     runner_execution_eval_fn,
     skill_runs_rel,
@@ -191,11 +191,15 @@ def cmd_dev(
         elif not args.skip_trigger:
             print("[SCHEDULE] frontmatter 未变更，跳过 dev/trigger（如需强制触发评测请传 --with-trigger）")
         runs_dir = local_skill_runs_dir(pack, skill)
+        same_attempts = job_name("dev", "execution", "original", tag)
         base_sum_p = find_best_local_job(
             runs_dir,
-            ["dev-execution-original", "dev-execution-original-1x", "dev-execution-original-3x", "dev-execution-original-v1"],
+            list(dict.fromkeys([same_attempts, "dev-execution-original", "dev-execution-original-1x", "dev-execution-original-3x"])),
         )
         base_sum = load_json(base_sum_p) if base_sum_p else None
+        if base_sum_p is not None:
+            note = "" if base_sum_p.parent.name == same_attempts else "（attempts 与本次不同，对比仅供参考）"
+            print(f"[BASELINE] 对比原版运行：{base_sum_p.parent.name}{note}")
         cand_sum = load_json(cand_sum_p)
         goal = resolve_skill_goal(pack, skill)
         base_chars = int(measure_skill_text(orig_dir)["total_chars"])
@@ -237,8 +241,8 @@ def cmd_dev(
 
         runs_dir = local_skill_runs_dir(pack, skill)
         tag = f"{args.attempts}x"
-        orig_exec_p = runs_dir / f"dev-execution-original-{tag}" / "summary.json"
-        orig_trig_p = runs_dir / f"dev-trigger-original-{tag}" / "summary.json"
+        orig_exec_p = runs_dir / job_name("dev", "execution", "original", tag) / "summary.json"
+        orig_trig_p = runs_dir / job_name("dev", "trigger", "original", tag) / "summary.json"
 
         synced = False
         if args.rerun_original or not orig_exec_p.is_file():
@@ -294,7 +298,8 @@ def cmd_dev(
             cand_chars=cand_chars,
             base_chars=base_chars,
         )
-        diag_out = runs_dir / f"diagnosis-{rev}.json"
+        # verify 的诊断带 attempts 后缀，不覆盖 dev check 写的 diagnosis-<rev>.json
+        diag_out = runs_dir / f"diagnosis-{rev}-{tag}.json"
         diag_out.write_text(json.dumps(diag_payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
         print()
@@ -451,7 +456,7 @@ def cmd_dev(
 
 def cmd_diagnose(args: argparse.Namespace) -> int:
     pack = load_pack_from_args(args)
-    runs_dir = resolve_existing_local_runs_dir(pack, args.skill)
+    runs_dir = local_skill_runs_dir(pack, args.skill)
     job_p = runs_dir / args.job / "summary.json"
     if not job_p.is_file():
         raise FileNotFoundError(f"未找到诊断目标 summary.json: {job_p}")
@@ -487,7 +492,7 @@ def cmd_evolve(
     r_root = ex.remote_root
     r_pack = f"{r_root}/packs/{pack.name}"
     r_runs_base = f"{r_root}/{skill_runs_rel(pack, args.skill)}"
-    r_work = f"{r_runs_base}/{args.run_id}"
+    r_work = f"{r_runs_base}/evolve-{args.run_id}"
     r_out_cand = f"{r_pack}/candidates/{args.skill}/{args.run_id}"
 
     inv = resolve_harbor_agent_invocation(pack.target, track="execution", early_stop=False)
@@ -579,7 +584,7 @@ def cmd_evolve(
     ex.run_bash(f"{secrets_src}PYTHONPATH={r_root} {shlex.join(cmd_parts)}")
 
     local_cand = pack.candidates_dir / args.skill / args.run_id
-    local_work = local_skill_runs_dir(pack, args.skill) / args.run_id
+    local_work = local_skill_runs_dir(pack, args.skill) / f"evolve-{args.run_id}"
     ex.pull_dir(r_out_cand, local_cand)
     ex.pull_file(f"{r_work}/evolution_trace.json", local_work / "evolution_trace.json")
     ex.pull_file(f"{r_work}/winner.SKILL.md.diff", local_work / "winner.SKILL.md.diff")

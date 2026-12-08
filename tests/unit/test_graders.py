@@ -688,7 +688,8 @@ mod tests {
             rot = rotate_holdout_to_dev(pack, "doc-gen", tag="test")
             self.assertGreaterEqual(rot["migrated_trigger_evals"], 2)
             self.assertEqual(rot["migrated_execution_tasks"], 1)
-            self.assertTrue(Path(rot["backup_dir"]).is_dir())
+            self.assertFalse(Path(rot["backup_dir"]).is_absolute())  # 记录为工作区相对路径
+            self.assertTrue(pack.abspath(rot["backup_dir"]).is_dir())
             dev_evals = json.loads((ds_dir / "dev" / "trigger" / "evals.json").read_text(encoding="utf-8"))
             self.assertTrue(any(str(e["id"]).startswith("rot-") for e in dev_evals["evals"]))
 

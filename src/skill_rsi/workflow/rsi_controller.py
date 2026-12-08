@@ -11,6 +11,7 @@ from typing import Any, Callable
 
 from skill_rsi.evaluation.static_gate import evaluate_static_gate
 from skill_rsi.execution.suite_runner import (
+    job_name,
     local_skill_runs_dir,
     meta_secrets_source_cmd,
     run_single_suite,
@@ -63,10 +64,9 @@ class IterateOutcome:
     ledger_file: Path
 
 
-def _extract_diag_usage(diag_doc: dict[str, Any], runs_dir: Path, rev: str) -> tuple[int, float]:
+def _extract_diag_usage(diag_doc: dict[str, Any], runs_dir: Path, rev: str, attempts: int = 1) -> tuple[int, float]:
     """Estimate physical tokens & optional USD cost consumed by evaluating `rev`."""
-    job_name = "dev-execution-original" if rev == "original" else f"dev-execution-{rev}"
-    sum_p = runs_dir / job_name / "summary.json"
+    sum_p = runs_dir / job_name("dev", "execution", rev, f"{attempts}x" if attempts > 1 else "") / "summary.json"
     if sum_p.is_file():
         sdoc = load_json(sum_p)
         tok = int(sdoc.get("total_physical_tokens") or 0)
@@ -353,7 +353,7 @@ def run_rsi_iterate(
         current_seed_revision = str(ckpt["current_seed_revision"] or best_revision)
         no_improve_rounds = int(ckpt["no_improve_rounds"])
         diag_str = str(ckpt["current_diagnosis_path"] or "")
-        current_diag_path = Path(diag_str) if diag_str else (runs_dir / "diagnosis-original.json")
+        current_diag_path = pack.abspath(diag_str) if diag_str else (runs_dir / "diagnosis-original.json")
         append_ledger_entry(
             runs_dir,
             {
@@ -393,7 +393,7 @@ def run_rsi_iterate(
             if not orig_diag_p.is_file():
                 orig_diag_p = do_baseline(pack, skill, cfg.attempts)
                 b_doc = _ensure_dev_diagnosis_doc(orig_diag_p)
-                btok, bcost = _extract_diag_usage(b_doc, runs_dir, "original")
+                btok, bcost = _extract_diag_usage(b_doc, runs_dir, "original", cfg.attempts)
                 total_tokens_used += btok
                 total_cost_usd += bcost
             else:
@@ -423,7 +423,7 @@ def run_rsi_iterate(
                 "best_revision": best_revision,
                 "best_pass_rate": best_pass_rate,
                 "best_avg_tokens": best_avg_tokens if best_avg_tokens != float("inf") else None,
-                "current_diagnosis_path": str(current_diag_path),
+                "current_diagnosis_path": pack.rel(current_diag_path),
                 "current_seed_revision": "",
                 "no_improve_rounds": 0,
             },
@@ -486,7 +486,7 @@ def run_rsi_iterate(
                     "best_revision": best_revision,
                     "total_tokens_used": total_tokens_used,
                     "total_cost_usd": round(total_cost_usd, 6),
-                    "current_diagnosis_path": str(best_diag_path or current_diag_path),
+                    "current_diagnosis_path": pack.rel(best_diag_path or current_diag_path),
                 },
             )
             return IterateOutcome(
@@ -627,7 +627,7 @@ def run_rsi_iterate(
                         extra={
                             "dev_exec_suite": pack.datasets_dir / skill / "dev" / "execution",
                             "required_anchors": required_anchors,
-                            "work_dir": runs_dir / rev,
+                            "work_dir": runs_dir / f"evolve-{rev}",
                             "reflect_model": reflect_model,
                             "base_url": meta_base,
                             "api_key": meta_key,
@@ -753,7 +753,7 @@ def run_rsi_iterate(
 
         new_diag_p = do_check(pack, skill, rev, cfg.attempts)
         new_diag_doc = _ensure_dev_diagnosis_doc(new_diag_p)
-        rtok, rcost = _extract_diag_usage(new_diag_doc, runs_dir, rev)
+        rtok, rcost = _extract_diag_usage(new_diag_doc, runs_dir, rev, cfg.attempts)
         total_tokens_used += rtok
         total_cost_usd += rcost
 
@@ -799,7 +799,7 @@ def run_rsi_iterate(
                 "best_revision": best_revision,
                 "best_pass_rate": best_pass_rate,
                 "best_avg_tokens": best_avg_tokens if best_avg_tokens != float("inf") else None,
-                "current_diagnosis_path": str(current_diag_path),
+                "current_diagnosis_path": pack.rel(current_diag_path),
                 "current_seed_revision": current_seed_revision,
                 "no_improve_rounds": no_improve_rounds,
             },

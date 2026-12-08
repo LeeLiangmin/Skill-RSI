@@ -15,6 +15,13 @@
 - Fixed offline `REPORT.html` cards reading wrong scorecard keys (trigger/execution scores showed `0.0`, tool efficiency `N/A`).
 - `decide --verdict adopt` refuses to record when the holdout judge reports reproducible regressions, unless `--ack-regressions` is given with a non-empty `--note`; acknowledged tasks are saved as `acknowledged_regressions`.
 
+### Artifact hygiene
+- Run directory names now come from a single helper `job_name()` (`<split>-<track>-<arm>[-<tag>]`); `iterate` usage accounting and `dev check` baseline lookup honour the attempts tag, and `dev check` prints which baseline run it compared against.
+- `dev verify` writes `diagnosis-<rev>-<N>x.json` instead of overwriting the `dev check` result `diagnosis-<rev>.json`.
+- Newly written state, delivery, review-pack and ledger records no longer contain host absolute paths: `patch_file`, `backup_dir` and `current_diagnosis_path` are workspace-relative; `DELIVERY.md` names the upstream skill and commit instead of a host path; `manifest.json`/`REPORT.md` show workspace-relative or bare directory names. Older records with absolute paths are still read.
+- Removed the legacy flat-layout fallback (`<workspace>/runs|candidates|exports|archive`) and `resolve_existing_local_runs_dir`; all reads and writes use `<workspace>/.artifacts/`. Migration: move any legacy top-level directories into `.artifacts/`.
+- GEPA working files moved from `runs/<skill>/<rev>/` to `runs/<skill>/evolve-<rev>/`.
+
 ## 1.0.0 (2026-12-07)
 
 ### General Availability Release

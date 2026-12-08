@@ -17,7 +17,6 @@ from skill_rsi.execution.suite_runner import (
     local_skill_exports_dir,
     local_skill_runs_dir,
     meta_secrets_source_cmd,
-    resolve_existing_local_runs_dir,
     run_single_suite,
     skill_runs_rel,
 )
@@ -230,7 +229,7 @@ def cmd_status(args: argparse.Namespace) -> int:
         infer_skill_status(
             pack,
             sname,
-            resolve_existing_local_runs_dir(pack, sname),
+            local_skill_runs_dir(pack, sname),
             local_skill_exports_dir(pack, sname),
         )
         for sname in target_names

@@ -121,12 +121,21 @@ class PackConfig:
     unresolved_path_vars: list[str] = field(default_factory=list)
 
     def _resolve_artifact_subdir(self, name: str) -> Path:
-        """Prefer `.artifacts/<name>` layout, falling back to legacy flat layout if present."""
-        art = self.pack_dir / ".artifacts" / name
-        legacy = self.pack_dir / name
-        if art.exists() or not legacy.exists():
-            return art
-        return legacy
+        """过程产物统一位于 `<workspace>/.artifacts/<name>`。"""
+        return self.pack_dir / ".artifacts" / name
+
+    def rel(self, path: Path | str) -> str:
+        """写入状态、清单与报告时使用：工作区内路径转为相对工作区的 POSIX 路径，工作区外保持绝对路径。"""
+        p = Path(path).resolve()
+        try:
+            return p.relative_to(self.pack_dir.resolve()).as_posix()
+        except ValueError:
+            return p.as_posix()
+
+    def abspath(self, recorded: Path | str) -> Path:
+        """读取 `rel()` 写入的路径；旧记录中的绝对路径原样返回。"""
+        p = Path(recorded)
+        return p if p.is_absolute() else (self.pack_dir / p).resolve()
 
     @property
     def datasets_dir(self) -> Path:

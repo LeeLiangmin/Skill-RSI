@@ -17,7 +17,7 @@ if str(SRC_DIR) not in sys.path:
 
 from skill_rsi.evaluation.export_report import _render_offline_html_report, avg_tokens, build_scorecard  # noqa: E402
 from skill_rsi.evaluation.token_metrics import compute_physical_token_comparison  # noqa: E402
-from skill_rsi.execution.suite_runner import resolve_existing_local_runs_dir  # noqa: E402
+from skill_rsi.execution.suite_runner import local_skill_runs_dir  # noqa: E402
 from skill_rsi.runtime.config import load_pack_config  # noqa: E402
 from skill_rsi.strategies.scaffold_generator import init_pack_workspace  # noqa: E402
 from skill_rsi.workflow.state import load_skill_state, record_decision  # noqa: E402
@@ -89,7 +89,7 @@ class DecideRegressionAckTest(unittest.TestCase):
     def test_cli_decide_reads_holdout_judge(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             ws, pack = _workspace(Path(tmp))
-            runs = resolve_existing_local_runs_dir(pack, "demo-skill")
+            runs = local_skill_runs_dir(pack, "demo-skill")
             runs.mkdir(parents=True, exist_ok=True)
             (runs / "holdout-judge-v1.json").write_text(json.dumps({"reproducible_regressions": REGRESSIONS}), encoding="utf-8")
             env = {**os.environ, "PYTHONPATH": str(SRC_DIR)}

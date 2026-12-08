@@ -116,7 +116,7 @@ def verify_holdout_lock(pack: PackConfig, skill: str) -> tuple[bool, str]:
     state = load_skill_state(pack, skill)
     lock_info = state.get("dataset_lock")
     if not isinstance(lock_info, dict) or not lock_info.get("holdout_sha256"):
-        return True, "未锁版（建议先执行 skill lock-dataset）"
+        return True, "未锁版（建议先执行 skill-rsi dataset lock）"
 
     locked_sha = str(lock_info["holdout_sha256"])
     cur_sha = compute_dir_tree_sha256(pack.datasets_dir / skill / "holdout")
@@ -125,7 +125,7 @@ def verify_holdout_lock(pack: PackConfig, skill: str) -> tuple[bool, str]:
     return (
         False,
         f"holdout/ 内容自锁版后已被修改（locked={locked_sha[:12]}, current={cur_sha[:12]}）；"
-        "若为合法修订测试集请重新运行 `skill lock-dataset`，若已用于指导改写请运行 `skill rotate-holdout` 迁入 dev/。",
+        "若为合法修订测试集请重新运行 `skill-rsi dataset lock`，若已用于指导改写请运行 `skill-rsi dataset rotate-holdout` 迁入 dev/。",
     )
 
 
@@ -194,7 +194,7 @@ def rotate_holdout_to_dev(
     record = {
         "rotated_at_utc": datetime.now(timezone.utc).isoformat(),
         "rotation_id": rot_id,
-        "backup_dir": str(backup_dir),
+        "backup_dir": pack.rel(backup_dir),
         "migrated_trigger_evals": migrated_trig,
         "migrated_execution_tasks": migrated_exec,
     }
@@ -254,11 +254,8 @@ def infer_skill_status(
     decisions = list(state.get("decisions") or [])
     last_decision = decisions[-1] if decisions else None
 
-    has_dev_base = (
-        (runs_dir / "dev-execution-original" / "summary.json").is_file()
-        or (runs_dir / "dev-execution-original-v1" / "summary.json").is_file()
-        or (runs_dir / "dev-execution-original-1x" / "summary.json").is_file()
-        or (runs_dir / "dev-execution-original-3x" / "summary.json").is_file()
+    has_dev_base = runs_dir.is_dir() and any(
+        (p / "summary.json").is_file() and not p.name.endswith("-smoke") for p in runs_dir.glob("dev-execution-original*")
     )
 
     cand_verified = False
@@ -471,8 +468,8 @@ def deliver_release_patch(
         f"# 技能交付说明：`{skill}` (`{version}`)",
         "",
         f"- 技能包：`{pack.name}`",
-        f"- 原版上游路径（只读引用，未修改）：`{orig_dir}`",
-        f"- 冻结来源：`{rel_dir}`",
+        f"- 原版上游：技能 `{orig_dir.name}`，上游提交 `{pack.upstream_commit}`（只读引用，未修改；位置由 `pack.toml` 的 `[upstream]` 配置）",
+        f"- 冻结来源：`{pack.rel(rel_dir)}`",
         f"- 文本字符数：`{orig_chars}` → `{rel_chars}`（`{delta_pct:+.1f}%`）",
         "",
         "## 交付文件清单（不含只读 `scripts/`）",
@@ -491,7 +488,7 @@ def deliver_release_patch(
         {
             "version": version,
             "delivered_at_utc": datetime.now(timezone.utc).isoformat(),
-            "patch_file": str(dst / patch_name),
+            "patch_file": pack.rel(dst / patch_name),
             "orig_chars": orig_chars,
             "release_chars": rel_chars,
         }
