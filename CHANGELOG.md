@@ -22,6 +22,10 @@
 - Removed the legacy flat-layout fallback (`<workspace>/runs|candidates|exports|archive`) and `resolve_existing_local_runs_dir`; all reads and writes use `<workspace>/.artifacts/`. Migration: move any legacy top-level directories into `.artifacts/`.
 - GEPA working files moved from `runs/<skill>/<rev>/` to `runs/<skill>/evolve-<rev>/`.
 
+### Dataset probes
+- Flawed-sample probes now accept the flat `expect.json` style (`{"overall": 0.0, "<contract>": 0.0|1.0}`) used by the `rustbot` datasets and check every listed contract; previously only `overall` was checked for that style. Re-evaluating the recorded `rust-tree` (5 samples) and `rust-cicd` (7 samples) probe rewards under the new rule still passes.
+- Added `docs/product/06-产物结构.md` (artifact naming, per-step inventory and file fields) and rewrote `docs/product/03-出卷与判卷.md` (dataset layout, generation, preflight and three-probe verification).
+
 ## 1.0.0 (2026-12-07)
 
 ### General Availability Release

@@ -10,6 +10,31 @@ from pathlib import Path
 from typing import Any
 
 
+_LIST_EXPECT_KEYS = {"overall_should_fail", "expected_fail_contracts", "expected_pass_contracts"}
+
+
+def normalize_flawed_expect(exp: dict[str, Any]) -> dict[str, Any]:
+    """Accept both expect.json styles and return the list style.
+
+    List style: ``{"overall_should_fail": bool, "expected_fail_contracts": [...], "expected_pass_contracts": [...]}``.
+    Flat style: ``{"overall": 0.0, "<contract>": 0.0 | 1.0, ...}``; a value below 1.0 means the contract must fail,
+    1.0 means it must still pass, and ``overall`` sets ``overall_should_fail``.
+    """
+    if not exp or any(k in exp for k in _LIST_EXPECT_KEYS):
+        return exp
+    out: dict[str, Any] = {"expected_fail_contracts": [], "expected_pass_contracts": []}
+    for key, val in exp.items():
+        if isinstance(val, bool) or not isinstance(val, (int, float)):
+            continue
+        if key in {"overall", "reward"}:
+            out["overall_should_fail"] = float(val) < 1.0
+        elif float(val) >= 1.0:
+            out["expected_pass_contracts"].append(key)
+        else:
+            out["expected_fail_contracts"].append(key)
+    return out
+
+
 def evaluate_probe_results(
     task_records: list[dict[str, Any]],
     *,
@@ -64,7 +89,7 @@ def evaluate_probe_results(
         for fc in flawed_cases:
             cname = str(fc.get("case") or "unknown")
             rew = fc.get("reward") or {}
-            exp = fc.get("expect") or {}
+            exp = normalize_flawed_expect(fc.get("expect") or {})
             exp_fail = [str(k) for k in (exp.get("expected_fail_contracts") or [])]
             exp_pass = [str(k) for k in (exp.get("expected_pass_contracts") or [])]
             case_errors: list[str] = []

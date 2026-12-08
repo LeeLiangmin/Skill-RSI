@@ -98,6 +98,42 @@ class ProbesAndSchedulingTest(unittest.TestCase):
         rep_flaw_bad = evaluate_probe_results(bad_flaw)
         self.assertFalse(rep_flaw_bad["passed"])
 
+    def test_flat_expect_json_checks_each_contract(self) -> None:
+        def rec(reward: dict) -> list[dict]:
+            return [{
+                "split": "dev",
+                "task": "t1",
+                "noop": {"reward": {"overall": 0.0}},
+                "oracle": {"present": False},
+                "flawed_samples": [{
+                    "case": "flat",
+                    "expect": {"overall": 0.0, "c_main": 0.0, "c_keep": 1.0},
+                    "reward": reward,
+                }],
+            }]
+
+        ok = evaluate_probe_results(rec({"reward": 0.0, "overall": 0.0, "c_main": 0.0, "c_keep": 1.0}))
+        self.assertTrue(ok["passed"])
+
+        # Overall correctly blocked, but the kept contract was also failed -> must be caught.
+        collateral = evaluate_probe_results(rec({"overall": 0.0, "c_main": 0.0, "c_keep": 0.0}))
+        self.assertFalse(collateral["passed"])
+        self.assertTrue(any("c_keep" in r for r in collateral["tasks"][0]["reasons"]))
+
+        # Target contract not caught -> FAIL.
+        missed = evaluate_probe_results(rec({"overall": 0.0, "c_main": 1.0, "c_keep": 1.0}))
+        self.assertFalse(missed["passed"])
+
+        # Flat expectation that the flawed sample still passes overall is honoured.
+        lenient = [{
+            "split": "dev", "task": "t1",
+            "noop": {"reward": {"overall": 0.0}},
+            "oracle": {"present": False},
+            "flawed_samples": [{"case": "flat", "expect": {"overall": 1.0, "c_style": 0.0},
+                                "reward": {"overall": 1.0, "c_style": 0.0}}],
+        }]
+        self.assertTrue(evaluate_probe_results(lenient)["passed"])
+
     def test_frontmatter_change_detection_and_on_demand_dev_check_scheduling(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
