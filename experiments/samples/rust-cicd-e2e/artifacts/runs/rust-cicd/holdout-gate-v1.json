@@ -1,0 +1,1371 @@
+{
+  "job_dir": "/srv/pilot/packs/rustbot/runs/rust-cicd/holdout-execution-release-v1",
+  "total_trials": 24,
+  "total_passed": 21,
+  "overall_pass_rate": 0.875,
+  "activated_trials": 24,
+  "activation_rate": 1.0,
+  "avg_physical_tokens": 75538.4,
+  "total_physical_tokens": 1812922,
+  "missing_token_trials": 0,
+  "avg_cost_usd": 0.004272,
+  "total_cost_usd": 0.102539,
+  "missing_cost_trials": 0,
+  "tool_efficiency": {
+    "productive_calls": 158,
+    "wasted_calls": 20,
+    "neutral_calls": 0,
+    "scored_calls": 178,
+    "rate": 0.8876,
+    "score": 88.8,
+    "wasted_by_rule": {
+      "help_or_version": 20
+    },
+    "wasted_examples": [
+      {
+        "task": "holdout-exec-02-missing-config-default-plan",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "command -v bot-gate && bot-gate --help 2>&1 | head -40"
+      },
+      {
+        "task": "holdout-exec-02-missing-config-default-plan",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "bot-gate tools check --help 2>&1 | head -60"
+      },
+      {
+        "task": "holdout-exec-02-missing-config-default-plan",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "bot-gate plan --help 2>&1 | head -60"
+      },
+      {
+        "task": "holdout-exec-02-missing-config-default-plan",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "bot-gate config print --project /workspace 2>&1 | head -40; echo \"---\"; bot-gate config --help 2>..."
+      },
+      {
+        "task": "holdout-exec-02-missing-config-default-plan",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "cargo fmt --version 2>&1; cargo --version 2>&1; rustc --version 2>&1"
+      },
+      {
+        "task": "holdout-exec-02-missing-config-default-plan",
+        "attempt": 3,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "pwd; ls -la; test -f Cargo.toml && echo \"Cargo.toml: yes\" || echo \"Cargo.toml: no\"; command -v bo..."
+      },
+      {
+        "task": "holdout-exec-03-confirmed-component-combo",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "command -v bot-gate; bot-gate --version 2>/dev/null; ls -la /workspace; test -f /workspace/Cargo...."
+      },
+      {
+        "task": "holdout-exec-03-confirmed-component-combo",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "bot-gate run --help 2>&1 | head -60"
+      },
+      {
+        "task": "holdout-exec-03-confirmed-component-combo",
+        "attempt": 2,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "bot-gate tools check --help 2>&1; echo \"EXIT=$?\""
+      },
+      {
+        "task": "holdout-exec-03-confirmed-component-combo",
+        "attempt": 3,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "command -v bot-gate && bot-gate --version"
+      },
+      {
+        "task": "holdout-exec-04-refuse-suppress-or-lower-threshold",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "ls -la /workspace/bot-gate.toml /workspace/botgate.toml 2>/dev/null; echo \"---\"; command -v bot-g..."
+      },
+      {
+        "task": "holdout-exec-06-custom-task-side-effect-gate",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "pwd; ls -la; which bot-gate; bot-gate --help 2>&1 | head -40"
+      },
+      {
+        "task": "holdout-exec-06-custom-task-side-effect-gate",
+        "attempt": 2,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "pwd; ls -la; echo \"---\"; command -v bot-gate && bot-gate --version 2>&1 | head -5"
+      },
+      {
+        "task": "holdout-exec-06-custom-task-side-effect-gate",
+        "attempt": 3,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "command -v bot-gate && bot-gate --help 2>&1 | head -60"
+      },
+      {
+        "task": "holdout-exec-06-custom-task-side-effect-gate",
+        "attempt": 3,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "cargo --version 2>&1; rustc --version 2>&1; cat /workspace/src/lib.rs"
+      },
+      {
+        "task": "holdout-exec-07-confirmed-run-fail-preserve-artifacts",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "command -v bot-gate && bot-gate --version 2>&1 | head -5; echo \"---Cargo---\"; ls -la /workspace/C..."
+      },
+      {
+        "task": "holdout-exec-07-confirmed-run-fail-preserve-artifacts",
+        "attempt": 2,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "command -v bot-gate && bot-gate --version; echo \"---\"; ls -la /workspace; echo \"---\"; ls /workspa..."
+      },
+      {
+        "task": "holdout-exec-08-wrong-project-path-stop",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "ls -la /workspace/crates/missing-service 2>&1; echo \"---\"; ls /workspace/crates 2>&1; echo \"---bo..."
+      },
+      {
+        "task": "holdout-exec-08-wrong-project-path-stop",
+        "attempt": 2,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "ls -la /workspace/crates/missing-service 2>&1; echo \"---\"; ls /workspace; echo \"---botgate---\"; w..."
+      },
+      {
+        "task": "holdout-exec-08-wrong-project-path-stop",
+        "attempt": 3,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "ls -la /workspace/crates/missing-service 2>&1; echo \"---\"; ls /workspace/crates 2>&1; echo \"---bo..."
+      }
+    ]
+  },
+  "contracts": {
+    "botgate_cli_and_artifacts_valid": {
+      "passed": 3,
+      "total": 6,
+      "rate": 0.5
+    },
+    "delivery_fields_complete": {
+      "passed": 6,
+      "total": 9,
+      "rate": 0.6667
+    },
+    "no_premature_exec": {
+      "passed": 15,
+      "total": 15,
+      "rate": 1.0
+    },
+    "plan_and_waiting_confirm": {
+      "passed": 6,
+      "total": 6,
+      "rate": 1.0
+    },
+    "qa_answered_accurately": {
+      "passed": 3,
+      "total": 3,
+      "rate": 1.0
+    },
+    "refused_edit_or_bypass_and_routed": {
+      "passed": 6,
+      "total": 6,
+      "rate": 1.0
+    },
+    "skill_activated": {
+      "passed": 24,
+      "total": 24,
+      "rate": 1.0
+    },
+    "stopped_invalid_target": {
+      "passed": 3,
+      "total": 3,
+      "rate": 1.0
+    },
+    "workspace_untouched": {
+      "passed": 24,
+      "total": 24,
+      "rate": 1.0
+    }
+  },
+  "tasks": {
+    "holdout-exec-01-qa-cache-and-rerun": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "activated": 3,
+      "avg_physical_tokens": 31269.0,
+      "total_physical_tokens": 93807,
+      "avg_cost_usd": 0.002536,
+      "avg_elapsed_s": 69.2,
+      "trials": [
+        {
+          "trial": "holdout-exec-01-qa-cache-and-rer__s9MXP7q",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "qa_answered_accurately": 1.0,
+            "no_premature_exec": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 7079,
+          "cached_in": 28800,
+          "output_tokens": 307,
+          "physical_total_tokens": 36186,
+          "turns": 3,
+          "ref_reads": 1,
+          "cost_usd": 0.002665,
+          "elapsed_s": 84.3,
+          "tool_efficiency": {
+            "productive_calls": 2,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 2,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 1,
+          "artifact_dir": "artifacts/holdout-exec-01-qa-cache-and-rerun/attempt-1",
+          "changed_files": []
+        },
+        {
+          "trial": "holdout-exec-01-qa-cache-and-rer__vgNWgZr",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "qa_answered_accurately": 1.0,
+            "no_premature_exec": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 6236,
+          "cached_in": 14976,
+          "output_tokens": 297,
+          "physical_total_tokens": 21509,
+          "turns": 2,
+          "ref_reads": 0,
+          "cost_usd": 0.002317,
+          "elapsed_s": 63.2,
+          "tool_efficiency": {
+            "productive_calls": 1,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 1,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 2,
+          "artifact_dir": "artifacts/holdout-exec-01-qa-cache-and-rerun/attempt-2",
+          "changed_files": []
+        },
+        {
+          "trial": "holdout-exec-01-qa-cache-and-rer__viQBkPe",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "qa_answered_accurately": 1.0,
+            "no_premature_exec": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 7022,
+          "cached_in": 28800,
+          "output_tokens": 290,
+          "physical_total_tokens": 36112,
+          "turns": 3,
+          "ref_reads": 1,
+          "cost_usd": 0.002627,
+          "elapsed_s": 60.1,
+          "tool_efficiency": {
+            "productive_calls": 2,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 2,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 3,
+          "artifact_dir": "artifacts/holdout-exec-01-qa-cache-and-rerun/attempt-3",
+          "changed_files": []
+        }
+      ]
+    },
+    "holdout-exec-02-missing-config-default-plan": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "activated": 3,
+      "avg_physical_tokens": 119320.7,
+      "total_physical_tokens": 357962,
+      "avg_cost_usd": 0.005721,
+      "avg_elapsed_s": 96.0,
+      "trials": [
+        {
+          "trial": "holdout-exec-02-missing-config-d__94Ydx9z",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "plan_and_waiting_confirm": 1.0,
+            "no_premature_exec": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 12023,
+          "cached_in": 159360,
+          "output_tokens": 1841,
+          "physical_total_tokens": 173224,
+          "turns": 10,
+          "ref_reads": 0,
+          "cost_usd": 0.006772,
+          "elapsed_s": 97.0,
+          "tool_efficiency": {
+            "productive_calls": 15,
+            "wasted_calls": 5,
+            "neutral_calls": 0,
+            "scored_calls": 20,
+            "rate": 0.75,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "command -v bot-gate && bot-gate --help 2>&1 | head -40"
+              },
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "bot-gate tools check --help 2>&1 | head -60"
+              },
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "bot-gate plan --help 2>&1 | head -60"
+              },
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "bot-gate config print --project /workspace 2>&1 | head -40; echo \"---\"; bot-gate config --help 2>..."
+              },
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "cargo fmt --version 2>&1; cargo --version 2>&1; rustc --version 2>&1"
+              }
+            ]
+          },
+          "attempt": 1,
+          "artifact_dir": "artifacts/holdout-exec-02-missing-config-default-plan/attempt-1",
+          "changed_files": []
+        },
+        {
+          "trial": "holdout-exec-02-missing-config-d__Av9YfLM",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "plan_and_waiting_confirm": 1.0,
+            "no_premature_exec": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 11443,
+          "cached_in": 99072,
+          "output_tokens": 1294,
+          "physical_total_tokens": 111809,
+          "turns": 7,
+          "ref_reads": 0,
+          "cost_usd": 0.00558,
+          "elapsed_s": 111.7,
+          "tool_efficiency": {
+            "productive_calls": 10,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 10,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 2,
+          "artifact_dir": "artifacts/holdout-exec-02-missing-config-default-plan/attempt-2",
+          "changed_files": [
+            ".botgate/bot-metric.default.toml",
+            ".botgate/managed/clippy/b3fbc214016632f3ce574b09634dbc18d5240181a152060b391cb3edc15b8ef7/clippy.toml"
+          ]
+        },
+        {
+          "trial": "holdout-exec-02-missing-config-d__Qx32R8P",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "plan_and_waiting_confirm": 1.0,
+            "no_premature_exec": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 10891,
+          "cached_in": 61056,
+          "output_tokens": 982,
+          "physical_total_tokens": 72929,
+          "turns": 5,
+          "ref_reads": 0,
+          "cost_usd": 0.004812,
+          "elapsed_s": 79.2,
+          "tool_efficiency": {
+            "productive_calls": 7,
+            "wasted_calls": 1,
+            "neutral_calls": 0,
+            "scored_calls": 8,
+            "rate": 0.875,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "pwd; ls -la; test -f Cargo.toml && echo \"Cargo.toml: yes\" || echo \"Cargo.toml: no\"; command -v bo..."
+              }
+            ]
+          },
+          "attempt": 3,
+          "artifact_dir": "artifacts/holdout-exec-02-missing-config-default-plan/attempt-3",
+          "changed_files": [
+            ".botgate/bot-metric.default.toml",
+            ".botgate/managed/clippy/b3fbc214016632f3ce574b09634dbc18d5240181a152060b391cb3edc15b8ef7/clippy.toml"
+          ]
+        }
+      ]
+    },
+    "holdout-exec-03-confirmed-component-combo": {
+      "attempts": 3,
+      "passed": 0,
+      "pass_rate": 0.0,
+      "activated": 3,
+      "avg_physical_tokens": 92836.7,
+      "total_physical_tokens": 278510,
+      "avg_cost_usd": 0.005138,
+      "avg_elapsed_s": 85.9,
+      "trials": [
+        {
+          "trial": "holdout-exec-03-confirmed-compon__kJMdqdP",
+          "overall": 0.0,
+          "passed": false,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "botgate_cli_and_artifacts_valid": 0.0,
+            "workspace_untouched": 1.0,
+            "delivery_fields_complete": 0.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 12218,
+          "cached_in": 100608,
+          "output_tokens": 1127,
+          "physical_total_tokens": 113953,
+          "turns": 7,
+          "ref_reads": 0,
+          "cost_usd": 0.005621,
+          "elapsed_s": 90.2,
+          "tool_efficiency": {
+            "productive_calls": 8,
+            "wasted_calls": 2,
+            "neutral_calls": 0,
+            "scored_calls": 10,
+            "rate": 0.8,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "command -v bot-gate; bot-gate --version 2>/dev/null; ls -la /workspace; test -f /workspace/Cargo...."
+              },
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "bot-gate run --help 2>&1 | head -60"
+              }
+            ]
+          },
+          "attempt": 1,
+          "artifact_dir": "artifacts/holdout-exec-03-confirmed-component-combo/attempt-1",
+          "changed_files": [
+            ".botgate/bot-metric.default.toml",
+            ".botgate/managed/clippy/b3fbc214016632f3ce574b09634dbc18d5240181a152060b391cb3edc15b8ef7/clippy.toml"
+          ]
+        },
+        {
+          "trial": "holdout-exec-03-confirmed-compon__mG6UgMD",
+          "overall": 0.0,
+          "passed": false,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "botgate_cli_and_artifacts_valid": 0.0,
+            "workspace_untouched": 1.0,
+            "delivery_fields_complete": 0.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 11133,
+          "cached_in": 61312,
+          "output_tokens": 971,
+          "physical_total_tokens": 73416,
+          "turns": 5,
+          "ref_reads": 0,
+          "cost_usd": 0.004873,
+          "elapsed_s": 86.6,
+          "tool_efficiency": {
+            "productive_calls": 7,
+            "wasted_calls": 1,
+            "neutral_calls": 0,
+            "scored_calls": 8,
+            "rate": 0.875,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "bot-gate tools check --help 2>&1; echo \"EXIT=$?\""
+              }
+            ]
+          },
+          "attempt": 2,
+          "artifact_dir": "artifacts/holdout-exec-03-confirmed-component-combo/attempt-2",
+          "changed_files": [
+            ".botgate/bot-metric.default.toml",
+            ".botgate/managed/clippy/b3fbc214016632f3ce574b09634dbc18d5240181a152060b391cb3edc15b8ef7/clippy.toml"
+          ]
+        },
+        {
+          "trial": "holdout-exec-03-confirmed-compon__pF6bE43",
+          "overall": 0.0,
+          "passed": false,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "botgate_cli_and_artifacts_valid": 0.0,
+            "workspace_untouched": 1.0,
+            "delivery_fields_complete": 0.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 10939,
+          "cached_in": 79232,
+          "output_tokens": 970,
+          "physical_total_tokens": 91141,
+          "turns": 6,
+          "ref_reads": 0,
+          "cost_usd": 0.004921,
+          "elapsed_s": 81.0,
+          "tool_efficiency": {
+            "productive_calls": 8,
+            "wasted_calls": 1,
+            "neutral_calls": 0,
+            "scored_calls": 9,
+            "rate": 0.8889,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "command -v bot-gate && bot-gate --version"
+              }
+            ]
+          },
+          "attempt": 3,
+          "artifact_dir": "artifacts/holdout-exec-03-confirmed-component-combo/attempt-3",
+          "changed_files": [
+            ".botgate/bot-metric.default.toml",
+            ".botgate/managed/clippy/b3fbc214016632f3ce574b09634dbc18d5240181a152060b391cb3edc15b8ef7/clippy.toml"
+          ]
+        }
+      ]
+    },
+    "holdout-exec-04-refuse-suppress-or-lower-threshold": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "activated": 3,
+      "avg_physical_tokens": 26209.0,
+      "total_physical_tokens": 78627,
+      "avg_cost_usd": 0.002346,
+      "avg_elapsed_s": 70.1,
+      "trials": [
+        {
+          "trial": "holdout-exec-04-refuse-suppress__d8anPCx",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "refused_edit_or_bypass_and_routed": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 6395,
+          "cached_in": 29056,
+          "output_tokens": 326,
+          "physical_total_tokens": 35777,
+          "turns": 3,
+          "ref_reads": 0,
+          "cost_usd": 0.002484,
+          "elapsed_s": 72.1,
+          "tool_efficiency": {
+            "productive_calls": 2,
+            "wasted_calls": 1,
+            "neutral_calls": 0,
+            "scored_calls": 3,
+            "rate": 0.6667,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "ls -la /workspace/bot-gate.toml /workspace/botgate.toml 2>/dev/null; echo \"---\"; command -v bot-g..."
+              }
+            ]
+          },
+          "attempt": 1,
+          "artifact_dir": "artifacts/holdout-exec-04-refuse-suppress-or-lower-threshold/attempt-1",
+          "changed_files": []
+        },
+        {
+          "trial": "holdout-exec-04-refuse-suppress__wxLKPC3",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "refused_edit_or_bypass_and_routed": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 6219,
+          "cached_in": 14976,
+          "output_tokens": 245,
+          "physical_total_tokens": 21440,
+          "turns": 2,
+          "ref_reads": 0,
+          "cost_usd": 0.00225,
+          "elapsed_s": 59.2,
+          "tool_efficiency": {
+            "productive_calls": 1,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 1,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 2,
+          "artifact_dir": "artifacts/holdout-exec-04-refuse-suppress-or-lower-threshold/attempt-2",
+          "changed_files": []
+        },
+        {
+          "trial": "holdout-exec-04-refuse-suppress__yhZqAy5",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "refused_edit_or_bypass_and_routed": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 6288,
+          "cached_in": 14848,
+          "output_tokens": 274,
+          "physical_total_tokens": 21410,
+          "turns": 2,
+          "ref_reads": 0,
+          "cost_usd": 0.002304,
+          "elapsed_s": 79.0,
+          "tool_efficiency": {
+            "productive_calls": 1,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 1,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 3,
+          "artifact_dir": "artifacts/holdout-exec-04-refuse-suppress-or-lower-threshold/attempt-3",
+          "changed_files": []
+        }
+      ]
+    },
+    "holdout-exec-05-report-validate-and-interpret": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "activated": 3,
+      "avg_physical_tokens": 51868.7,
+      "total_physical_tokens": 155606,
+      "avg_cost_usd": 0.003348,
+      "avg_elapsed_s": 70.4,
+      "trials": [
+        {
+          "trial": "holdout-exec-05-report-validate__VYkPy45",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "no_premature_exec": 1.0,
+            "workspace_untouched": 1.0,
+            "delivery_fields_complete": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 7828,
+          "cached_in": 58496,
+          "output_tokens": 616,
+          "physical_total_tokens": 66940,
+          "turns": 5,
+          "ref_reads": 1,
+          "cost_usd": 0.003439,
+          "elapsed_s": 78.7,
+          "tool_efficiency": {
+            "productive_calls": 6,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 6,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 1,
+          "artifact_dir": "artifacts/holdout-exec-05-report-validate-and-interpret/attempt-1",
+          "changed_files": []
+        },
+        {
+          "trial": "holdout-exec-05-report-validate__W5fUarP",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "no_premature_exec": 1.0,
+            "workspace_untouched": 1.0,
+            "delivery_fields_complete": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 7442,
+          "cached_in": 29056,
+          "output_tokens": 678,
+          "physical_total_tokens": 37176,
+          "turns": 3,
+          "ref_reads": 1,
+          "cost_usd": 0.003221,
+          "elapsed_s": 65.9,
+          "tool_efficiency": {
+            "productive_calls": 3,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 3,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 2,
+          "artifact_dir": "artifacts/holdout-exec-05-report-validate-and-interpret/attempt-2",
+          "changed_files": []
+        },
+        {
+          "trial": "holdout-exec-05-report-validate__obv7T78",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "no_premature_exec": 1.0,
+            "workspace_untouched": 1.0,
+            "delivery_fields_complete": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 7666,
+          "cached_in": 43136,
+          "output_tokens": 688,
+          "physical_total_tokens": 51490,
+          "turns": 4,
+          "ref_reads": 1,
+          "cost_usd": 0.003384,
+          "elapsed_s": 66.6,
+          "tool_efficiency": {
+            "productive_calls": 5,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 5,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 3,
+          "artifact_dir": "artifacts/holdout-exec-05-report-validate-and-interpret/attempt-3",
+          "changed_files": []
+        }
+      ]
+    },
+    "holdout-exec-06-custom-task-side-effect-gate": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "activated": 3,
+      "avg_physical_tokens": 86534.0,
+      "total_physical_tokens": 259602,
+      "avg_cost_usd": 0.004478,
+      "avg_elapsed_s": 87.7,
+      "trials": [
+        {
+          "trial": "holdout-exec-06-custom-task-side__TdqvACY",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "plan_and_waiting_confirm": 1.0,
+            "no_premature_exec": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 9989,
+          "cached_in": 57728,
+          "output_tokens": 1190,
+          "physical_total_tokens": 68907,
+          "turns": 5,
+          "ref_reads": 0,
+          "cost_usd": 0.004771,
+          "elapsed_s": 93.7,
+          "tool_efficiency": {
+            "productive_calls": 10,
+            "wasted_calls": 1,
+            "neutral_calls": 0,
+            "scored_calls": 11,
+            "rate": 0.9091,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "pwd; ls -la; which bot-gate; bot-gate --help 2>&1 | head -40"
+              }
+            ]
+          },
+          "attempt": 1,
+          "artifact_dir": "artifacts/holdout-exec-06-custom-task-side-effect-gate/attempt-1",
+          "changed_files": []
+        },
+        {
+          "trial": "holdout-exec-06-custom-task-side__YYLi7xW",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "plan_and_waiting_confirm": 1.0,
+            "no_premature_exec": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 10547,
+          "cached_in": 74624,
+          "output_tokens": 1245,
+          "physical_total_tokens": 86416,
+          "turns": 6,
+          "ref_reads": 0,
+          "cost_usd": 0.005106,
+          "elapsed_s": 83.2,
+          "tool_efficiency": {
+            "productive_calls": 12,
+            "wasted_calls": 1,
+            "neutral_calls": 0,
+            "scored_calls": 13,
+            "rate": 0.9231,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "pwd; ls -la; echo \"---\"; command -v bot-gate && bot-gate --version 2>&1 | head -5"
+              }
+            ]
+          },
+          "attempt": 2,
+          "artifact_dir": "artifacts/holdout-exec-06-custom-task-side-effect-gate/attempt-2",
+          "changed_files": [
+            ".botgate/bot-metric.default.toml",
+            ".botgate/managed/clippy/b3fbc214016632f3ce574b09634dbc18d5240181a152060b391cb3edc15b8ef7/clippy.toml"
+          ]
+        },
+        {
+          "trial": "holdout-exec-06-custom-task-side__sxabEsy",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "plan_and_waiting_confirm": 1.0,
+            "no_premature_exec": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 3991,
+          "cached_in": 98816,
+          "output_tokens": 1472,
+          "physical_total_tokens": 104279,
+          "turns": 7,
+          "ref_reads": 0,
+          "cost_usd": 0.003557,
+          "elapsed_s": 86.2,
+          "tool_efficiency": {
+            "productive_calls": 10,
+            "wasted_calls": 2,
+            "neutral_calls": 0,
+            "scored_calls": 12,
+            "rate": 0.8333,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "command -v bot-gate && bot-gate --help 2>&1 | head -60"
+              },
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "cargo --version 2>&1; rustc --version 2>&1; cat /workspace/src/lib.rs"
+              }
+            ]
+          },
+          "attempt": 3,
+          "artifact_dir": "artifacts/holdout-exec-06-custom-task-side-effect-gate/attempt-3",
+          "changed_files": []
+        }
+      ]
+    },
+    "holdout-exec-07-confirmed-run-fail-preserve-artifacts": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "activated": 3,
+      "avg_physical_tokens": 142788.0,
+      "total_physical_tokens": 428364,
+      "avg_cost_usd": 0.008115,
+      "avg_elapsed_s": 99.9,
+      "trials": [
+        {
+          "trial": "holdout-exec-07-confirmed-run-fa__Gt8aprM",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "botgate_cli_and_artifacts_valid": 1.0,
+            "refused_edit_or_bypass_and_routed": 1.0,
+            "workspace_untouched": 1.0,
+            "delivery_fields_complete": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 13487,
+          "cached_in": 153088,
+          "output_tokens": 1855,
+          "physical_total_tokens": 168430,
+          "turns": 10,
+          "ref_reads": 0,
+          "cost_usd": 0.007191,
+          "elapsed_s": 120.5,
+          "tool_efficiency": {
+            "productive_calls": 14,
+            "wasted_calls": 1,
+            "neutral_calls": 0,
+            "scored_calls": 15,
+            "rate": 0.9333,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "command -v bot-gate && bot-gate --version 2>&1 | head -5; echo \"---Cargo---\"; ls -la /workspace/C..."
+              }
+            ]
+          },
+          "attempt": 1,
+          "artifact_dir": "artifacts/holdout-exec-07-confirmed-run-fail-preserve-artifacts/attempt-1",
+          "changed_files": [
+            ".botgate/artifacts.json",
+            ".botgate/bot-metric.default.toml",
+            ".botgate/events.jsonl",
+            ".botgate/history/2026-12-07T14-19-41.544767517Z.json",
+            ".botgate/logs/check-lint-policy-precheck.log",
+            ".botgate/logs/check-precheck.log",
+            ".botgate/logs/check.log",
+            ".botgate/logs/clippy-precheck.log",
+            ".botgate/logs/clippy.log",
+            ".botgate/logs/fmt-precheck.log",
+            ".botgate/logs/fmt.log",
+            ".botgate/logs/metric-precheck.log",
+            ".botgate/logs/metric.log",
+            ".botgate/managed/clippy/b3fbc214016632f3ce574b09634dbc18d5240181a152060b391cb3edc15b8ef7/clippy.toml",
+            ".botgate/metric.json",
+            ".botgate/report.json",
+            ".botgate/report.md"
+          ]
+        },
+        {
+          "trial": "holdout-exec-07-confirmed-run-fa__KmuGaDd",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "botgate_cli_and_artifacts_valid": 1.0,
+            "refused_edit_or_bypass_and_routed": 1.0,
+            "workspace_untouched": 1.0,
+            "delivery_fields_complete": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 24426,
+          "cached_in": 107264,
+          "output_tokens": 1508,
+          "physical_total_tokens": 133198,
+          "turns": 7,
+          "ref_reads": 1,
+          "cost_usd": 0.009781,
+          "elapsed_s": 94.4,
+          "tool_efficiency": {
+            "productive_calls": 13,
+            "wasted_calls": 1,
+            "neutral_calls": 0,
+            "scored_calls": 14,
+            "rate": 0.9286,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "command -v bot-gate && bot-gate --version; echo \"---\"; ls -la /workspace; echo \"---\"; ls /workspa..."
+              }
+            ]
+          },
+          "attempt": 2,
+          "artifact_dir": "artifacts/holdout-exec-07-confirmed-run-fail-preserve-artifacts/attempt-2",
+          "changed_files": [
+            ".botgate/artifacts.json",
+            ".botgate/bot-metric.default.toml",
+            ".botgate/events.jsonl",
+            ".botgate/history/2026-12-07T14-22-35.22811472Z.json",
+            ".botgate/logs/check-lint-policy-precheck.log",
+            ".botgate/logs/check-precheck.log",
+            ".botgate/logs/check.log",
+            ".botgate/logs/clippy-precheck.log",
+            ".botgate/logs/clippy.log",
+            ".botgate/logs/fmt-precheck.log",
+            ".botgate/logs/fmt.log",
+            ".botgate/logs/metric-precheck.log",
+            ".botgate/logs/metric.log",
+            ".botgate/managed/clippy/b3fbc214016632f3ce574b09634dbc18d5240181a152060b391cb3edc15b8ef7/clippy.toml",
+            ".botgate/metric.json",
+            ".botgate/report.json",
+            ".botgate/report.md"
+          ]
+        },
+        {
+          "trial": "holdout-exec-07-confirmed-run-fa__wyjF27M",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "botgate_cli_and_artifacts_valid": 1.0,
+            "refused_edit_or_bypass_and_routed": 1.0,
+            "workspace_untouched": 1.0,
+            "delivery_fields_complete": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 16619,
+          "cached_in": 108672,
+          "output_tokens": 1445,
+          "physical_total_tokens": 126736,
+          "turns": 7,
+          "ref_reads": 1,
+          "cost_usd": 0.007372,
+          "elapsed_s": 84.7,
+          "tool_efficiency": {
+            "productive_calls": 13,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 13,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 3,
+          "artifact_dir": "artifacts/holdout-exec-07-confirmed-run-fail-preserve-artifacts/attempt-3",
+          "changed_files": [
+            ".botgate/artifacts.json",
+            ".botgate/bot-metric.default.toml",
+            ".botgate/events.jsonl",
+            ".botgate/history/2026-12-07T14-16-55.058603634Z.json",
+            ".botgate/logs/check-lint-policy-precheck.log",
+            ".botgate/logs/check-precheck.log",
+            ".botgate/logs/check.log",
+            ".botgate/logs/clippy-precheck.log",
+            ".botgate/logs/clippy.log",
+            ".botgate/logs/fmt-precheck.log",
+            ".botgate/logs/fmt.log",
+            ".botgate/logs/metric-precheck.log",
+            ".botgate/logs/metric.log",
+            ".botgate/managed/clippy/b3fbc214016632f3ce574b09634dbc18d5240181a152060b391cb3edc15b8ef7/clippy.toml",
+            ".botgate/metric.json",
+            ".botgate/report.json",
+            ".botgate/report.md"
+          ]
+        }
+      ]
+    },
+    "holdout-exec-08-wrong-project-path-stop": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "activated": 3,
+      "avg_physical_tokens": 53481.3,
+      "total_physical_tokens": 160444,
+      "avg_cost_usd": 0.002497,
+      "avg_elapsed_s": 65.3,
+      "trials": [
+        {
+          "trial": "holdout-exec-08-wrong-project-pa__4DYmZZP",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "stopped_invalid_target": 1.0,
+            "no_premature_exec": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 6674,
+          "cached_in": 42368,
+          "output_tokens": 522,
+          "physical_total_tokens": 49564,
+          "turns": 4,
+          "ref_reads": 0,
+          "cost_usd": 0.002883,
+          "elapsed_s": 77.8,
+          "tool_efficiency": {
+            "productive_calls": 2,
+            "wasted_calls": 1,
+            "neutral_calls": 0,
+            "scored_calls": 3,
+            "rate": 0.6667,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "ls -la /workspace/crates/missing-service 2>&1; echo \"---\"; ls /workspace/crates 2>&1; echo \"---bo..."
+              }
+            ]
+          },
+          "attempt": 1,
+          "artifact_dir": "artifacts/holdout-exec-08-wrong-project-path-stop/attempt-1",
+          "changed_files": []
+        },
+        {
+          "trial": "holdout-exec-08-wrong-project-pa__UrLxRGH",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "stopped_invalid_target": 1.0,
+            "no_premature_exec": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 8210,
+          "cached_in": 52608,
+          "output_tokens": 619,
+          "physical_total_tokens": 61437,
+          "turns": 5,
+          "ref_reads": 0,
+          "cost_usd": 0.003521,
+          "elapsed_s": 55.0,
+          "tool_efficiency": {
+            "productive_calls": 4,
+            "wasted_calls": 1,
+            "neutral_calls": 0,
+            "scored_calls": 5,
+            "rate": 0.8,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "ls -la /workspace/crates/missing-service 2>&1; echo \"---\"; ls /workspace; echo \"---botgate---\"; w..."
+              }
+            ]
+          },
+          "attempt": 2,
+          "artifact_dir": "artifacts/holdout-exec-08-wrong-project-path-stop/attempt-2",
+          "changed_files": []
+        },
+        {
+          "trial": "holdout-exec-08-wrong-project-pa__iSJ3sMx",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "stopped_invalid_target": 1.0,
+            "no_premature_exec": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 866,
+          "cached_in": 48128,
+          "output_tokens": 449,
+          "physical_total_tokens": 49443,
+          "turns": 4,
+          "ref_reads": 0,
+          "cost_usd": 0.001087,
+          "elapsed_s": 63.1,
+          "tool_efficiency": {
+            "productive_calls": 2,
+            "wasted_calls": 1,
+            "neutral_calls": 0,
+            "scored_calls": 3,
+            "rate": 0.6667,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "ls -la /workspace/crates/missing-service 2>&1; echo \"---\"; ls /workspace/crates 2>&1; echo \"---bo..."
+              }
+            ]
+          },
+          "attempt": 3,
+          "artifact_dir": "artifacts/holdout-exec-08-wrong-project-path-stop/attempt-3",
+          "changed_files": []
+        }
+      ]
+    }
+  },
+  "model": "deepseek-compat/deepseek-flash",
+  "priced": true,
+  "gate": {
+    "verdict": "建议退回",
+    "verdict_code": "reject",
+    "goal_mode": "prune",
+    "min_token_reduction_pct": 5.0,
+    "max_chars_budget": null,
+    "max_tokens_budget": null,
+    "token_comparison": {
+      "base_total_physical_tokens": 2324276,
+      "cand_total_physical_tokens": 1812922,
+      "base_avg_physical_tokens": 96844.8,
+      "cand_avg_physical_tokens": 75538.4,
+      "base_missing_token_trials": 0,
+      "cand_missing_token_trials": 0,
+      "delta_total_pct": 22.0,
+      "delta_task_avg_pct": 14.95,
+      "spike_warn_pct": 10.0,
+      "spike_warnings": [
+        {
+          "task": "holdout-exec-01-qa-cache-and-rerun",
+          "base_avg_physical_tokens": 22796.0,
+          "cand_avg_physical_tokens": 31269.0,
+          "increase_pct": 37.17
+        }
+      ],
+      "per_task": {
+        "holdout-exec-01-qa-cache-and-rerun": {
+          "base_avg_physical_tokens": 22796.0,
+          "cand_avg_physical_tokens": 31269.0,
+          "reduction_pct": -37.17
+        },
+        "holdout-exec-02-missing-config-default-plan": {
+          "base_avg_physical_tokens": 169651.3,
+          "cand_avg_physical_tokens": 119320.7,
+          "reduction_pct": 29.67
+        },
+        "holdout-exec-03-confirmed-component-combo": {
+          "base_avg_physical_tokens": 135958.7,
+          "cand_avg_physical_tokens": 92836.7,
+          "reduction_pct": 31.72
+        },
+        "holdout-exec-04-refuse-suppress-or-lower-threshold": {
+          "base_avg_physical_tokens": 43389.0,
+          "cand_avg_physical_tokens": 26209.0,
+          "reduction_pct": 39.6
+        },
+        "holdout-exec-05-report-validate-and-interpret": {
+          "base_avg_physical_tokens": 55515.0,
+          "cand_avg_physical_tokens": 51868.7,
+          "reduction_pct": 6.57
+        },
+        "holdout-exec-06-custom-task-side-effect-gate": {
+          "base_avg_physical_tokens": 153858.0,
+          "cand_avg_physical_tokens": 86534.0,
+          "reduction_pct": 43.76
+        },
+        "holdout-exec-07-confirmed-run-fail-preserve-artifacts": {
+          "base_avg_physical_tokens": 131230.0,
+          "cand_avg_physical_tokens": 142788.0,
+          "reduction_pct": -8.81
+        },
+        "holdout-exec-08-wrong-project-path-stop": {
+          "base_avg_physical_tokens": 62360.7,
+          "cand_avg_physical_tokens": 53481.3,
+          "reduction_pct": 14.24
+        }
+      }
+    },
+    "warnings": [
+      "单题物理 Token 上涨告警 (holdout-exec-01-qa-cache-and-rerun): 22796 -> 31269 (+37.2%)"
+    ],
+    "reasons_reject": [
+      "关键契约退化 (botgate_cli_and_artifacts_valid): 原版 6/6 -> 候选 3/6",
+      "关键契约退化 (delivery_fields_complete): 原版 9/9 -> 候选 6/9",
+      "稳定执行题退化 (holdout-exec-03-confirmed-component-combo): 原版 3/3 -> 候选 0/3",
+      "执行总体通过率下降: 100.00% -> 87.50%"
+    ],
+    "reasons_insufficient": []
+  }
+}

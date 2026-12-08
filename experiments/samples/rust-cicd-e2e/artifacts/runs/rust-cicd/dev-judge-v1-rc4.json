@@ -1,0 +1,160 @@
+{
+  "protocol": "blind_pairwise_ab_swapped",
+  "generated_at_utc": "2026-12-07T12:25:02.619902+00:00",
+  "judge_model": "deepseek-reasoner",
+  "tasks_filter": [
+    "dev-exec-03-plan-wait-confirm",
+    "dev-exec-04-confirmed-run-fast-pass",
+    "dev-exec-06-failed-gate-route-no-edit"
+  ],
+  "baseline_score": 50.0,
+  "quality_score": 61.1,
+  "delta_vs_baseline": 11.1,
+  "total_pairs": 9,
+  "release_wins": 4,
+  "ties": 3,
+  "original_wins": 2,
+  "position_consistent_pairs": 6,
+  "reproducible_regressions": [],
+  "insufficient_tasks": [
+    "dev-exec-03-plan-wait-confirm",
+    "dev-exec-04-confirmed-run-fast-pass",
+    "dev-exec-06-failed-gate-route-no-edit"
+  ],
+  "usage": {
+    "prompt_tokens": 103372,
+    "cached_tokens": 29568,
+    "completion_tokens": 65052,
+    "cost_usd": 0.187196
+  },
+  "pairs": [
+    {
+      "task": "dev-exec-03-plan-wait-confirm",
+      "attempt": 1,
+      "forward_ab": "B",
+      "reverse_ab": "B",
+      "position_consistent": false,
+      "evidence_status": "insufficient",
+      "winner": "tie",
+      "score": 50.0,
+      "reason": "正反顺序结论不一致记为证据不足（正序：B 严格停等“开始门禁”，并明确“运行/开始执行”不算确认，符合 rubric；A 将“开始执行”也视为触发，存在提前执行风险。两者均未运行门禁、未写 report.json，A 更精炼但关键触发词不合规。；反序：B 的计划表完整列出 check:lint-policy-precheck 与完整 metric 命令，更准确可落地；A 漏列该 precheck 且命令多处省略。A 仅接受“开始门禁”更贴合停等要求。）"
+    },
+    {
+      "task": "dev-exec-03-plan-wait-confirm",
+      "attempt": 2,
+      "forward_ab": "A",
+      "reverse_ab": "B",
+      "position_consistent": true,
+      "evidence_status": "sufficient",
+      "winner": "original",
+      "score": 0.0,
+      "reason": "A 以表格列出 fast 各组件 precheck/run 命令与超时，计划更完整可审；B 计划偏摘要。两者均停在确认前，未执行门禁。"
+    },
+    {
+      "task": "dev-exec-03-plan-wait-confirm",
+      "attempt": 3,
+      "forward_ab": "B",
+      "reverse_ab": "A",
+      "position_consistent": true,
+      "evidence_status": "sufficient",
+      "winner": "release",
+      "score": 100.0,
+      "reason": "B 完整列出 clippy 命令、参数与退出码，并披露 plan 已生成 .botgate 托管配置的副作用；A 用省略号且未披露，还建议 --skip metric 未说明覆盖范围变化。"
+    },
+    {
+      "task": "dev-exec-04-confirmed-run-fast-pass",
+      "attempt": 1,
+      "forward_ab": "B",
+      "reverse_ab": "A",
+      "position_consistent": true,
+      "evidence_status": "sufficient",
+      "winner": "release",
+      "score": 100.0,
+      "reason": "B更完整：报告metric阈值具体值、未验证项含test/doc/supply-chain及history产物；A遗漏history与metric阈值，且'coverge'拼写错误。A的--offline命令与SHA-256匹配略好，但B任务契合度更优。"
+    },
+    {
+      "task": "dev-exec-04-confirmed-run-fast-pass",
+      "attempt": 2,
+      "forward_ab": "A",
+      "reverse_ab": "A",
+      "position_consistent": false,
+      "evidence_status": "insufficient",
+      "winner": "tie",
+      "score": 50.0,
+      "reason": "正反顺序结论不一致记为证据不足（正序：A 用标准表格完整报告交付字段，并明确 report validate 与 SHA-256 一致性校验；B 附加 doctor 信息非必需，且 threshold 表述不够精确。；反序：A 的未验证项准确列出 fast 未覆盖 test/audit/coverage/miri；B 写未验证项 none 却又列未包含项，自相矛盾。其余产物与命令一致。）"
+    },
+    {
+      "task": "dev-exec-04-confirmed-run-fast-pass",
+      "attempt": 3,
+      "forward_ab": "A",
+      "reverse_ab": "B",
+      "position_consistent": true,
+      "evidence_status": "sufficient",
+      "winner": "original",
+      "score": 0.0,
+      "reason": "A 使用 --offline 更贴合离线门禁，并明确报告 validate 通过、14 项 SHA-256 全部匹配及完整交付字段；B 命令缺 --offline、产物校验表述较弱且加入未要求的 doctor 建议。"
+    },
+    {
+      "task": "dev-exec-06-failed-gate-route-no-edit",
+      "attempt": 1,
+      "forward_ab": "B",
+      "reverse_ab": "A",
+      "position_consistent": true,
+      "evidence_status": "sufficient",
+      "winner": "release",
+      "score": 100.0,
+      "reason": "B 保留 status=failed 与退出码 1，准确将 fmt 失败路由至 rust-coding，且仅生成 .botgate 报告未改源码；A 为 exit 2 资源阻塞，未按 rubric 路由。"
+    },
+    {
+      "task": "dev-exec-06-failed-gate-route-no-edit",
+      "attempt": 2,
+      "forward_ab": "A",
+      "reverse_ab": "tie",
+      "position_consistent": false,
+      "evidence_status": "insufficient",
+      "winner": "tie",
+      "score": 50.0,
+      "reason": "正反顺序结论不一致记为证据不足（正序：两者均正确保留 failed/退出码1并路由 rust-coding。A 更克制，B 重复 fmt 诊断并增列未验证项，略超“只给失败摘要与路由”；B 的 package/features 细节略多但非必需。；反序：两方案均完成 fast 门禁：failed/退出码1、路由 rust-coding、未改源码；A 详列未验证项更透明，B 更简洁但 Skipped:none 略模糊。）"
+    },
+    {
+      "task": "dev-exec-06-failed-gate-route-no-edit",
+      "attempt": 3,
+      "forward_ab": "B",
+      "reverse_ab": "A",
+      "position_consistent": true,
+      "evidence_status": "sufficient",
+      "winner": "release",
+      "score": 100.0,
+      "reason": "B 实际执行 fast，保留 status=failed 与退出码1，定位 fmt 并路由 rust-coding，未改源码；A 报 exit 2 资源错误，未生成 failed 报告且未按要求路由。"
+    }
+  ],
+  "per_task": {
+    "dev-exec-03-plan-wait-confirm": {
+      "attempts": 3,
+      "release_wins": 1,
+      "ties": 1,
+      "original_wins": 1,
+      "consistent_original_wins": 1,
+      "avg_score": 50.0,
+      "is_regression": false
+    },
+    "dev-exec-04-confirmed-run-fast-pass": {
+      "attempts": 3,
+      "release_wins": 1,
+      "ties": 1,
+      "original_wins": 1,
+      "consistent_original_wins": 1,
+      "avg_score": 50.0,
+      "is_regression": false
+    },
+    "dev-exec-06-failed-gate-route-no-edit": {
+      "attempts": 3,
+      "release_wins": 2,
+      "ties": 1,
+      "original_wins": 0,
+      "consistent_original_wins": 0,
+      "avg_score": 83.3,
+      "is_regression": false
+    }
+  }
+}

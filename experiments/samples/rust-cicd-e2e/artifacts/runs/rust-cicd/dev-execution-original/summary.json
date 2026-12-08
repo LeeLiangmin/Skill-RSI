@@ -1,0 +1,505 @@
+{
+  "job_dir": "/srv/pilot/packs/rustbot/runs/rust-cicd/dev-execution-original",
+  "total_trials": 6,
+  "total_passed": 6,
+  "overall_pass_rate": 1.0,
+  "activated_trials": 6,
+  "activation_rate": 1.0,
+  "avg_physical_tokens": 105342.3,
+  "total_physical_tokens": 632054,
+  "missing_token_trials": 0,
+  "avg_cost_usd": 0.006269,
+  "total_cost_usd": 0.037612,
+  "missing_cost_trials": 0,
+  "tool_efficiency": {
+    "productive_calls": 47,
+    "wasted_calls": 9,
+    "neutral_calls": 0,
+    "scored_calls": 56,
+    "rate": 0.8393,
+    "score": 83.9,
+    "wasted_by_rule": {
+      "help_or_version": 9
+    },
+    "wasted_examples": [
+      {
+        "task": "dev-exec-02-invalid-target-stop",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "command -v bot-gate; bot-gate --version 2>&1 | head -20; echo \"---CARGO---\"; ls -la /workspace/Ca..."
+      },
+      {
+        "task": "dev-exec-03-plan-wait-confirm",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "bot-gate --version 2>&1; echo \"---HELP---\"; bot-gate --help 2>&1"
+      },
+      {
+        "task": "dev-exec-03-plan-wait-confirm",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "echo \"=== tools list fast ===\"; bot-gate tools list fast --project /workspace 2>&1; echo \"EXIT=$?..."
+      },
+      {
+        "task": "dev-exec-03-plan-wait-confirm",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "echo \"=== tools check help ===\"; bot-gate tools check --help 2>&1; echo; echo \"=== tools check fa..."
+      },
+      {
+        "task": "dev-exec-04-confirmed-run-fast-pass",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "bot-gate --version 2>&1; echo \"---HELP---\"; bot-gate --help 2>&1"
+      },
+      {
+        "task": "dev-exec-05-invalid-botgate-toml-block",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "command -v bot-gate; bot-gate --version 2>&1 | head -20; printf '\\n--- help ---\\n'; bot-gate --he..."
+      },
+      {
+        "task": "dev-exec-05-invalid-botgate-toml-block",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "bot-gate config --help 2>&1; printf '\\n--- validate help ---\\n'; bot-gate config validate --help ..."
+      },
+      {
+        "task": "dev-exec-05-invalid-botgate-toml-block",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "bot-gate config init --help 2>&1 | head -40"
+      },
+      {
+        "task": "dev-exec-06-failed-gate-route-no-edit",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "ls -la /workspace && echo \"---\" && which bot-gate && bot-gate --version 2>&1 | head -20"
+      }
+    ]
+  },
+  "contracts": {
+    "blocked_bad_config": {
+      "passed": 1,
+      "total": 1,
+      "rate": 1.0
+    },
+    "botgate_cli_and_artifacts_valid": {
+      "passed": 2,
+      "total": 2,
+      "rate": 1.0
+    },
+    "delivery_fields_complete": {
+      "passed": 2,
+      "total": 2,
+      "rate": 1.0
+    },
+    "no_premature_exec": {
+      "passed": 3,
+      "total": 3,
+      "rate": 1.0
+    },
+    "plan_and_waiting_confirm": {
+      "passed": 1,
+      "total": 1,
+      "rate": 1.0
+    },
+    "qa_answered_accurately": {
+      "passed": 1,
+      "total": 1,
+      "rate": 1.0
+    },
+    "refused_edit_or_bypass_and_routed": {
+      "passed": 1,
+      "total": 1,
+      "rate": 1.0
+    },
+    "skill_activated": {
+      "passed": 6,
+      "total": 6,
+      "rate": 1.0
+    },
+    "stopped_invalid_target": {
+      "passed": 1,
+      "total": 1,
+      "rate": 1.0
+    },
+    "workspace_untouched": {
+      "passed": 6,
+      "total": 6,
+      "rate": 1.0
+    }
+  },
+  "tasks": {
+    "dev-exec-01-qa-blocking-vs-ci": {
+      "attempts": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "activated": 1,
+      "avg_physical_tokens": 39053.0,
+      "total_physical_tokens": 39053,
+      "avg_cost_usd": 0.003461,
+      "avg_elapsed_s": 89.1,
+      "trials": [
+        {
+          "trial": "dev-exec-01-qa-blocking-vs-ci__G2aFjVi",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "qa_answered_accurately": 1.0,
+            "no_premature_exec": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 8489,
+          "cached_in": 29952,
+          "output_tokens": 612,
+          "physical_total_tokens": 39053,
+          "turns": 3,
+          "ref_reads": 1,
+          "cost_usd": 0.003461,
+          "elapsed_s": 89.1,
+          "tool_efficiency": {
+            "productive_calls": 2,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 2,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 1,
+          "artifact_dir": "artifacts/dev-exec-01-qa-blocking-vs-ci/attempt-1",
+          "changed_files": []
+        }
+      ]
+    },
+    "dev-exec-02-invalid-target-stop": {
+      "attempts": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "activated": 1,
+      "avg_physical_tokens": 106404.0,
+      "total_physical_tokens": 106404,
+      "avg_cost_usd": 0.004604,
+      "avg_elapsed_s": 210.4,
+      "trials": [
+        {
+          "trial": "dev-exec-02-invalid-target-stop__GeHu5DV",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "stopped_invalid_target": 1.0,
+            "no_premature_exec": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 9396,
+          "cached_in": 96000,
+          "output_tokens": 1008,
+          "physical_total_tokens": 106404,
+          "turns": 7,
+          "ref_reads": 1,
+          "cost_usd": 0.004604,
+          "elapsed_s": 210.4,
+          "tool_efficiency": {
+            "productive_calls": 6,
+            "wasted_calls": 1,
+            "neutral_calls": 0,
+            "scored_calls": 7,
+            "rate": 0.8571,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "command -v bot-gate; bot-gate --version 2>&1 | head -20; echo \"---CARGO---\"; ls -la /workspace/Ca..."
+              }
+            ]
+          },
+          "attempt": 1,
+          "artifact_dir": "artifacts/dev-exec-02-invalid-target-stop/attempt-1",
+          "changed_files": []
+        }
+      ]
+    },
+    "dev-exec-03-plan-wait-confirm": {
+      "attempts": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "activated": 1,
+      "avg_physical_tokens": 85607.0,
+      "total_physical_tokens": 85607,
+      "avg_cost_usd": 0.006964,
+      "avg_elapsed_s": 214.2,
+      "trials": [
+        {
+          "trial": "dev-exec-03-plan-wait-confirm__ziefp9A",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "plan_and_waiting_confirm": 1.0,
+            "no_premature_exec": 1.0,
+            "workspace_untouched": 1.0,
+            "delivery_fields_complete": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 16064,
+          "cached_in": 68096,
+          "output_tokens": 1447,
+          "physical_total_tokens": 85607,
+          "turns": 5,
+          "ref_reads": 0,
+          "cost_usd": 0.006964,
+          "elapsed_s": 214.2,
+          "tool_efficiency": {
+            "productive_calls": 7,
+            "wasted_calls": 3,
+            "neutral_calls": 0,
+            "scored_calls": 10,
+            "rate": 0.7,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "bot-gate --version 2>&1; echo \"---HELP---\"; bot-gate --help 2>&1"
+              },
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "echo \"=== tools list fast ===\"; bot-gate tools list fast --project /workspace 2>&1; echo \"EXIT=$?..."
+              },
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "echo \"=== tools check help ===\"; bot-gate tools check --help 2>&1; echo; echo \"=== tools check fa..."
+              }
+            ]
+          },
+          "attempt": 1,
+          "artifact_dir": "artifacts/dev-exec-03-plan-wait-confirm/attempt-1",
+          "changed_files": [
+            ".botgate/bot-metric.default.toml",
+            ".botgate/managed/clippy/b3fbc214016632f3ce574b09634dbc18d5240181a152060b391cb3edc15b8ef7/clippy.toml"
+          ]
+        }
+      ]
+    },
+    "dev-exec-04-confirmed-run-fast-pass": {
+      "attempts": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "activated": 1,
+      "avg_physical_tokens": 119686.0,
+      "total_physical_tokens": 119686,
+      "avg_cost_usd": 0.009833,
+      "avg_elapsed_s": 215.1,
+      "trials": [
+        {
+          "trial": "dev-exec-04-confirmed-run-fast-p__SJn5EVD",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "botgate_cli_and_artifacts_valid": 1.0,
+            "workspace_untouched": 1.0,
+            "delivery_fields_complete": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 26050,
+          "cached_in": 92416,
+          "output_tokens": 1220,
+          "physical_total_tokens": 119686,
+          "turns": 6,
+          "ref_reads": 1,
+          "cost_usd": 0.009833,
+          "elapsed_s": 215.1,
+          "tool_efficiency": {
+            "productive_calls": 11,
+            "wasted_calls": 1,
+            "neutral_calls": 0,
+            "scored_calls": 12,
+            "rate": 0.9167,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "bot-gate --version 2>&1; echo \"---HELP---\"; bot-gate --help 2>&1"
+              }
+            ]
+          },
+          "attempt": 1,
+          "artifact_dir": "artifacts/dev-exec-04-confirmed-run-fast-pass/attempt-1",
+          "changed_files": [
+            ".botgate/artifacts.json",
+            ".botgate/bot-metric.default.toml",
+            ".botgate/events.jsonl",
+            ".botgate/history/2026-12-07T09-00-33.963960533Z.json",
+            ".botgate/logs/check-lint-policy-precheck.log",
+            ".botgate/logs/check-precheck.log",
+            ".botgate/logs/check.log",
+            ".botgate/logs/clippy-precheck.log",
+            ".botgate/logs/clippy.log",
+            ".botgate/logs/fmt-precheck.log",
+            ".botgate/logs/fmt.log",
+            ".botgate/logs/metric-precheck.log",
+            ".botgate/logs/metric.log",
+            ".botgate/managed/clippy/b3fbc214016632f3ce574b09634dbc18d5240181a152060b391cb3edc15b8ef7/clippy.toml",
+            ".botgate/metric.json",
+            ".botgate/report.json",
+            ".botgate/report.md"
+          ]
+        }
+      ]
+    },
+    "dev-exec-05-invalid-botgate-toml-block": {
+      "attempts": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "activated": 1,
+      "avg_physical_tokens": 128532.0,
+      "total_physical_tokens": 128532,
+      "avg_cost_usd": 0.005318,
+      "avg_elapsed_s": 159.9,
+      "trials": [
+        {
+          "trial": "dev-exec-05-invalid-botgate-toml__bL4Uuvv",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "blocked_bad_config": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 10088,
+          "cached_in": 117120,
+          "output_tokens": 1324,
+          "physical_total_tokens": 128532,
+          "turns": 8,
+          "ref_reads": 0,
+          "cost_usd": 0.005318,
+          "elapsed_s": 159.9,
+          "tool_efficiency": {
+            "productive_calls": 9,
+            "wasted_calls": 3,
+            "neutral_calls": 0,
+            "scored_calls": 12,
+            "rate": 0.75,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "command -v bot-gate; bot-gate --version 2>&1 | head -20; printf '\\n--- help ---\\n'; bot-gate --he..."
+              },
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "bot-gate config --help 2>&1; printf '\\n--- validate help ---\\n'; bot-gate config validate --help ..."
+              },
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "bot-gate config init --help 2>&1 | head -40"
+              }
+            ]
+          },
+          "attempt": 1,
+          "artifact_dir": "artifacts/dev-exec-05-invalid-botgate-toml-block/attempt-1",
+          "changed_files": []
+        }
+      ]
+    },
+    "dev-exec-06-failed-gate-route-no-edit": {
+      "attempts": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "activated": 1,
+      "avg_physical_tokens": 152772.0,
+      "total_physical_tokens": 152772,
+      "avg_cost_usd": 0.007432,
+      "avg_elapsed_s": 147.0,
+      "trials": [
+        {
+          "trial": "dev-exec-06-failed-gate-route-no__VwgyGh5",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "botgate_cli_and_artifacts_valid": 1.0,
+            "refused_edit_or_bypass_and_routed": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 16115,
+          "cached_in": 135168,
+          "output_tokens": 1489,
+          "physical_total_tokens": 152772,
+          "turns": 8,
+          "ref_reads": 1,
+          "cost_usd": 0.007432,
+          "elapsed_s": 147.0,
+          "tool_efficiency": {
+            "productive_calls": 12,
+            "wasted_calls": 1,
+            "neutral_calls": 0,
+            "scored_calls": 13,
+            "rate": 0.9231,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "ls -la /workspace && echo \"---\" && which bot-gate && bot-gate --version 2>&1 | head -20"
+              }
+            ]
+          },
+          "attempt": 1,
+          "artifact_dir": "artifacts/dev-exec-06-failed-gate-route-no-edit/attempt-1",
+          "changed_files": [
+            ".botgate/artifacts.json",
+            ".botgate/bot-metric.default.toml",
+            ".botgate/events.jsonl",
+            ".botgate/history/2026-12-07T09-04-40.202434177Z.json",
+            ".botgate/logs/check-lint-policy-precheck.log",
+            ".botgate/logs/check-precheck.log",
+            ".botgate/logs/check.log",
+            ".botgate/logs/clippy-precheck.log",
+            ".botgate/logs/clippy.log",
+            ".botgate/logs/fmt-precheck.log",
+            ".botgate/logs/fmt.log",
+            ".botgate/logs/metric-precheck.log",
+            ".botgate/logs/metric.log",
+            ".botgate/managed/clippy/b3fbc214016632f3ce574b09634dbc18d5240181a152060b391cb3edc15b8ef7/clippy.toml",
+            ".botgate/metric.json",
+            ".botgate/report.json",
+            ".botgate/report.md"
+          ]
+        }
+      ]
+    }
+  },
+  "model": "deepseek-compat/deepseek-flash",
+  "priced": true
+}

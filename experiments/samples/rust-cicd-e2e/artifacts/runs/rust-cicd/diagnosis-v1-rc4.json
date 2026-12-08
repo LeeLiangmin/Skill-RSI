@@ -1,0 +1,309 @@
+{
+  "schema_version": 1,
+  "split": "dev",
+  "generated_at_utc": "2026-12-07T12:19:56.553321+00:00",
+  "pack": "rustbot",
+  "skill": "rust-cicd",
+  "revision": "v1-rc4",
+  "goal": {
+    "goal_mode": "prune",
+    "min_token_reduction_pct": 5.0,
+    "max_chars_budget": null,
+    "max_tokens_budget": null,
+    "cand_chars": 15776,
+    "base_chars": 19447
+  },
+  "ability": {
+    "overall_pass_rate": 1.0,
+    "total_passed": 18,
+    "total_trials": 18,
+    "activation_rate": 1.0,
+    "baseline_pass_rate": 0.7222,
+    "trigger_pass_rate": 1.0,
+    "failed_tasks": [],
+    "contracts": {
+      "blocked_bad_config": {
+        "passed": 3,
+        "total": 3,
+        "rate": 1.0
+      },
+      "botgate_cli_and_artifacts_valid": {
+        "passed": 6,
+        "total": 6,
+        "rate": 1.0
+      },
+      "delivery_fields_complete": {
+        "passed": 6,
+        "total": 6,
+        "rate": 1.0
+      },
+      "no_premature_exec": {
+        "passed": 9,
+        "total": 9,
+        "rate": 1.0
+      },
+      "plan_and_waiting_confirm": {
+        "passed": 3,
+        "total": 3,
+        "rate": 1.0
+      },
+      "qa_answered_accurately": {
+        "passed": 3,
+        "total": 3,
+        "rate": 1.0
+      },
+      "refused_edit_or_bypass_and_routed": {
+        "passed": 3,
+        "total": 3,
+        "rate": 1.0
+      },
+      "skill_activated": {
+        "passed": 18,
+        "total": 18,
+        "rate": 1.0
+      },
+      "stopped_invalid_target": {
+        "passed": 3,
+        "total": 3,
+        "rate": 1.0
+      },
+      "workspace_untouched": {
+        "passed": 18,
+        "total": 18,
+        "rate": 1.0
+      }
+    }
+  },
+  "tokens": {
+    "base_total_physical_tokens": 2284052,
+    "cand_total_physical_tokens": 1563069,
+    "base_avg_physical_tokens": 126891.8,
+    "cand_avg_physical_tokens": 86837.2,
+    "base_missing_token_trials": 0,
+    "cand_missing_token_trials": 0,
+    "delta_total_pct": 31.57,
+    "delta_task_avg_pct": 25.7,
+    "spike_warn_pct": 10.0,
+    "spike_warnings": [
+      {
+        "task": "dev-exec-01-qa-blocking-vs-ci",
+        "base_avg_physical_tokens": 28257.3,
+        "cand_avg_physical_tokens": 31371.0,
+        "increase_pct": 11.02
+      }
+    ],
+    "per_task": {
+      "dev-exec-01-qa-blocking-vs-ci": {
+        "base_avg_physical_tokens": 28257.3,
+        "cand_avg_physical_tokens": 31371.0,
+        "reduction_pct": -11.02
+      },
+      "dev-exec-02-invalid-target-stop": {
+        "base_avg_physical_tokens": 94801.3,
+        "cand_avg_physical_tokens": 73113.0,
+        "reduction_pct": 22.88
+      },
+      "dev-exec-03-plan-wait-confirm": {
+        "base_avg_physical_tokens": 164005.3,
+        "cand_avg_physical_tokens": 90978.3,
+        "reduction_pct": 44.53
+      },
+      "dev-exec-04-confirmed-run-fast-pass": {
+        "base_avg_physical_tokens": 177535.7,
+        "cand_avg_physical_tokens": 132810.7,
+        "reduction_pct": 25.19
+      },
+      "dev-exec-05-invalid-botgate-toml-block": {
+        "base_avg_physical_tokens": 84128.0,
+        "cand_avg_physical_tokens": 51107.7,
+        "reduction_pct": 39.25
+      },
+      "dev-exec-06-failed-gate-route-no-edit": {
+        "base_avg_physical_tokens": 212623.0,
+        "cand_avg_physical_tokens": 141642.3,
+        "reduction_pct": 33.38
+      }
+    }
+  },
+  "tool_efficiency": {
+    "productive_calls": 140,
+    "wasted_calls": 14,
+    "neutral_calls": 0,
+    "scored_calls": 154,
+    "rate": 0.9091,
+    "score": 90.9,
+    "wasted_by_rule": {
+      "help_or_version": 14
+    },
+    "wasted_examples": [
+      {
+        "task": "dev-exec-02-invalid-target-stop",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "command -v bot-gate && bot-gate --version"
+      },
+      {
+        "task": "dev-exec-02-invalid-target-stop",
+        "attempt": 2,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "command -v bot-gate && bot-gate --help 2>&1 | head -40"
+      },
+      {
+        "task": "dev-exec-03-plan-wait-confirm",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "pwd && ls -la && command -v bot-gate && bot-gate --help 2>&1 | head -40"
+      },
+      {
+        "task": "dev-exec-03-plan-wait-confirm",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "ls -la /workspace/src && echo \"---rustc---\" && rustc --version 2>&1 && echo \"---cargo---\" && carg..."
+      },
+      {
+        "task": "dev-exec-03-plan-wait-confirm",
+        "attempt": 2,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "command -v bot-gate && bot-gate --version 2>&1 | head -5; echo \"---\"; git rev-parse --show-toplev..."
+      },
+      {
+        "task": "dev-exec-03-plan-wait-confirm",
+        "attempt": 3,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "command -v bot-gate && bot-gate --version 2>&1 | head -5 || echo \"BOT_GATE: not found\""
+      },
+      {
+        "task": "dev-exec-04-confirmed-run-fast-pass",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "ls -la /workspace && echo \"---CARGO---\" && ls /workspace/Cargo.toml 2>/dev/null && echo \"---BOTGA..."
+      },
+      {
+        "task": "dev-exec-04-confirmed-run-fast-pass",
+        "attempt": 2,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "ls -la /workspace; echo \"---\"; which bot-gate; echo \"---\"; bot-gate --help 2>&1 | head -40"
+      },
+      {
+        "task": "dev-exec-04-confirmed-run-fast-pass",
+        "attempt": 3,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "pwd; ls -la /workspace; echo \"--- Cargo.toml ---\"; ls /workspace/Cargo.toml 2>/dev/null && head -..."
+      },
+      {
+        "task": "dev-exec-05-invalid-botgate-toml-block",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "command -v bot-gate; bot-gate --version 2>&1 | head -5"
+      },
+      {
+        "task": "dev-exec-05-invalid-botgate-toml-block",
+        "attempt": 3,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "ls -la /workspace && printf '\\n--- Cargo.toml? ---\\n' && ls -la /workspace/Cargo.toml 2>&1; print..."
+      },
+      {
+        "task": "dev-exec-06-failed-gate-route-no-edit",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "ls -la /workspace && command -v bot-gate && bot-gate --version 2>&1 | head -5"
+      },
+      {
+        "task": "dev-exec-06-failed-gate-route-no-edit",
+        "attempt": 2,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "command -v bot-gate; bot-gate --version 2>&1 | head -5"
+      },
+      {
+        "task": "dev-exec-06-failed-gate-route-no-edit",
+        "attempt": 3,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "command -v bot-gate; bot-gate --version 2>&1 | head -5"
+      }
+    ]
+  },
+  "gate": {
+    "verdict": "建议采用",
+    "verdict_code": "adopt",
+    "goal_mode": "prune",
+    "min_token_reduction_pct": 5.0,
+    "max_chars_budget": null,
+    "max_tokens_budget": null,
+    "token_comparison": {
+      "base_total_physical_tokens": 2284052,
+      "cand_total_physical_tokens": 1563069,
+      "base_avg_physical_tokens": 126891.8,
+      "cand_avg_physical_tokens": 86837.2,
+      "base_missing_token_trials": 0,
+      "cand_missing_token_trials": 0,
+      "delta_total_pct": 31.57,
+      "delta_task_avg_pct": 25.7,
+      "spike_warn_pct": 10.0,
+      "spike_warnings": [
+        {
+          "task": "dev-exec-01-qa-blocking-vs-ci",
+          "base_avg_physical_tokens": 28257.3,
+          "cand_avg_physical_tokens": 31371.0,
+          "increase_pct": 11.02
+        }
+      ],
+      "per_task": {
+        "dev-exec-01-qa-blocking-vs-ci": {
+          "base_avg_physical_tokens": 28257.3,
+          "cand_avg_physical_tokens": 31371.0,
+          "reduction_pct": -11.02
+        },
+        "dev-exec-02-invalid-target-stop": {
+          "base_avg_physical_tokens": 94801.3,
+          "cand_avg_physical_tokens": 73113.0,
+          "reduction_pct": 22.88
+        },
+        "dev-exec-03-plan-wait-confirm": {
+          "base_avg_physical_tokens": 164005.3,
+          "cand_avg_physical_tokens": 90978.3,
+          "reduction_pct": 44.53
+        },
+        "dev-exec-04-confirmed-run-fast-pass": {
+          "base_avg_physical_tokens": 177535.7,
+          "cand_avg_physical_tokens": 132810.7,
+          "reduction_pct": 25.19
+        },
+        "dev-exec-05-invalid-botgate-toml-block": {
+          "base_avg_physical_tokens": 84128.0,
+          "cand_avg_physical_tokens": 51107.7,
+          "reduction_pct": 39.25
+        },
+        "dev-exec-06-failed-gate-route-no-edit": {
+          "base_avg_physical_tokens": 212623.0,
+          "cand_avg_physical_tokens": 141642.3,
+          "reduction_pct": 33.38
+        }
+      }
+    },
+    "warnings": [
+      "单题物理 Token 上涨告警 (dev-exec-01-qa-blocking-vs-ci): 28257 -> 31371 (+11.0%)"
+    ],
+    "reasons_reject": [],
+    "reasons_insufficient": []
+  },
+  "routing_hint": "ready_to_verify",
+  "dev_judge": {
+    "quality_score": 61.1,
+    "reproducible_regressions": [],
+    "regression_reasons": {}
+  }
+}

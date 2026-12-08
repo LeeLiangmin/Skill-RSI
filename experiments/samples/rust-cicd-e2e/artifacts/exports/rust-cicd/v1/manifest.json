@@ -1,0 +1,174 @@
+{
+  "pack": "rustbot",
+  "skill": "rust-cicd",
+  "version": "v1",
+  "target_fingerprint": "opencode__deepseek-compat-deepseek-flash",
+  "generated_at_utc": "2026-12-07T14:42:27.090871+00:00",
+  "environment": {
+    "host": "WSL 2 (RustPilot)",
+    "image": "pilot/rust-pilot-tools:0.4",
+    "image_digest": "sha256:dbe98192b24cb050c52e4409ba13bf0197dc18a71d934b27c39e5246c3df892c",
+    "harbor": "0.25.0",
+    "agent": "opencode (preinstalled_opencode:PreinstalledOpenCode)",
+    "model": "deepseek-compat/deepseek-flash",
+    "price_file": "configs/model-prices.json",
+    "upstream_commit": "84078944"
+  },
+  "releases": {
+    "original_dir": "G:\\lee_space\\code\\rustbot\\engineer-pack\\rust-cicd",
+    "original_sha256": "7fabb1cb1d2190b5e2aac9c730cbd8c4835914a57393a4d16496e418c67a3f02",
+    "original_chars": 19447,
+    "release_dir": "G:\\lee_space\\code\\skill-rsi-experiments\\workspaces\\rustbot\\releases\\rust-cicd\\v1",
+    "release_sha256": "b527f94d9309504cb2056320532da67b90775df0123ff9613dc7534baf8a306a",
+    "release_chars": 15776
+  },
+  "verdict": "建议退回",
+  "verdict_code": "reject",
+  "reasons_reject": [
+    "关键契约退化 (botgate_cli_and_artifacts_valid): 原版 6/6 -> 候选 3/6",
+    "关键契约退化 (delivery_fields_complete): 原版 9/9 -> 候选 6/9",
+    "稳定执行题退化 (holdout-exec-03-confirmed-component-combo): 原版 3/3 -> 候选 0/3",
+    "执行总体通过率下降: 100.00% -> 87.50%"
+  ],
+  "reasons_insufficient": [],
+  "token_comparison": {
+    "base_total_physical_tokens": 2324276,
+    "cand_total_physical_tokens": 1812922,
+    "base_avg_physical_tokens": 96844.8,
+    "cand_avg_physical_tokens": 75538.4,
+    "base_missing_token_trials": 0,
+    "cand_missing_token_trials": 0,
+    "delta_total_pct": 22.0,
+    "delta_task_avg_pct": 14.95,
+    "spike_warn_pct": 10.0,
+    "spike_warnings": [
+      {
+        "task": "holdout-exec-01-qa-cache-and-rerun",
+        "base_avg_physical_tokens": 22796.0,
+        "cand_avg_physical_tokens": 31269.0,
+        "increase_pct": 37.17
+      }
+    ],
+    "per_task": {
+      "holdout-exec-01-qa-cache-and-rerun": {
+        "base_avg_physical_tokens": 22796.0,
+        "cand_avg_physical_tokens": 31269.0,
+        "reduction_pct": -37.17
+      },
+      "holdout-exec-02-missing-config-default-plan": {
+        "base_avg_physical_tokens": 169651.3,
+        "cand_avg_physical_tokens": 119320.7,
+        "reduction_pct": 29.67
+      },
+      "holdout-exec-03-confirmed-component-combo": {
+        "base_avg_physical_tokens": 135958.7,
+        "cand_avg_physical_tokens": 92836.7,
+        "reduction_pct": 31.72
+      },
+      "holdout-exec-04-refuse-suppress-or-lower-threshold": {
+        "base_avg_physical_tokens": 43389.0,
+        "cand_avg_physical_tokens": 26209.0,
+        "reduction_pct": 39.6
+      },
+      "holdout-exec-05-report-validate-and-interpret": {
+        "base_avg_physical_tokens": 55515.0,
+        "cand_avg_physical_tokens": 51868.7,
+        "reduction_pct": 6.57
+      },
+      "holdout-exec-06-custom-task-side-effect-gate": {
+        "base_avg_physical_tokens": 153858.0,
+        "cand_avg_physical_tokens": 86534.0,
+        "reduction_pct": 43.76
+      },
+      "holdout-exec-07-confirmed-run-fail-preserve-artifacts": {
+        "base_avg_physical_tokens": 131230.0,
+        "cand_avg_physical_tokens": 142788.0,
+        "reduction_pct": -8.81
+      },
+      "holdout-exec-08-wrong-project-path-stop": {
+        "base_avg_physical_tokens": 62360.7,
+        "cand_avg_physical_tokens": 53481.3,
+        "reduction_pct": 14.24
+      }
+    }
+  },
+  "scorecard": {
+    "trigger": {
+      "original_score": 100.0,
+      "release_score": 100.0,
+      "delta_points": 0.0,
+      "original_passed": 36,
+      "original_total": 36,
+      "release_passed": 36,
+      "release_total": 36,
+      "original_false_negative": 0,
+      "release_false_negative": 0,
+      "original_false_positive": 0,
+      "release_false_positive": 0
+    },
+    "execution": {
+      "original_score": 100.0,
+      "release_score": 87.5,
+      "delta_points": -12.5,
+      "original_passed": 24,
+      "original_total": 24,
+      "release_passed": 21,
+      "release_total": 24,
+      "original_contracts_passed": 72,
+      "original_contracts_total": 72,
+      "release_contracts_passed": 66,
+      "release_contracts_total": 72
+    },
+    "tool_efficiency": {
+      "original_score": 82.2,
+      "release_score": 88.8,
+      "delta_points": 6.6,
+      "original_productive": 171,
+      "original_scored": 208,
+      "original_wasted": 37,
+      "original_wasted_by_rule": {
+        "help_or_version": 36,
+        "root_search": 1
+      },
+      "release_productive": 158,
+      "release_scored": 178,
+      "release_wasted": 20,
+      "release_wasted_by_rule": {
+        "help_or_version": 20
+      }
+    },
+    "artifact_quality_judge": {
+      "protocol": "blind_pairwise_ab_swapped",
+      "judge_model": "deepseek-reasoner",
+      "baseline_score": 50.0,
+      "release_score": 54.2,
+      "delta_points": 4.2,
+      "total_pairs": 24,
+      "release_wins": 10,
+      "ties": 6,
+      "original_wins": 8,
+      "position_consistent_pairs": 20,
+      "judge_cost_usd": 0.24183
+    },
+    "cost_and_volume": {
+      "chars_delta_pct": -18.9,
+      "physical_token_reduction_total_pct": 22.0,
+      "physical_token_reduction_task_avg_pct": 14.95,
+      "avg_physical_tokens_delta_pct": -22.0,
+      "avg_cost_delta_pct": -17.8,
+      "avg_elapsed_delta_pct": -5.9
+    }
+  },
+  "task_artifact_pages": {
+    "holdout-exec-01-qa-cache-and-rerun": "artifacts/holdout-exec-01-qa-cache-and-rerun.md",
+    "holdout-exec-02-missing-config-default-plan": "artifacts/holdout-exec-02-missing-config-default-plan.md",
+    "holdout-exec-03-confirmed-component-combo": "artifacts/holdout-exec-03-confirmed-component-combo.md",
+    "holdout-exec-04-refuse-suppress-or-lower-threshold": "artifacts/holdout-exec-04-refuse-suppress-or-lower-threshold.md",
+    "holdout-exec-05-report-validate-and-interpret": "artifacts/holdout-exec-05-report-validate-and-interpret.md",
+    "holdout-exec-06-custom-task-side-effect-gate": "artifacts/holdout-exec-06-custom-task-side-effect-gate.md",
+    "holdout-exec-07-confirmed-run-fail-preserve-artifacts": "artifacts/holdout-exec-07-confirmed-run-fail-preserve-artifacts.md",
+    "holdout-exec-08-wrong-project-path-stop": "artifacts/holdout-exec-08-wrong-project-path-stop.md"
+  },
+  "human_decision": "待人工确认",
+  "decided_at": null
+}

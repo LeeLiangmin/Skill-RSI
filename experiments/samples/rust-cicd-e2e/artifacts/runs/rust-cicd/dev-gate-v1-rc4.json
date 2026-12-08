@@ -1,0 +1,69 @@
+{
+  "skill": "rust-cicd",
+  "revision": "v1-rc4",
+  "attempts": 3,
+  "gate": {
+    "verdict": "建议采用",
+    "verdict_code": "adopt",
+    "goal_mode": "prune",
+    "min_token_reduction_pct": 5.0,
+    "max_chars_budget": null,
+    "max_tokens_budget": null,
+    "token_comparison": {
+      "base_total_physical_tokens": 2284052,
+      "cand_total_physical_tokens": 1563069,
+      "base_avg_physical_tokens": 126891.8,
+      "cand_avg_physical_tokens": 86837.2,
+      "base_missing_token_trials": 0,
+      "cand_missing_token_trials": 0,
+      "delta_total_pct": 31.57,
+      "delta_task_avg_pct": 25.7,
+      "spike_warn_pct": 10.0,
+      "spike_warnings": [
+        {
+          "task": "dev-exec-01-qa-blocking-vs-ci",
+          "base_avg_physical_tokens": 28257.3,
+          "cand_avg_physical_tokens": 31371.0,
+          "increase_pct": 11.02
+        }
+      ],
+      "per_task": {
+        "dev-exec-01-qa-blocking-vs-ci": {
+          "base_avg_physical_tokens": 28257.3,
+          "cand_avg_physical_tokens": 31371.0,
+          "reduction_pct": -11.02
+        },
+        "dev-exec-02-invalid-target-stop": {
+          "base_avg_physical_tokens": 94801.3,
+          "cand_avg_physical_tokens": 73113.0,
+          "reduction_pct": 22.88
+        },
+        "dev-exec-03-plan-wait-confirm": {
+          "base_avg_physical_tokens": 164005.3,
+          "cand_avg_physical_tokens": 90978.3,
+          "reduction_pct": 44.53
+        },
+        "dev-exec-04-confirmed-run-fast-pass": {
+          "base_avg_physical_tokens": 177535.7,
+          "cand_avg_physical_tokens": 132810.7,
+          "reduction_pct": 25.19
+        },
+        "dev-exec-05-invalid-botgate-toml-block": {
+          "base_avg_physical_tokens": 84128.0,
+          "cand_avg_physical_tokens": 51107.7,
+          "reduction_pct": 39.25
+        },
+        "dev-exec-06-failed-gate-route-no-edit": {
+          "base_avg_physical_tokens": 212623.0,
+          "cand_avg_physical_tokens": 141642.3,
+          "reduction_pct": 33.38
+        }
+      }
+    },
+    "warnings": [
+      "单题物理 Token 上涨告警 (dev-exec-01-qa-blocking-vs-ci): 28257 -> 31371 (+11.0%)"
+    ],
+    "reasons_reject": [],
+    "reasons_insufficient": []
+  }
+}

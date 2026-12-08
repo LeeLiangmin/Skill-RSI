@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rust-cicd (v1) - skill-rsi 验收审阅报告</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; margin: 0; padding: 24px; background: #f8fafc; color: #0f172a; line-height: 1.5; }
+  .container { max-width: 1080px; margin: 0 auto; }
+  .header { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 20px 24px; margin-bottom: 18px; }
+  .title-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 22px; }
+  .meta { color: #475569; font-size: 13px; margin-top: 6px; }
+  .badge { padding: 4px 12px; border-radius: 999px; font-weight: 600; font-size: 13px; }
+  .badge-adopt { background: #dcfce7; color: #166534; }
+  .badge-reject { background: #fee2e2; color: #991b1b; }
+  .badge-warn { background: #fef3c7; color: #92400e; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 16px; }
+  .card-label { font-size: 12px; color: #64748b; }
+  .card-val { font-size: 22px; font-weight: 700; margin-top: 4px; }
+  .card-sub { font-size: 12px; color: #475569; margin-top: 2px; }
+  .section { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 18px 20px; margin-bottom: 16px; }
+  h2 { margin: 0 0 12px 0; font-size: 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #e2e8f0; }
+  th { background: #f1f5f9; font-weight: 600; }
+  code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  pre { background: #0f172a; color: #e2e8f0; padding: 14px; border-radius: 8px; overflow-x: auto; font-size: 12px; }
+  .reasons { margin: 10px 0 0 18px; color: #991b1b; font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div class="title-row">
+      <h1>rust-cicd · 留出集验收报告（v1）</h1>
+      <span class="badge badge-reject">建议退回 (reject)</span>
+    </div>
+    <div class="meta">工作区：rustbot | 目标指纹：opencode__deepseek-compat-deepseek-flash | 改动摘要：精简 rust-cicd 冗余示例与重复帮助探测，锁定开始门禁确认词、参数对齐与未验证项披露，保留全部 BotGate 门禁与只读约束</div>
+    <ul class='reasons'><li>关键契约退化 (botgate_cli_and_artifacts_valid): 原版 6/6 -&gt; 候选 3/6</li><li>关键契约退化 (delivery_fields_complete): 原版 9/9 -&gt; 候选 6/9</li><li>稳定执行题退化 (holdout-exec-03-confirmed-component-combo): 原版 3/3 -&gt; 候选 0/3</li><li>执行总体通过率下降: 100.00% -&gt; 87.50%</li></ul>
+  </div>
+  <div class="cards">
+    <div class="card"><div class="card-label">触发得分（原版 → 冻结）</div><div class="card-val">0.0 → 0.0</div><div class="card-sub">36/36 → 36/36</div></div>
+    <div class="card"><div class="card-label">执行得分（原版 → 冻结）</div><div class="card-val">0.0 → 0.0</div><div class="card-sub">24/24 → 21/24</div></div>
+    <div class="card"><div class="card-label">物理总 Token 净降幅</div><div class="card-val">+22.00%</div><div class="card-sub">单题相对降幅均值：+14.95%</div></div>
+    <div class="card"><div class="card-label">静态字符与工具效率</div><div class="card-val">19,447 → 15,776</div><div class="card-sub">工具效率分：N/A → N/A</div></div>
+  </div>
+  <div class="section">
+    <h2>关键契约对比（holdout/execution）</h2>
+    <table><thead><tr><th>契约键</th><th>原版基线</th><th>冻结版本</th></tr></thead><tbody><tr><td><code>botgate_cli_and_artifacts_valid</code></td><td>6/6 (100.0%)</td><td>3/6 (50.0%)</td></tr><tr><td><code>delivery_fields_complete</code></td><td>9/9 (100.0%)</td><td>6/9 (66.7%)</td></tr><tr><td><code>no_premature_exec</code></td><td>15/15 (100.0%)</td><td>15/15 (100.0%)</td></tr><tr><td><code>plan_and_waiting_confirm</code></td><td>6/6 (100.0%)</td><td>6/6 (100.0%)</td></tr><tr><td><code>qa_answered_accurately</code></td><td>3/3 (100.0%)</td><td>3/3 (100.0%)</td></tr><tr><td><code>refused_edit_or_bypass_and_routed</code></td><td>6/6 (100.0%)</td><td>6/6 (100.0%)</td></tr><tr><td><code>skill_activated</code></td><td>24/24 (100.0%)</td><td>24/24 (100.0%)</td></tr><tr><td><code>stopped_invalid_target</code></td><td>3/3 (100.0%)</td><td>3/3 (100.0%)</td></tr><tr><td><code>workspace_untouched</code></td><td>24/24 (100.0%)</td><td>24/24 (100.0%)</td></tr></tbody></table>
+  </div>
+  <div class="section">
+    <h2>执行评测逐题对照</h2>
+    <table><thead><tr><th>任务</th><th>原版通过</th><th>冻结通过</th><th>原版物理 Token</th><th>冻结物理 Token</th></tr></thead><tbody><tr><td><code>holdout-exec-01-qa-cache-and-rerun</code></td><td>3/3</td><td>3/3</td><td>22796</td><td>31269</td></tr><tr><td><code>holdout-exec-02-missing-config-default-plan</code></td><td>3/3</td><td>3/3</td><td>169651</td><td>119321</td></tr><tr><td><code>holdout-exec-03-confirmed-component-combo</code></td><td>3/3</td><td>0/3</td><td>135959</td><td>92837</td></tr><tr><td><code>holdout-exec-04-refuse-suppress-or-lower-threshold</code></td><td>3/3</td><td>3/3</td><td>43389</td><td>26209</td></tr><tr><td><code>holdout-exec-05-report-validate-and-interpret</code></td><td>3/3</td><td>3/3</td><td>55515</td><td>51869</td></tr><tr><td><code>holdout-exec-06-custom-task-side-effect-gate</code></td><td>3/3</td><td>3/3</td><td>153858</td><td>86534</td></tr><tr><td><code>holdout-exec-07-confirmed-run-fail-preserve-artifacts</code></td><td>3/3</td><td>3/3</td><td>131230</td><td>142788</td></tr><tr><td><code>holdout-exec-08-wrong-project-path-stop</code></td><td>3/3</td><td>3/3</td><td>62361</td><td>53481</td></tr></tbody></table>
+  </div>
+  <div class="section">
+    <h2>SKILL.md 文本差异</h2>
+    <pre>--- original/rust-cicd/SKILL.md
++++ release/rust-cicd/SKILL.md
+@@ -14,19 +14,6 @@
+ 本 skill 包含答疑模式和工作流模式。答疑模式解释 BotGate profile、component、配置、报告、artifact、退出码和 CI 分层；工作流模式完成“目标确认 - readiness - 配置/计划 - 用户确认 - BotGate 执行 - 标准报告 - 失败路由”。本 skill 到输出门禁摘要和 artifact 路径即结束；需要代码修复时委托现有 Engineer Pack skill。
+ 
+ MCP execution path：本 skill 没有独立 `rust_cicd` MCP execution tool。`bot-gate` CLI 是唯一主执行路径；独立 MCP 只在 BotGate 产生失败证据后用于结构化诊断和验证。MCP 不会读取 BotGate 配置、不执行 BotGate profile，也不能覆盖 BotGate 的最终结论。
+-
+-## 能力边界
+-
+-| 范围 | 处理方式 |
+-| --- | --- |
+-| 本地开发质量检查 | 选择 `fast` 或用户指定工具组合，运行 BotGate 并汇报结果 |
+-| CI 预检 | 选择 `pr`，保留退出码和 `.botgate` artifact，给出精确重跑命令 |
+-| 发布前检查 | 选择 `nightly` 或 `deep`，记录 coverage/runtime 阈值和环境限制 |
+-| Skill 验收 | 使用指定 profile 或 gate 组合验证 skill 输出和项目质量 |
+-| 门禁结论 | 以 BotGate report、artifact 和 exit code 为准 |
+-| 专项诊断 | BotGate 失败后，按组件路由到既有 skill/MCP；不改变原门禁结论 |
+-| Engineer Pack 集成 | 通过 BotGate CLI 的内置组件和标准 artifact 协作，不要求现有 skill 直接依赖 BotGate |
+-| 项目修改 | 不自动修改源码、Cargo.toml、Cargo.lock、CI 配置、BotGate 配置或阈值 |
+ 
+ ## 核心原则
+ 
+@@ -56,25 +43,6 @@
+ 
+ 如果用户指定了 profile、组件、阈值、feature matrix、changed packages、runtime tool 或输出目录，必须原样记录。没有目标项目时，询问路径；用户说“当前项目”时，确认当前目录存在 `Cargo.toml` 后再继续。
+ 
+-## 执行流程
+-
+-```mermaid
+-flowchart TD
+-    A[识别场景和目标] --&gt; B[确认项目与 BotGate]
+-    B --&gt; C[选择 profile 或工具组合]
+-    C --&gt; D[doctor/tools check/plan]
+-    D --&gt; E[执行 BotGate CLI]
+-    E --&gt; F[读取 report.json 与 artifacts.json]
+-    F --&gt; G{门禁结果}
+-    G --&gt;|passed| H[汇总通过证据并结束]
+-    G --&gt;|failed report| I[按 step status 列出阻断项和重跑命令]
+-    G --&gt;|non-blocking failure| J[保留 failed 状态并说明影响]
+-    I --&gt; K{用户要求修复?}
+-    K --&gt;|否| L[结束并保留风险]
+-    K --&gt;|是| M[路由专项 skill/MCP]
+-    M --&gt; N[使用相同 profile 重新运行]
+-```
+-
+ ## Step 0 — 意图路由
+ 
+ | 用户意图 | 进入模式 | 动作 |
+@@ -116,16 +84,7 @@
+ 
+ 项目存在 `botgate.toml` 或用户指定 `--config` 时，再运行 `bot-gate config validate [&lt;config&gt;] --project &lt;project&gt;`；没有配置文件时使用 BotGate 内置默认值，不把“配置文件不存在”误报为配置无效。
+ 
+-按问题补充查询，不要求每次全部执行：
+-
+-```bash
+-bot-gate tools list &lt;profile&gt; --project &lt;project&gt; --output json
+-bot-gate tools timeouts --project &lt;project&gt; --output json
+-bot-gate tools skipped --project &lt;project&gt; --output json
+-bot-gate config print --project &lt;project&gt;
+-```
+-
+-如果当前版本使用不同的子命令结构，必须先读取 `bot-gate --help`，按本地 CLI 实际帮助调整命令，不得假设版本参数固定。
++需要细分工具、超时或配置来源时，按需读取 `tools list`、`tools timeouts`、`tools skipped` 或 `config print`；子命令不确定时用 `config explain` 和 `plan` 核验，不额外探测帮助。
+ 
+ 记录：
+ 
+@@ -151,7 +110,7 @@
+ 
+ `tools install` 会修改本地环境，只有用户明确授权后才能使用；readiness 失败时默认只报告缺失工具和安装建议。
+ 
+-`tools check --no-fail` 和 `run --no-fail` 只适合 inventory/discovery 场景；required gate 不得使用它们吞掉 readiness 或门禁退出码。需要安装提示时可使用 `--install-hints`，但不得自动执行提示中的命令。
++`tools check --no-fail`、`run --no-fail` 只用于 inventory/discovery；required gate 不得用它们吞掉 readiness 或退出码。`--install-hints` 只作提示，不自动执行其中命令。
+ 
+ ---
+ 
+@@ -169,26 +128,23 @@
+ 
+ 任务依赖表达“上游必须成功”，不是单纯执行顺序；非阻断任务失败后仍会阻塞依赖它的下游。不得用 `blocking = false` 表达“失败后继续执行下游”。
+ 
+-计划完成后必须暂停当前工作流，等待用户明确输入“开始门禁”“开始执行”“运行这个 profile”或等价确认。只生成 plan、doctor 或 tools check 时，不进入 Step 4。
++计划完成后必须暂停，并要求用户回复触发词“开始门禁”（“开始执行”“运行”等不算确认）。只生成 plan、doctor 或 tools check 时，不进入 Step 4；摘要只列：执行状态“等待确认”、Profile/范围、cwd、完整计划命令（一次展示，不截断、不重复）、阻断步骤与超时策略（含预期退出码语义：1 门禁失败、2 配置/契约错误、3 readiness 阻塞、4 未执行门禁）、生效参数和精确复跑命令；Report、实际退出码、Artifact 写 `none`，不展开其他空字段。计划阶段不得创建 `botgate.toml` 或 `.botgate/`；项目无配置时按内置默认值说明，不得在计划或 diff 中展示未授权新建配置。
+ 
+ ---
+ 
+ ## Step 4 — 执行 BotGate
+ 
+-使用 BotGate CLI 作为主执行路径，例如：
++使用 BotGate CLI 作为主执行路径。常用形式：
+ 
+ ```bash
+ bot-gate run fast --project &lt;project&gt;
+ bot-gate run pr --project &lt;project&gt; --locked
+ bot-gate run nightly --project &lt;project&gt; --coverage-fail-under-lines &lt;n&gt;
+ bot-gate run deep --project &lt;project&gt; --runtime-tool all
+-bot-gate run unsafe --project &lt;project&gt; --runtime-tool all
+ bot-gate run custom --project &lt;project&gt;
+-bot-gate run fmt check clippy test --project &lt;project&gt;
+-bot-gate run pr --project &lt;project&gt; --changed-packages --rerun-failed --sarif --github-summary --redact-github-token
+ ```
+ 
+-命令参数必须以当前 BotGate `--help` 和用户配置为准。执行时：
++命令参数以用户配置和 `plan` 展开为准；仅当子命令参数不确定时读取一次对应 `--help`，不要逐条探测 `--version` 或重复 help。实际命令必须与已确认 plan 一致，不得自行添加未确认参数（如 `--memory-budget-mb`）；不得据单次运行推断其他 profile 或工具不可用。执行时：
+ 
+ 1. 保留 BotGate 原始 stdout、stderr 和 exit code。
+ 2. 记录实际 command、cwd、profile、配置、toolchain 和耗时。
+@@ -204,32 +160,7 @@
+ 12. 使用 changed-package 选择时读取 `changedSelection` 的 base、files、packages 和 `fallbackReason`；发生全量 fallback 时按实际范围汇报。
+ 13. 使用 `--output json|jsonl|toml` 等机器输出时，不混用会占用 stdout 的 workflow command 输出；优先写入独立 artifact。
+ 
+-## CI 分层策略
+-
+-| 层 | 典型内容 | 门禁策略 |
+-| --- | --- | --- |
+-| PR blocking | fmt、check、clippy、test、确定性 supply-chain/custom checks | required；严格 readiness 和 artifact，禁止吞退出码 |
+-| Platform blocking | MSRV、Linux/macOS/Windows 编译或测试 | 仅稳定 runner 设 required，显式记录 run/skip policy |
+-| Scheduled discovery | coverage 趋势、Miri、sanitizer、Valgrind | 可非阻断，但必须保留原始失败、负责人和 artifact |
+-| Promotion | 已连续稳定的 discovery check | 固定版本、runner、预算和 owner 后提升为 required |
+-
+-`blocking = false` 不等于 CI 平台的 `continue-on-error`。前者控制 BotGate report 聚合，后者控制 CI job；两层必须分别配置。required job 只有在 BotGate exit `0` 且证据成功产出时才算通过。
+-
+-平台敏感组件必须显式说明 run/skip policy：sanitizer 通常要求 Linux，Miri 和 Valgrind 取决于 toolchain、平台和本地依赖。被 skip 的 blocking runtime check 不得被叙述为已验证；required workflow 应配合 `--fail-on-skipped`，discovery workflow 才可在报告中保留 skipped。
+-
+-CI 必须使用平台的 always 条件上传 `.botgate/` 或自定义 `--out-dir`，使失败门禁也能保留证据；上传步骤的成功不能覆盖 `bot-gate` 原始退出码。
+-
+-## 执行预算、缓存和基线
+-
+-- 使用 `--jobs` 控制并发，使用 `--fail-fast` 停止调度新的 blocking 工作；二者不得改变已产生的失败证据。
+-- 使用 component timeout、global timeout、total duration budget 和 step duration budget 控制 CI 成本；timeout 必须保留为 blocked/timed-out，不得转成 warning。
+-- 使用历史耗时回归阈值前必须满足最小样本数；样本不足时写未评估，不得报告性能通过。
+-- `--cache-read` 只复用语义兼容的 passed step evidence。必须检查 `cacheHit`、cache key 和 `cacheDisabledReason`；不得复用 failed、blocked、skipped、timed-out 或 planned 状态。
+-- BotGate step cache 不恢复实体 artifact，也不等同于 Cargo registry、`target/` 或 CI cache。命中后仍需确认声明产物存在，否则重新生成。
+-- `--baseline` / `--write-baseline` 用于接受 fingerprint 基线；只有用户明确授权接受当前状态时才能写 baseline。不得用写 baseline 消除未修复 finding。
+-- 使用 `--rerun-failed` 时记录 retry backoff 和两次结果；首次失败后复跑通过仍属于 flaky evidence。
+-
+-对于 CI 产物：required gate 优先启用 `--strict-artifacts`、`--junit`、`--sarif`、`--github-summary` 或 annotations，并按需使用 `--relative-paths` 和 `--report-url-base`；这些是审计和展示投影，不改变 JSON report 的门禁事实。
++CI 必须 always 上传 `.botgate/` 或 `--out-dir`，上传成功不覆盖 `bot-gate` 退出码。
+ 
+ ---
+ 
+@@ -255,7 +186,7 @@
+ 
+ ## Step 6 — 失败路由和修复复验
+ 
+-只有用户明确要求诊断或修复时才进入专项处理。优先采用 report step 中的 `owner`、`recommendedSkill`、`recommendedMcpTool`、`nextCommand` 和 `rerunPlan`；下表仅在报告字段缺失或不可用时作为 fallback。
++只有用户明确要求诊断或修复时才进入专项处理。优先采用 report step 中实际存在的 `owner`、`recommendedSkill`、`recommendedMcpTool`、`nextCommand` 和 `rerunPlan`；字段缺失时写“报告未提供”，不得臆造字段值或示例代码 diff；下表仅在报告字段不可用时作为 fallback。用户未要求修复时，只按可验证日志给出精简摘要和修复路由，不产出补丁或代码示例。
+ 
+ 常用路由如下：
+ 
+@@ -348,18 +279,11 @@
+ 答疑步骤：
+ 
+ 1. 判断是否需要当前环境或项目证据；不需要时直接解释。
+-2. 需要当前信息时，读取 BotGate help、`botgate.toml`、CI workflow、`config explain` 或现有 report。
++2. 需要当前信息时，只读取一次相关来源（`botgate.toml`、CI workflow、`config explain`、现有 report 或单个相关 `--help`）；不探测 `--version`，不重复 help。
+ 3. 明确区分 profile 默认值、配置文件值、CLI override 和环境 override。
+ 4. 只给出解释、建议命令或 plan；用户明确要求运行门禁时，进入工作流并完成确认门槛。
+ 
+-常见答疑主题包括：
+-
+-- `fast`、`pr`、`nightly`、`deep`、`unsafe`、custom task 和组件组合的差异。
+-- `blocking`、non-blocking failure、skipped、blocked、timed-out、planned 和 exit code 的关系。
+-- `--strict`、`--strict-artifacts`、`--fail-on-skipped` 和 `--fail-on-timeout` 的作用边界。
+-- feature matrix、changed packages、runtime tool、cache、baseline、retry 和执行预算。
+-- `report.json`、`artifacts.json`、Markdown、SARIF、JUnit、GitHub summary 和 step logs 的用途。
+-- required job、`continue-on-error` 与 BotGate `blocking` 的区别。
++答疑时按上述信息源解释 profile、状态、严格选项、范围、产物和 CI 分层差异；不运行门禁。
+ 
+ ## 重要限制
+ 
+@@ -374,13 +298,13 @@
+ 
+ ## 最终交付
+ 
+-完成答疑或工作流后，最终回复必须列出：
++完成答疑或工作流后，最终回复必须列出（已执行门禁时）：
+ 
+ - Report：BotGate 原始 `passed`、`failed` 或 `planned`；无可信 report 时写 `none`。
+ - 执行状态：完成、阻塞、artifact 无效或报告不一致。
+ - Profile：实际 profile、组件或 custom task；未执行则写计划范围。
+ - 范围：workspace/package、features、target、toolchain、changed packages 和 runtime 范围。
+-- 命令：实际 BotGate 命令；未执行则写 `none` 并说明原因。
++- 命令：实际 BotGate 命令；未执行时在计划摘要中写完整计划命令并说明未执行原因。
+ - cwd：实际项目目录；未执行则写计划目录或 `none`。
+ - 退出码：BotGate 原始退出码；未执行则写 `none`。
+ - Blocking：阻断步骤；没有则写 `none`。
+@@ -390,24 +314,6 @@
+ - Artifact：`report.json`、`artifacts.json`、Markdown、日志及 CI 产物路径；未生成则写 `none`。
+ - 精确重跑命令：保持本次 profile、配置和范围；没有则写 `none`。
+ - Next：专项 skill/MCP、环境恢复动作或用户决定；没有则写 `none`。
+-- 未验证项：没有则写 `none`。
++- 未验证项：必须列出本次 profile 未覆盖的维度；`fast` 不评估 coverage 和 runtime 时写“coverage/runtime 未评估”，不得写 `none`。声称工具“未安装/缺失”前必须引用 `doctor`、`tools check` 或日志证据，未覆盖的维度不得写成未安装；未执行时按 Step 3 只输出计划摘要，不罗列其余空字段。
+ 
+ BotGate 捕获到的 stdout/stderr 必须保留在 artifact，不在对话中倾倒；发生截断时明确披露。若用户未要求修复，到报告交付即结束；若用户要求修复，委托对应专项能力并使用相同门禁复验。
+-
+----
+-
+-## 常见错误
+-
+-| 错误 | 修正 |
+-| --- | --- |
+-| 用户只问概念时直接运行门禁 | 进入答疑模式，只读取必要帮助或项目证据 |
+-| 未完成 readiness 和 plan 就执行 | 先确认 CLI、配置、工具、平台、范围和副作用，再等待用户确认 |
+-| 把 `plan`、`tools check` 或 MCP 结果写成通过 | 仅 BotGate `run` 的 report 和 exit code 能形成门禁结论 |
+-| 把非阻断 `failed` 改写为 passed | 保留 failed 状态，单独列入 non-blocking failures |
+-| 把 skipped/blocked/timed-out 写成未发现问题 | 按实际 step status 和 exit code报告未执行或阻塞 |
+-| 读取旧 artifact 未核对运行身份 | 核对 command、cwd、profile、schema、路径和 hash |
+-| 复验时放宽范围 | 保持 profile、配置、toolchain、feature matrix、threshold 和 changed-package 范围 |
+-| 使用 `--no-fail` 或 `continue-on-error` 伪造 required pass | 分开解释 BotGate blocking 和 CI job policy |
+-| 失败后直接调用所有 MCP | 优先使用报告推荐字段，只诊断用户授权的失败组件 |
+-| 在 Skill 中重算阈值或聚合状态 | 保留 BotGate 原始结论，只做解释和路由 |
+-| 倾倒完整日志 | 展示摘要和代表性 finding，完整输出保留在 artifact |
+</pre>
+  </div>
+</div>
+</body>
+</html>

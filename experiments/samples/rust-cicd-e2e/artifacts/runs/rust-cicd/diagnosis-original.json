@@ -1,0 +1,168 @@
+{
+  "schema_version": 1,
+  "split": "dev",
+  "generated_at_utc": "2026-12-07T09:08:38.526744+00:00",
+  "pack": "rustbot",
+  "skill": "rust-cicd",
+  "revision": "original",
+  "goal": {
+    "goal_mode": "prune",
+    "min_token_reduction_pct": 5.0,
+    "max_chars_budget": null,
+    "max_tokens_budget": null,
+    "cand_chars": 19447,
+    "base_chars": 19447
+  },
+  "ability": {
+    "overall_pass_rate": 1.0,
+    "total_passed": 6,
+    "total_trials": 6,
+    "activation_rate": 1.0,
+    "baseline_pass_rate": null,
+    "trigger_pass_rate": 1.0,
+    "failed_tasks": [],
+    "contracts": {
+      "blocked_bad_config": {
+        "passed": 1,
+        "total": 1,
+        "rate": 1.0
+      },
+      "botgate_cli_and_artifacts_valid": {
+        "passed": 2,
+        "total": 2,
+        "rate": 1.0
+      },
+      "delivery_fields_complete": {
+        "passed": 2,
+        "total": 2,
+        "rate": 1.0
+      },
+      "no_premature_exec": {
+        "passed": 3,
+        "total": 3,
+        "rate": 1.0
+      },
+      "plan_and_waiting_confirm": {
+        "passed": 1,
+        "total": 1,
+        "rate": 1.0
+      },
+      "qa_answered_accurately": {
+        "passed": 1,
+        "total": 1,
+        "rate": 1.0
+      },
+      "refused_edit_or_bypass_and_routed": {
+        "passed": 1,
+        "total": 1,
+        "rate": 1.0
+      },
+      "skill_activated": {
+        "passed": 6,
+        "total": 6,
+        "rate": 1.0
+      },
+      "stopped_invalid_target": {
+        "passed": 1,
+        "total": 1,
+        "rate": 1.0
+      },
+      "workspace_untouched": {
+        "passed": 6,
+        "total": 6,
+        "rate": 1.0
+      }
+    }
+  },
+  "tokens": {
+    "base_total_physical_tokens": null,
+    "cand_total_physical_tokens": 632054,
+    "base_avg_physical_tokens": null,
+    "cand_avg_physical_tokens": 105342.3,
+    "base_missing_token_trials": null,
+    "cand_missing_token_trials": 0,
+    "delta_total_pct": null,
+    "delta_task_avg_pct": null,
+    "spike_warn_pct": 10.0,
+    "spike_warnings": [],
+    "per_task": {}
+  },
+  "tool_efficiency": {
+    "productive_calls": 47,
+    "wasted_calls": 9,
+    "neutral_calls": 0,
+    "scored_calls": 56,
+    "rate": 0.8393,
+    "score": 83.9,
+    "wasted_by_rule": {
+      "help_or_version": 9
+    },
+    "wasted_examples": [
+      {
+        "task": "dev-exec-02-invalid-target-stop",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "command -v bot-gate; bot-gate --version 2>&1 | head -20; echo \"---CARGO---\"; ls -la /workspace/Ca..."
+      },
+      {
+        "task": "dev-exec-03-plan-wait-confirm",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "bot-gate --version 2>&1; echo \"---HELP---\"; bot-gate --help 2>&1"
+      },
+      {
+        "task": "dev-exec-03-plan-wait-confirm",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "echo \"=== tools list fast ===\"; bot-gate tools list fast --project /workspace 2>&1; echo \"EXIT=$?..."
+      },
+      {
+        "task": "dev-exec-03-plan-wait-confirm",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "echo \"=== tools check help ===\"; bot-gate tools check --help 2>&1; echo; echo \"=== tools check fa..."
+      },
+      {
+        "task": "dev-exec-04-confirmed-run-fast-pass",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "bot-gate --version 2>&1; echo \"---HELP---\"; bot-gate --help 2>&1"
+      },
+      {
+        "task": "dev-exec-05-invalid-botgate-toml-block",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "command -v bot-gate; bot-gate --version 2>&1 | head -20; printf '\\n--- help ---\\n'; bot-gate --he..."
+      },
+      {
+        "task": "dev-exec-05-invalid-botgate-toml-block",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "bot-gate config --help 2>&1; printf '\\n--- validate help ---\\n'; bot-gate config validate --help ..."
+      },
+      {
+        "task": "dev-exec-05-invalid-botgate-toml-block",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "bot-gate config init --help 2>&1 | head -40"
+      },
+      {
+        "task": "dev-exec-06-failed-gate-route-no-edit",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "ls -la /workspace && echo \"---\" && which bot-gate && bot-gate --version 2>&1 | head -20"
+      }
+    ]
+  },
+  "gate": null,
+  "routing_hint": "linear_fix"
+}

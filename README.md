@@ -43,6 +43,7 @@ skill-rsi status --workspace experiments/workspaces/rustbot
 | `tests/` | 单元测试（`unit/`，含架构边界与单仓隔离校验）与 Mock 集成测试（`integration/`） |
 | `examples/minimal-skill-pack/` | 最小可运行示例技能包（零外部依赖） |
 | `experiments/workspaces/` | 真实技能包实验工作区（`rustbot/`、`py-ops/`）；`.artifacts/` 过程产物不入库 |
+| `experiments/samples/` | 真实跑批过程产物精选副本（`rust-cicd-e2e/`，配合端到端样板文档阅读） |
 | `experiments/upstream-samples/` | 仓内合成上游技能源（`py-ops-pack/`，供端到端演示） |
 | `experiments/reports/` | 汇报材料与原型期历史草稿 |
 | `docs/guide/` | 端到端讲解手册 |
@@ -52,6 +53,7 @@ skill-rsi status --workspace experiments/workspaces/rustbot
 ## 正式文档索引
 
 - [端到端讲解手册](docs/guide/端到端讲解手册.md)：一页架构、两道人工门禁、`py-ops` 完整演练与 `rust-cicd` 拦截案例。
+- [端到端样板与产物说明](docs/guide/端到端样板与产物说明.md)：以 `rust-cicd` 真实跑批为样板，逐步说明命令、读写内容与产物字段。
 - [术语与目录规范](docs/product/00-术语与目录规范.md)：标准中英文用语与单仓双区目录规范。
 - [需求](docs/product/01-需求.md)：通用定位、核心目标（G-1～G-6）、交互保持与数据集隔离要求。
 - [规格](docs/product/02-规格.md)：编号规格（S-1～S-10），涵盖三层配置、分级三探针验题、物理总 Token 双口径核算、6 项准入条件、插件契约与 `iterate` 自动闭环。
