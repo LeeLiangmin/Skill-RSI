@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 import sys
 from dataclasses import dataclass, field
@@ -119,18 +120,23 @@ class PackConfig:
     default_trigger_workspace: dict[str, str] = field(default_factory=dict)
     # pack.toml 中引用但宿主机未提供的 `${NAME}` 路径变量名
     unresolved_path_vars: list[str] = field(default_factory=list)
+    # 受控资产目录（pack.toml 的 [layout] 表，已解析为绝对路径）；缺省为工作区内同名子目录
+    layout: dict[str, Path] = field(default_factory=dict)
 
     def _resolve_artifact_subdir(self, name: str) -> Path:
         """过程产物统一位于 `<workspace>/.artifacts/<name>`。"""
         return self.pack_dir / ".artifacts" / name
 
+    def _layout_dir(self, name: str) -> Path:
+        return self.layout.get(name) or (self.pack_dir / name)
+
     def rel(self, path: Path | str) -> str:
-        """写入状态、清单与报告时使用：工作区内路径转为相对工作区的 POSIX 路径，工作区外保持绝对路径。"""
+        """写入状态、清单与报告时使用：工作区及受控资产目录内的路径转为相对工作区的 POSIX 路径，其余保持绝对路径。"""
         p = Path(path).resolve()
-        try:
-            return p.relative_to(self.pack_dir.resolve()).as_posix()
-        except ValueError:
-            return p.as_posix()
+        roots = [self.pack_dir.resolve()] + [d.resolve() for d in self.layout.values()]
+        if any(p == r or r in p.parents for r in roots):
+            return Path(os.path.relpath(p, self.pack_dir.resolve())).as_posix()
+        return p.as_posix()
 
     def abspath(self, recorded: Path | str) -> Path:
         """读取 `rel()` 写入的路径；旧记录中的绝对路径原样返回。"""
@@ -139,19 +145,19 @@ class PackConfig:
 
     @property
     def datasets_dir(self) -> Path:
-        return self.pack_dir / "datasets"
+        return self._layout_dir("datasets")
 
     @property
     def releases_dir(self) -> Path:
-        return self.pack_dir / "releases"
+        return self._layout_dir("releases")
 
     @property
     def state_dir(self) -> Path:
-        return self.pack_dir / "state"
+        return self._layout_dir("state")
 
     @property
     def deliveries_dir(self) -> Path:
-        return self.pack_dir / "deliveries"
+        return self._layout_dir("deliveries")
 
     @property
     def candidates_dir(self) -> Path:

@@ -173,6 +173,9 @@ def resolve_pack_toml(pack_arg: str = "") -> Path:
     )
 
 
+LAYOUT_KEYS = ("datasets", "state", "releases", "deliveries")
+
+
 def load_pack_config(
     pack_arg: str = "",
     host_cfg: HostConfig | None = None,
@@ -235,6 +238,12 @@ def load_pack_config(
     container_ro = str(im.get("container_readonly_root") or "")
     preserve_ro = [str(x) for x in (im.get("preserve_readonly_subdirs") or [])]
 
+    layout: dict[str, Path] = {}
+    for key, val in (raw.get("layout") or {}).items():
+        if key not in LAYOUT_KEYS:
+            raise ValueError(f"pack.toml 的 [layout] 不支持键 {key!r}（仅支持 {', '.join(LAYOUT_KEYS)}）")
+        layout[key] = _pack_path(str(val))
+
     trig_cfg = raw.get("trigger") or {}
     default_trig_ws = {str(k): str(v) for k, v in (trig_cfg.get("workspace_files") or {}).items()}
 
@@ -295,4 +304,5 @@ def load_pack_config(
         eval_profile=eval_profile,
         default_trigger_workspace=default_trig_ws,
         unresolved_path_vars=unresolved_vars,
+        layout=layout,
     )
