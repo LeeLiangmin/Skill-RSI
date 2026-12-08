@@ -789,6 +789,7 @@ def export_review_pack(
             cand_total=cand_total,
             change_summary=change_summary,
             diff_txt=diff_txt,
+            judge_doc=judge_doc,
         ),
         encoding="utf-8",
     )
@@ -813,6 +814,7 @@ def _render_offline_html_report(
     cand_total: int,
     change_summary: str,
     diff_txt: str,
+    judge_doc: dict[str, Any] | None = None,
 ) -> str:
     """Render self-contained offline HTML review report with zero external CDN dependencies."""
     verdict = str(gate.get("verdict") or "未知")
@@ -853,6 +855,22 @@ def _render_offline_html_report(
             f"<td>{bp_s}</td><td>{cp_s}</td></tr>"
         )
 
+    aq = scorecard.get("artifact_quality_judge")
+    if aq:
+        aq_val = f"{aq.get('baseline_score', 50.0):.1f} → {aq.get('release_score')}"
+        aq_sub = f"冻结胜 {aq['release_wins']} / 平 {aq['ties']} / 原版胜 {aq['original_wins']}（共 {aq['total_pairs']} 对）"
+    else:
+        aq_val, aq_sub = "未运行", "可按需运行 skill-rsi judge"
+    regressions = list((judge_doc or {}).get("reproducible_regressions") or [])
+    regress_html = ""
+    if regressions:
+        items = "".join(f"<li><code>{html.escape(str(t))}</code></li>" for t in regressions)
+        regress_html = (
+            "<div class='section'><h2>双盲评审可复现回归（原版产物更好且正反序一致）</h2>"
+            "<p class='hint'>盲审不否决准入结论；若决定采用，须在裁决时加 <code>--ack-regressions</code> 并在备注中回应这些题目。</p>"
+            f"<ul class='reasons'>{items}</ul></div>"
+        )
+
     reasons_html = ""
     all_reasons = list(gate.get("reasons_reject") or []) + list(gate.get("reasons_insufficient") or [])
     if all_reasons:
@@ -889,6 +907,7 @@ def _render_offline_html_report(
   code, pre {{ font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }}
   pre {{ background: #0f172a; color: #e2e8f0; padding: 14px; border-radius: 8px; overflow-x: auto; font-size: 12px; }}
   .reasons {{ margin: 10px 0 0 18px; color: #991b1b; font-size: 13px; }}
+  .hint {{ margin: 0; color: #475569; font-size: 13px; }}
 </style>
 </head>
 <body>
@@ -902,11 +921,13 @@ def _render_offline_html_report(
     {reasons_html}
   </div>
   <div class="cards">
-    <div class="card"><div class="card-label">触发得分（原版 → 冻结）</div><div class="card-val">{trig_sc.get('original', 0):.1f} → {trig_sc.get('release', 0):.1f}</div><div class="card-sub">{tr_b.get('total_passed', 0)}/{tr_b.get('total_trials', 0)} → {tr_c.get('total_passed', 0)}/{tr_c.get('total_trials', 0)}</div></div>
-    <div class="card"><div class="card-label">执行得分（原版 → 冻结）</div><div class="card-val">{exec_sc.get('original', 0):.1f} → {exec_sc.get('release', 0):.1f}</div><div class="card-sub">{ex_b.get('total_passed', 0)}/{ex_b.get('total_trials', 0)} → {ex_c.get('total_passed', 0)}/{ex_c.get('total_trials', 0)}</div></div>
+    <div class="card"><div class="card-label">触发得分（原版 → 冻结）</div><div class="card-val">{trig_sc.get('original_score', 0):.1f} → {trig_sc.get('release_score', 0):.1f}</div><div class="card-sub">{tr_b.get('total_passed', 0)}/{tr_b.get('total_trials', 0)} → {tr_c.get('total_passed', 0)}/{tr_c.get('total_trials', 0)}</div></div>
+    <div class="card"><div class="card-label">执行得分（原版 → 冻结）</div><div class="card-val">{exec_sc.get('original_score', 0):.1f} → {exec_sc.get('release_score', 0):.1f}</div><div class="card-sub">{ex_b.get('total_passed', 0)}/{ex_b.get('total_trials', 0)} → {ex_c.get('total_passed', 0)}/{ex_c.get('total_trials', 0)}</div></div>
     <div class="card"><div class="card-label">物理总 Token 净降幅</div><div class="card-val">{html.escape(dt_s)}</div><div class="card-sub">单题相对降幅均值：{html.escape(dm_s)}</div></div>
-    <div class="card"><div class="card-label">静态字符与工具效率</div><div class="card-val">{base_total:,} → {cand_total:,}</div><div class="card-sub">工具效率分：{te_sc.get('original', 'N/A')} → {te_sc.get('release', 'N/A')}</div></div>
+    <div class="card"><div class="card-label">静态字符与工具效率</div><div class="card-val">{base_total:,} → {cand_total:,}</div><div class="card-sub">工具效率分：{te_sc.get('original_score', 'N/A')} → {te_sc.get('release_score', 'N/A')}</div></div>
+    <div class="card"><div class="card-label">产物质量分（双盲，基准 50）</div><div class="card-val">{html.escape(aq_val)}</div><div class="card-sub">{html.escape(aq_sub)}</div></div>
   </div>
+  {regress_html}
   <div class="section">
     <h2>关键契约对比（holdout/execution）</h2>
     <table><thead><tr><th>契约键</th><th>原版基线</th><th>冻结版本</th></tr></thead><tbody>{''.join(contract_rows)}</tbody></table>

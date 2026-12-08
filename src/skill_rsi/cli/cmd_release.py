@@ -52,6 +52,7 @@ def register_release_commands(sub: argparse._SubParsersAction[argparse.ArgumentP
     sp_dc.add_argument("--version", default="v1")
     sp_dc.add_argument("--verdict", choices=["adopt", "reject", "retest"], required=True)
     sp_dc.add_argument("--note", default="")
+    sp_dc.add_argument("--ack-regressions", action="store_true", help="确认已审阅留出集双盲评审的可复现回归（采用时存在回归则必填，并须写备注）")
 
     sp_dl = sub.add_parser("deliver", help="导出只读安全 Unified Diff 补丁包（不改写上游只读仓库）")
     add_global_target_flags(sp_dl)

@@ -431,7 +431,7 @@ not_for: &#x27;不替代漏洞审计、许可证策略、依赖升级或源码�
   ]
 }</pre></figure>
 </section>
-<div class="note"><b>审阅改进点：</b>确定性准入全部通过，但留出集双盲评审在 holdout-exec-03、holdout-exec-06、holdout-exec-07 上判原版产物更好且正反序可复现（见步骤 6 的 <code>reproducible_regressions</code>）。盲审只作参考、不能否决，但步骤 7 的裁决备注没有回应这几道题，讲解时可作为改进点提出。</div>
+<div class="note"><b>审阅改进点：</b>确定性准入全部通过，但留出集双盲评审在 holdout-exec-03、holdout-exec-06、holdout-exec-07 上判原版产物更好且正反序可复现（见步骤 6 的 <code>reproducible_regressions</code>）。盲审只作参考、不能否决，但步骤 7 的裁决备注没有回应这几道题。此后版本已把它做成约束：存在可复现回归时，<code>decide --verdict adopt</code> 必须加 <code>--ack-regressions</code> 并写备注。</div>
 <div class="note sys"><b>本页没有的产物：</b><code>ledger.jsonl</code> 只在自动迭代（<code>skill-rsi iterate</code>）路径产生，本例走手动路径，见 rust-cicd 样板；导出包的 <code>raw/</code> 原始文件与其余 6 道逐题对照只在运行机上，样板未收录。状态文件 <code>deliveries[].patch_file</code> 记录的是合仓前的 Windows 旧路径，属于受审计约束的历史记录，未改写。</div>
 <footer>由 <code>python experiments/samples/rust-tree-e2e/build_page.py</code> 生成；样板说明见 <a href="../../experiments/samples/rust-tree-e2e/README.md"><code>rust-tree-e2e/README.md</code></a>。</footer>
 </div></body></html>

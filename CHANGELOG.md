@@ -10,6 +10,11 @@
 - Scaffolded `clauses.md` records the upstream path relative to the workspace instead of a host absolute path.
 - Added architecture checks (package must not reference `experiments/`; workspace relative paths must stay in-repo), hash-lock integrity tests for in-repo experiments, and CI checks for `py-ops` preflight and wheel/sdist exclusion of `experiments/`. CI now runs `pytest`.
 
+### Human gate 2
+- Offline `REPORT.html` now shows the blind A/B artifact quality score and lists `reproducible_regressions`.
+- Fixed offline `REPORT.html` cards reading wrong scorecard keys (trigger/execution scores showed `0.0`, tool efficiency `N/A`).
+- `decide --verdict adopt` refuses to record when the holdout judge reports reproducible regressions, unless `--ack-regressions` is given with a non-empty `--note`; acknowledged tasks are saved as `acknowledged_regressions`.
+
 ## 1.0.0 (2026-12-07)
 
 ### General Availability Release

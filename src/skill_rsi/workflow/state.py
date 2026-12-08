@@ -368,10 +368,22 @@ def record_decision(
     verdict: str,
     note: str = "",
     exports_dir: Path | None = None,
+    reproducible_regressions: list[str] | None = None,
+    ack_regressions: bool = False,
 ) -> dict[str, Any]:
-    """Persist human adoption verdict (`adopt` / `reject` / `retest`) into state and optional export dir."""
+    """Persist human adoption verdict (`adopt` / `reject` / `retest`) into state and optional export dir.
+
+    采用时若留出集双盲评审存在可复现回归，须显式确认（`ack_regressions`）并在备注中回应，否则拒绝记录。
+    """
     if verdict not in {"adopt", "reject", "retest"}:
         raise ValueError(f"无效裁决结果 {verdict!r}（仅支持 adopt / reject / retest）")
+    regressions = list(reproducible_regressions or [])
+    if verdict == "adopt" and regressions and not (ack_regressions and note.strip()):
+        raise ValueError(
+            "留出集双盲评审存在可复现回归（原版产物更好）："
+            + "、".join(regressions)
+            + "。若仍决定采用，请加 --ack-regressions，并在 --note 中说明如何看待这些题目。"
+        )
 
     entry = {
         "version": version,
@@ -380,6 +392,8 @@ def record_decision(
         "target_fingerprint": pack.target.fingerprint,
         "decided_at_utc": datetime.now(timezone.utc).isoformat(),
     }
+    if verdict == "adopt" and regressions:
+        entry["acknowledged_regressions"] = regressions
     state = load_skill_state(pack, skill)
     decisions = list(state.get("decisions") or [])
     decisions.append(entry)

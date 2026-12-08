@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import shlex
 import shutil
 from pathlib import Path
@@ -236,14 +237,24 @@ def cmd_ship(
 def cmd_decide(args: argparse.Namespace) -> int:
     pack = load_pack_from_args(args)
     exp_dir = local_skill_exports_dir(pack, args.skill) / args.version
-    entry = record_decision(
-        pack=pack,
-        skill=args.skill,
-        version=args.version,
-        verdict=args.verdict,
-        note=args.note,
-        exports_dir=exp_dir if exp_dir.is_dir() else None,
-    )
+    judge_path = resolve_existing_local_runs_dir(pack, args.skill) / f"holdout-judge-{args.version}.json"
+    regressions: list[str] = []
+    if judge_path.is_file():
+        regressions = list(json.loads(judge_path.read_text(encoding="utf-8-sig")).get("reproducible_regressions") or [])
+    try:
+        entry = record_decision(
+            pack=pack,
+            skill=args.skill,
+            version=args.version,
+            verdict=args.verdict,
+            note=args.note,
+            exports_dir=exp_dir if exp_dir.is_dir() else None,
+            reproducible_regressions=regressions,
+            ack_regressions=getattr(args, "ack_regressions", False),
+        )
+    except ValueError as exc:
+        print(f"[ERROR] {exc}")
+        return 2
     print(f"[DECIDE] skill={args.skill} version={args.version} verdict={entry['verdict']} note={args.note or '-'}")
     if args.verdict == "reject":
         print(
