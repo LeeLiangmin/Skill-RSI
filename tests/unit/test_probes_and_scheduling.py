@@ -21,7 +21,8 @@ from skill_rsi.evaluation.dataset_probes import evaluate_probe_results  # noqa: 
 from skill_rsi.evaluation.preflight import run_preflight  # noqa: E402
 from skill_rsi.evaluation.static_gate import extract_frontmatter, has_frontmatter_changed  # noqa: E402
 from skill_rsi.runtime.config import load_host_config, load_pack_config  # noqa: E402
-from skill_rsi.strategies.scaffold_generator import init_pack_workspace, init_skill_scaffold  # noqa: E402
+from skill_rsi.strategies.scaffold_generator import init_skill_scaffold  # noqa: E402
+from tests._workspace import init_test_workspace  # noqa: E402
 from skill_rsi.workflow.orchestrator import cmd_dev, cmd_skill  # noqa: E402
 from skill_rsi.workflow.state import load_skill_state  # noqa: E402
 
@@ -33,7 +34,7 @@ class ProbesAndSchedulingTest(unittest.TestCase):
             ext = root / "skills"
             (ext / "fam-skill").mkdir(parents=True)
             (ext / "fam-skill" / "SKILL.md").write_text("---\nname: fam-skill\n---\n# F\n", encoding="utf-8")
-            pack_dir = init_pack_workspace(name="fam-pack", upstream_roots=[str(ext)], out_dir=root / "packs" / "fam-pack")
+            pack_dir = init_test_workspace(name="fam-pack", upstream_roots=[str(ext)], out_dir=root / "packs" / "fam-pack")
             pack = load_pack_config(str(pack_dir / "pack.toml"))
             ds_dir = init_skill_scaffold(
                 pack_name=pack.name,
@@ -142,7 +143,7 @@ class ProbesAndSchedulingTest(unittest.TestCase):
             fm_orig = "---\nname: sched-skill\ndescription: trigger boundary text\n---\n"
             (ext / "sched-skill" / "SKILL.md").write_text(fm_orig + "# Body\nVerbose words.\n", encoding="utf-8")
 
-            pack_dir = init_pack_workspace(name="sched-pack", upstream_roots=[str(ext)], out_dir=root / "packs" / "sched-pack")
+            pack_dir = init_test_workspace(name="sched-pack", upstream_roots=[str(ext)], out_dir=root / "packs" / "sched-pack")
             host_toml = root / "harness.toml"
             host_toml.write_text(f'[executor]\nbackend = "local"\nremote_root = "{(root / "remote").as_posix()}"\n', encoding="utf-8")
             pack = load_pack_config(str(pack_dir / "pack.toml"), host_cfg=load_host_config(host_toml))
@@ -253,7 +254,7 @@ class ProbesAndSchedulingTest(unittest.TestCase):
             ext = root / "skills"
             (ext / "blk-skill").mkdir(parents=True)
             (ext / "blk-skill" / "SKILL.md").write_text("---\nname: blk-skill\n---\n# B\n", encoding="utf-8")
-            pack_dir = init_pack_workspace(name="blk-pack", upstream_roots=[str(ext)], out_dir=root / "packs" / "blk-pack")
+            pack_dir = init_test_workspace(name="blk-pack", upstream_roots=[str(ext)], out_dir=root / "packs" / "blk-pack")
             host_toml = root / "harness.toml"
             host_toml.write_text(f'[executor]\nbackend = "local"\nremote_root = "{(root / "remote").as_posix()}"\n', encoding="utf-8")
             pack = load_pack_config(str(pack_dir / "pack.toml"), host_cfg=load_host_config(host_toml))

@@ -19,7 +19,7 @@ from skill_rsi.evaluation.export_report import _render_offline_html_report, avg_
 from skill_rsi.evaluation.token_metrics import compute_physical_token_comparison  # noqa: E402
 from skill_rsi.execution.suite_runner import local_skill_runs_dir  # noqa: E402
 from skill_rsi.runtime.config import load_pack_config  # noqa: E402
-from skill_rsi.strategies.scaffold_generator import init_pack_workspace  # noqa: E402
+from tests._workspace import init_test_workspace  # noqa: E402
 from skill_rsi.workflow.state import load_skill_state, record_decision  # noqa: E402
 
 SAMPLE_RUNS = REPO_ROOT / "workspaces/rustbot/samples/rust-tree-e2e/artifacts/runs/rust-tree"
@@ -46,7 +46,7 @@ def _workspace(root: Path):
     up = root / "upstream" / "demo-skill"
     up.mkdir(parents=True)
     (up / "SKILL.md").write_text("---\nname: demo-skill\n---\n# Demo\n", encoding="utf-8")
-    ws = init_pack_workspace(name="demo-ws", upstream_roots=[str(up.parent)], out_dir=root / "demo-ws")
+    ws = init_test_workspace(name="demo-ws", upstream_roots=[str(up.parent)], out_dir=root / "demo-ws")
     return ws, load_pack_config(str(ws))
 
 

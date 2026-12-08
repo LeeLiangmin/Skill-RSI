@@ -1,3 +1,5 @@
+schema_version = 2
+
 [pack]
 name = "py-ops"
 description = "Python 运维非 Rust 技能通用跨领域闭环验证工作区"

@@ -28,6 +28,7 @@ from skill_rsi.evaluation.judge import (  # noqa: E402
 )
 from skill_rsi.runtime.config import load_host_config, load_pack_config  # noqa: E402
 from skill_rsi.strategies.cli_plugins import ExternalGeneratorPlugin, ExternalOptimizerPlugin  # noqa: E402
+from skill_rsi.strategies.scaffold_generator import upstream_path_var  # noqa: E402
 from skill_rsi.workflow.orchestrator import cmd_dev, cmd_freeze  # noqa: E402
 
 
@@ -99,10 +100,10 @@ from pathlib import Path
 sys.path.insert(0, {str(SRC_DIR)!r})
 from skill_rsi.strategies.scaffold_generator import init_skill_scaffold
 init_skill_scaffold(
-    pack_name=os.environ["SKILL_HARNESS_PACK"],
-    upstream_skill_dir=Path(os.environ["SKILL_HARNESS_UPSTREAM_DIR"]),
-    datasets_dir=Path(os.environ["SKILL_HARNESS_OUT_DIR"]).parent,
-    skill=os.environ["SKILL_HARNESS_SKILL"],
+    pack_name=os.environ["SKILL_RSI_PACK"],
+    upstream_skill_dir=Path(os.environ["SKILL_RSI_UPSTREAM_DIR"]),
+    datasets_dir=Path(os.environ["SKILL_RSI_OUT_DIR"]).parent,
+    skill=os.environ["SKILL_RSI_SKILL"],
     profile="lite",
     force=True,
 )
@@ -128,7 +129,7 @@ init_skill_scaffold(
             opt_ok_script.write_text(
                 """import os
 from pathlib import Path
-out = Path(os.environ["SKILL_HARNESS_OUT_DIR"])
+out = Path(os.environ["SKILL_RSI_OUT_DIR"])
 out.mkdir(parents=True, exist_ok=True)
 (out / "SKILL.md").write_text("---\\nname: ext-skill\\ndescription: demo\\n---\\n# Ext\\nREQ_ANCHOR\\n", encoding="utf-8")
 """,
@@ -162,7 +163,7 @@ out.mkdir(parents=True, exist_ok=True)
             opt_bad_scripts.write_text(
                 """import os
 from pathlib import Path
-out = Path(os.environ["SKILL_HARNESS_OUT_DIR"])
+out = Path(os.environ["SKILL_RSI_OUT_DIR"])
 (out / "scripts").mkdir(parents=True, exist_ok=True)
 (out / "scripts" / "hack.sh").write_text("echo 1", encoding="utf-8")
 (out / "SKILL.md").write_text("---\\nname: ext-skill\\n---\\nREQ_ANCHOR\\n", encoding="utf-8")
@@ -195,7 +196,8 @@ out = Path(os.environ["SKILL_HARNESS_OUT_DIR"])
                 encoding="utf-8",
             )
 
-            # 1. CLI pack init + skill generate
+            # 1. CLI pack init + skill generate（上游在临时目录，init 写入路径变量）
+            os.environ[upstream_path_var("e2e-pack")] = str(up_root)
             r1 = subprocess.run(
                 [sys.executable, "-m", "skill_rsi", "pack", "init", "--name", "e2e-pack", "--upstream-root", str(up_root), "--out-dir", str(pack_dir)],
                 cwd=str(REPO_ROOT),

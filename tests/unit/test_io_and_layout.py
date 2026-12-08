@@ -18,7 +18,8 @@ from skill_rsi import __version__  # noqa: E402
 from skill_rsi.core import io as fio  # noqa: E402
 from skill_rsi.core.layout import job_name, skill_layout  # noqa: E402
 from skill_rsi.runtime.config import load_pack_config  # noqa: E402
-from skill_rsi.strategies.scaffold_generator import init_pack_workspace, init_skill_scaffold  # noqa: E402
+from skill_rsi.strategies.scaffold_generator import init_skill_scaffold  # noqa: E402
+from tests._workspace import init_test_workspace  # noqa: E402
 from skill_rsi.workflow.admin_flow import cmd_skill  # noqa: E402
 from skill_rsi.workflow.dev_flow import cmd_freeze  # noqa: E402
 from skill_rsi.workflow.ledger import append_ledger_entry, load_ledger  # noqa: E402
@@ -38,7 +39,7 @@ def _workspace(root: Path):
     up = root / "upstream" / "demo-skill"
     up.mkdir(parents=True)
     (up / "SKILL.md").write_bytes(SKILL_MD.encode("utf-8"))
-    ws = init_pack_workspace(name="demo-ws", upstream_roots=[str(up.parent)], out_dir=root / "demo-ws")
+    ws = init_test_workspace(name="demo-ws", upstream_roots=[str(up.parent)], out_dir=root / "demo-ws")
     pack = load_pack_config(str(ws))
     init_skill_scaffold(
         pack_name=pack.name,

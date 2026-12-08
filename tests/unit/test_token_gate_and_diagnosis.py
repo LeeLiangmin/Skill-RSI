@@ -22,7 +22,8 @@ from skill_rsi.evaluation.gate import evaluate_six_rule_gate  # noqa: E402
 from skill_rsi.evaluation.token_metrics import compute_physical_token_comparison  # noqa: E402
 from skill_rsi.runtime.config import GoalSpec, load_pack_config, resolve_skill_goal  # noqa: E402
 from skill_rsi.strategies.gepa import CandidateNode, pick_best_candidate, run_gepa_evolution  # noqa: E402
-from skill_rsi.strategies.scaffold_generator import init_pack_workspace, init_skill_scaffold  # noqa: E402
+from skill_rsi.strategies.scaffold_generator import init_skill_scaffold  # noqa: E402
+from tests._workspace import init_test_workspace  # noqa: E402
 
 
 def _make_summary(task_toks: dict[str, list[int]], pass_all: bool = True, missing: int = 0, avg_cost: float = 0.002) -> dict:
@@ -166,7 +167,7 @@ class TokenGateAndDiagnosisTest(unittest.TestCase):
             ext = root / "skills"
             (ext / "gskill").mkdir(parents=True)
             (ext / "gskill" / "SKILL.md").write_text("---\nname: gskill\n---\n# G\n", encoding="utf-8")
-            pack_dir = init_pack_workspace(name="gpack", upstream_roots=[str(ext)], out_dir=root / "packs" / "gpack")
+            pack_dir = init_test_workspace(name="gpack", upstream_roots=[str(ext)], out_dir=root / "packs" / "gpack")
             pack = load_pack_config(str(pack_dir / "pack.toml"))
             ds_dir = init_skill_scaffold(
                 pack_name=pack.name,

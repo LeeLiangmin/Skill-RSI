@@ -8,6 +8,16 @@ import re
 import tomllib
 from pathlib import Path
 
+from skill_rsi.core.config_schema import (
+    HOST_MAP_TABLES,
+    HOST_SCHEMA,
+    PACK_SCHEMA,
+    ConfigError,
+    WorkspaceNotFoundError,
+    config_schema_version,
+    deprecation_notice,
+    validate_config,
+)
 from skill_rsi.core.defaults import DEFAULT_API_BASE, DEFAULT_META_MODEL, DEFAULT_SUBJECT_MODEL
 from skill_rsi.core.models import (
     GoalSpec,
@@ -30,6 +40,8 @@ __all__ = [
     "TargetSpec",
     "slugify_fingerprint",
     "resolve_skill_goal",
+    "find_host_config_path",
+    "read_config_file",
     "load_host_config",
     "resolve_pack_toml",
     "load_pack_config",
@@ -85,29 +97,66 @@ def resolve_skill_goal(pack: PackConfig, skill: str) -> GoalSpec:
     return goal
 
 
-def _find_host_config_path(explicit_path: Path | None) -> Path | None:
+def find_host_config_path(explicit_path: Path | None = None) -> Path | None:
+    """宿主配置依次取 `--host-config`、`SKILL_RSI_CONFIG`、`~/.config/skill-rsi/config.toml`，取到第一个即停止。
+
+    弃用位置（`SKILL_HARNESS_CONFIG`、当前目录的 `harness.toml`）在 `v2.x` 中仍生效并提示弃用。
+    """
     if explicit_path is not None:
-        return explicit_path
-    for env_key in ("SKILL_RSI_CONFIG", "SKILL_HARNESS_CONFIG"):
-        env_p = os.environ.get(env_key, "").strip()
-        if env_p:
-            return Path(env_p)
+        if not Path(explicit_path).is_file():
+            raise ConfigError(f"--host-config 指定的宿主配置不存在: {explicit_path}")
+        return Path(explicit_path)
+    env_p = os.environ.get("SKILL_RSI_CONFIG", "").strip()
+    if env_p:
+        if not Path(env_p).is_file():
+            raise ConfigError(f"SKILL_RSI_CONFIG 指定的宿主配置不存在: {env_p}")
+        return Path(env_p)
+    legacy_env = os.environ.get("SKILL_HARNESS_CONFIG", "").strip()
+    if legacy_env:
+        deprecation_notice("环境变量 SKILL_HARNESS_CONFIG 已弃用，请改用 SKILL_RSI_CONFIG")
+        return Path(legacy_env)
     user_cfg = Path.home() / ".config" / "skill-rsi" / "config.toml"
     if user_cfg.is_file():
         return user_cfg
     cwd_cfg = Path.cwd() / "harness.toml"
     if cwd_cfg.is_file():
+        deprecation_notice(f"当前目录的 harness.toml 已弃用（{cwd_cfg}），请改用 --host-config 或 SKILL_RSI_CONFIG")
         return cwd_cfg
     return None
 
 
+def read_config_file(path: Path, kind: str) -> dict:
+    """读取并校验配置文件（`kind`：`host` 或 `pack`），返回解析后的 TOML。"""
+    try:
+        raw = tomllib.loads(Path(path).read_text(encoding="utf-8"))
+    except tomllib.TOMLDecodeError as exc:
+        raise ConfigError(f"{path}: TOML 语法错误: {exc}") from exc
+    if kind == "host":
+        errors = validate_config(raw, HOST_SCHEMA, path, HOST_MAP_TABLES)
+    else:
+        errors = validate_config(raw, PACK_SCHEMA, path)
+    if errors:
+        raise ConfigError("配置校验未通过：\n  " + "\n  ".join(errors))
+    config_schema_version(raw, path)
+    if kind == "pack" and "target" in raw:
+        deprecation_notice(f"{path} 的 [target] 节名已弃用，请改为 [subject]")
+    return raw
+
+
+def _apply_env_overrides(hc: HostConfig) -> None:
+    """环境变量覆盖：优先级高于宿主配置与工作区配置，低于命令行参数。"""
+    env_distro = os.environ.get("SKILL_RSI_WSL_DISTRO", "").strip()
+    if env_distro:
+        hc.wsl_distro = env_distro
+
+
 def load_host_config(explicit_path: Path | None = None) -> HostConfig:
     """Load global host backend configuration without source-repo path assumptions."""
-    cfg_path = _find_host_config_path(explicit_path)
+    cfg_path = find_host_config_path(explicit_path)
     hc = HostConfig(price_file=get_default_price_file())
 
     if cfg_path is not None and cfg_path.is_file():
-        raw = tomllib.loads(cfg_path.read_text(encoding="utf-8"))
+        raw = read_config_file(cfg_path, "host")
         ex = raw.get("executor") or {}
         hc.backend = str(ex.get("backend", hc.backend))
         hc.wsl_distro = str(ex.get("wsl_distro", hc.wsl_distro))
@@ -122,9 +171,7 @@ def load_host_config(explicit_path: Path | None = None) -> HostConfig:
             hc.price_file = pp if pp.is_absolute() else (cfg_path.parent / pp).resolve()
         hc.paths = {str(k): str(v) for k, v in (raw.get("paths") or {}).items()}
 
-    env_distro = os.environ.get("SKILL_RSI_WSL_DISTRO", "").strip()
-    if env_distro:
-        hc.wsl_distro = env_distro
+    _apply_env_overrides(hc)
     return hc
 
 
@@ -146,7 +193,7 @@ def _resolve_explicit_pack_toml(pack_arg: str) -> Path:
         if candidate.is_file():
             return candidate.resolve()
 
-    raise FileNotFoundError(
+    raise WorkspaceNotFoundError(
         f"未找到实验工作区配置文件: {pack_arg!r}（请传入 --workspace <工作区目录或 pack.toml 路径>）"
     )
 
@@ -167,13 +214,10 @@ def resolve_pack_toml(pack_arg: str = "") -> Path:
         if cand.is_file():
             return cand
 
-    raise FileNotFoundError(
+    raise WorkspaceNotFoundError(
         "未指定实验工作区，且当前目录及上级目录均未找到 pack.toml。"
         "请传入 --workspace <dir|pack.toml> 或设置环境变量 SKILL_RSI_WORKSPACE。"
     )
-
-
-LAYOUT_KEYS = ("datasets", "state", "releases", "deliveries")
 
 
 def load_pack_config(
@@ -186,7 +230,7 @@ def load_pack_config(
 ) -> PackConfig:
     toml_path = resolve_pack_toml(pack_arg)
     pack_dir = toml_path.parent
-    raw = tomllib.loads(toml_path.read_text(encoding="utf-8"))
+    raw = read_config_file(toml_path, "pack")
 
     hc = host_cfg or load_host_config()
     if "executor" in raw:
@@ -196,6 +240,7 @@ def load_pack_config(
         hc.remote_root = str(ex.get("remote_root", hc.remote_root))
         hc.venv_dir = str(ex.get("venv_dir", hc.venv_dir))
         hc.secrets_env_file = str(ex.get("secrets_env_file", hc.secrets_env_file))
+        _apply_env_overrides(hc)
     if override_secrets_file:
         hc.secrets_env_file = override_secrets_file
 
@@ -203,8 +248,6 @@ def load_pack_config(
     name = str(pk.get("name") or pack_dir.name)
     desc = str(pk.get("description") or "")
     eval_profile = str(pk.get("eval_profile") or "standard").strip().lower()
-    if eval_profile not in {"standard", "lite"}:
-        raise ValueError(f"pack.toml 中 eval_profile 无效: {eval_profile!r}（仅支持 'standard' 或 'lite'）")
 
     gl = raw.get("goal") or {}
     goal = GoalSpec(
@@ -213,7 +256,10 @@ def load_pack_config(
         max_chars_budget=int(gl["max_chars_budget"]) if gl.get("max_chars_budget") is not None else None,
         max_tokens_budget=int(gl["max_tokens_budget"]) if gl.get("max_tokens_budget") is not None else None,
     )
-    goal.validate()
+    try:
+        goal.validate()
+    except ValueError as exc:
+        raise ConfigError(f"{toml_path}: [goal] {exc}") from exc
 
     up = raw.get("upstream") or {}
     raw_roots = up.get("roots") or []
@@ -240,8 +286,6 @@ def load_pack_config(
 
     layout: dict[str, Path] = {}
     for key, val in (raw.get("layout") or {}).items():
-        if key not in LAYOUT_KEYS:
-            raise ValueError(f"pack.toml 的 [layout] 不支持键 {key!r}（仅支持 {', '.join(LAYOUT_KEYS)}）")
         layout[key] = _pack_path(str(val))
 
     trig_cfg = raw.get("trigger") or {}

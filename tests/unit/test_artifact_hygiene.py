@@ -14,10 +14,12 @@ SRC_DIR = REPO_ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
+from skill_rsi.core.config_schema import ConfigError  # noqa: E402
 from skill_rsi.evaluation.export_report import export_review_pack  # noqa: E402
 from skill_rsi.execution.suite_runner import job_name, local_skill_runs_dir  # noqa: E402
 from skill_rsi.runtime.config import load_pack_config  # noqa: E402
-from skill_rsi.strategies.scaffold_generator import init_pack_workspace, init_skill_scaffold  # noqa: E402
+from skill_rsi.strategies.scaffold_generator import init_skill_scaffold  # noqa: E402
+from tests._workspace import init_test_workspace  # noqa: E402
 from skill_rsi.workflow.dev_flow import cmd_dev  # noqa: E402
 from skill_rsi.workflow.state import deliver_release_patch, load_skill_state, record_decision, rotate_holdout_to_dev  # noqa: E402
 
@@ -29,7 +31,7 @@ def _workspace(root: Path):
     up = root / "upstream" / "demo-skill"
     up.mkdir(parents=True)
     (up / "SKILL.md").write_text(SKILL_MD, encoding="utf-8")
-    ws = init_pack_workspace(name="demo-ws", upstream_roots=[str(up.parent)], out_dir=root / "demo-ws")
+    ws = init_test_workspace(name="demo-ws", upstream_roots=[str(up.parent)], out_dir=root / "demo-ws")
     pack = load_pack_config(str(ws))
     init_skill_scaffold(
         pack_name=pack.name,
@@ -155,9 +157,7 @@ class WorkspaceLayoutTest(unittest.TestCase):
             ws, _ = _workspace(root / "workspaces")
             toml = ws / "pack.toml"
             toml.write_text(
-                toml.read_text(encoding="utf-8")
-                + '\n[layout]\ndatasets = "../../datasets/demo-ws"\nstate = "deliverables/state"\n'
-                'releases = "deliverables/releases"\ndeliveries = "deliverables/deliveries"\n',
+                toml.read_text(encoding="utf-8").replace("[layout]\n", '[layout]\ndatasets = "../../datasets/demo-ws"\n'),
                 encoding="utf-8",
             )
             pack = load_pack_config(str(ws))
@@ -190,6 +190,6 @@ class WorkspaceLayoutTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             ws, _ = _workspace(Path(tmp))
             toml = ws / "pack.toml"
-            toml.write_text(toml.read_text(encoding="utf-8") + '\n[layout]\nruns = "x"\n', encoding="utf-8")
-            with self.assertRaises(ValueError):
+            toml.write_text(toml.read_text(encoding="utf-8").replace("[layout]\n", '[layout]\nruns = "x"\n'), encoding="utf-8")
+            with self.assertRaisesRegex(ConfigError, r"\[layout\] 未知键 'runs'"):
                 load_pack_config(str(ws))

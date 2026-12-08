@@ -21,7 +21,8 @@ from skill_rsi.evaluation.gate import evaluate_six_rule_gate  # noqa: E402
 from skill_rsi.execution.suite_runner import local_skill_runs_dir  # noqa: E402
 from skill_rsi.runtime.config import load_pack_config  # noqa: E402
 from skill_rsi.strategies.protocol import OptimizedCandidateResult  # noqa: E402
-from skill_rsi.strategies.scaffold_generator import init_pack_workspace, init_skill_scaffold  # noqa: E402
+from skill_rsi.strategies.scaffold_generator import init_skill_scaffold  # noqa: E402
+from tests._workspace import init_test_workspace  # noqa: E402
 from skill_rsi.workflow.ledger import load_ledger  # noqa: E402
 from skill_rsi.workflow.rsi_controller import IterateConfig, run_rsi_iterate  # noqa: E402
 from skill_rsi.workflow.state import lock_skill_dataset  # noqa: E402
@@ -35,7 +36,7 @@ def _setup_locked_workspace(root: Path, skill: str = "iter-skill"):
         f"---\nname: {skill}\ndescription: Iter test skill.\n---\n# {skill}\nANCHOR_KEEP\nREDUNDANT_TEXT\n",
         encoding="utf-8",
     )
-    ws_dir = init_pack_workspace(name="iter-ws", upstream_roots=[str(up)], out_dir=root / "iter-ws")
+    ws_dir = init_test_workspace(name="iter-ws", upstream_roots=[str(up)], out_dir=root / "iter-ws")
     pack = load_pack_config(str(ws_dir))
     ds_dir = init_skill_scaffold(
         pack_name=pack.name,

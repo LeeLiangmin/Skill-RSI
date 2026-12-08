@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 from typing import Any, Callable
 
+from skill_rsi.core import io as fio
 from skill_rsi.core.defaults import DEFAULT_API_BASE, DEFAULT_META_MODEL, DEFAULT_SUBJECT_MODEL
 from skill_rsi.core.layout import remote_datasets_root_rel, remote_upstream_root_rel, skill_layout
 from skill_rsi.evaluation.preflight import run_preflight
@@ -19,6 +20,7 @@ from skill_rsi.execution.suite_runner import (
     run_single_suite,
 )
 from skill_rsi.runtime.config import PackConfig, load_host_config, load_pack_config, resolve_skill_goal
+from skill_rsi.runtime.effective_config import CLI_OVERRIDES, describe_effective_config, format_effective_config
 from skill_rsi.runtime.env_manager import build_layered_images, run_env_doctor, run_env_prune, run_env_setup
 from skill_rsi.runtime.executor import make_executor, sync_pack_workspace
 from skill_rsi.strategies.cli_plugins import ExternalGeneratorPlugin
@@ -183,7 +185,12 @@ def cmd_image(args: argparse.Namespace) -> int:
 def cmd_pack(args: argparse.Namespace) -> int:
     action = str(getattr(args, "workspace_action", "") or getattr(args, "pack_action", "") or "").strip()
     if action == "init":
-        out_dir = Path(args.out_dir) if args.out_dir else (Path.cwd() / args.name)
+        if args.out_dir:
+            out_dir = Path(args.out_dir)
+        elif (Path.cwd() / "workspaces").is_dir():
+            out_dir = Path.cwd() / "workspaces" / args.name
+        else:
+            out_dir = Path.cwd() / args.name
         init_pack_workspace(
             name=args.name,
             upstream_roots=args.upstream_root,
@@ -192,7 +199,6 @@ def cmd_pack(args: argparse.Namespace) -> int:
             agent=args.agent or "opencode",
             model=args.model or DEFAULT_SUBJECT_MODEL,
             description=args.description,
-            repo_root=None,
         )
         return 0
     if action == "list":
@@ -211,6 +217,18 @@ def cmd_pack(args: argparse.Namespace) -> int:
                 else "-"
             )
             print(f"  {sname:26s} datasets={has_ds:12s} releases={has_rel:8s} src={spath}")
+        return 0
+    if action == "config":
+        pack = load_pack_from_args(args)
+        doc = describe_effective_config(
+            pack,
+            host_config_arg=str(getattr(args, "host_config", "") or ""),
+            cli={k: str(getattr(args, k, "") or "") for k in CLI_OVERRIDES},
+        )
+        if args.json:
+            print(fio.dumps_json(doc), end="")
+        else:
+            print(format_effective_config(doc))
         return 0
     raise ValueError(f"未知 workspace/pack 子命令: {action}")
 

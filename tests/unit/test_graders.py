@@ -41,7 +41,8 @@ from skill_rsi.strategies.gepa import (  # noqa: E402
     run_gepa_evolution,
     select_minibatch,
 )
-from skill_rsi.strategies.scaffold_generator import init_pack_workspace, init_skill_scaffold  # noqa: E402
+from skill_rsi.strategies.scaffold_generator import init_skill_scaffold  # noqa: E402
+from tests._workspace import init_test_workspace  # noqa: E402
 from skill_rsi.workflow.state import (  # noqa: E402
     deliver_release_patch,
     infer_skill_status,
@@ -579,7 +580,7 @@ mod tests {
             (ext_skills / "sql-tune").mkdir(parents=True)
             (ext_skills / "sql-tune" / "SKILL.md").write_text("---\nname: sql-tune\n---\n# SQL\n", encoding="utf-8")
 
-            pack_dir = init_pack_workspace(
+            pack_dir = init_test_workspace(
                 name="ext-demo",
                 upstream_roots=[str(ext_skills)],
                 agent="codex",
@@ -600,7 +601,7 @@ mod tests {
             (ext / "py-lint").mkdir(parents=True)
             (ext / "py-lint" / "SKILL.md").write_text("---\nname: py-lint\n---\n# Lint\n", encoding="utf-8")
 
-            pack_dir = init_pack_workspace(
+            pack_dir = init_test_workspace(
                 name="multi-target",
                 upstream_roots=[str(ext)],
                 agent="opencode",
@@ -629,7 +630,7 @@ mod tests {
                 "---\nname: py-audit\ndescription: Audit python packages.\n---\n# Py Audit\n## Step 1\n",
                 encoding="utf-8",
             )
-            pack_dir = init_pack_workspace(
+            pack_dir = init_test_workspace(
                 name="py-pack",
                 upstream_roots=[str(ext)],
                 out_dir=root / "packs" / "py-pack",
@@ -666,7 +667,7 @@ mod tests {
             ext = root / "skills"
             (ext / "doc-gen").mkdir(parents=True)
             (ext / "doc-gen" / "SKILL.md").write_text("---\nname: doc-gen\n---\n# Doc\n", encoding="utf-8")
-            pack_dir = init_pack_workspace(name="doc-pack", upstream_roots=[str(ext)], out_dir=root / "packs" / "doc-pack")
+            pack_dir = init_test_workspace(name="doc-pack", upstream_roots=[str(ext)], out_dir=root / "packs" / "doc-pack")
             pack = load_pack_config(str(pack_dir / "pack.toml"))
             ds_dir = init_skill_scaffold(
                 pack_name=pack.name,
@@ -704,7 +705,7 @@ mod tests {
             (ext / "api-check" / "scripts").mkdir()
             (ext / "api-check" / "scripts" / "run.sh").write_text("#!/bin/sh\necho ok\n", encoding="utf-8")
 
-            pack_dir = init_pack_workspace(name="api-pack", upstream_roots=[str(ext)], out_dir=root / "packs" / "api-pack")
+            pack_dir = init_test_workspace(name="api-pack", upstream_roots=[str(ext)], out_dir=root / "packs" / "api-pack")
             pack = load_pack_config(str(pack_dir / "pack.toml"))
 
             row0 = infer_skill_status(pack, "api-check")

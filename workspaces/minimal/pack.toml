@@ -1,3 +1,5 @@
+schema_version = 2
+
 [pack]
 name = "minimal"
 description = "Minimal self-contained example workspace for skill-rsi"

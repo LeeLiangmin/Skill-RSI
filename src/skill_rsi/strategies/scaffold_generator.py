@@ -2,23 +2,27 @@
 
 from __future__ import annotations
 
+import json
 import os
 import re
 from pathlib import Path
 from typing import Any
 
 from skill_rsi.core import io as fio
+from skill_rsi.core.config_schema import CURRENT_CONFIG_SCHEMA_VERSION
 from skill_rsi.core.defaults import DEFAULT_API_BASE, DEFAULT_META_MODEL, DEFAULT_SUBJECT_MODEL
-from skill_rsi.core.models import ARTIFACT_SUBDIRS, ARTIFACTS_DIRNAME
+from skill_rsi.core.models import ARTIFACTS_DIRNAME
 
 from .protocol import GeneratedSuiteResult
 
 EXCLUDED_SKILL_DIRS = {"scripts", "evals", "__pycache__", ".git"}
 
 PACK_TOML_TEMPLATE = """\
+schema_version = {schema_version}
+
 [pack]
-name = "{name}"
-description = "{description}"
+name = {name}
+description = {description}
 eval_profile = "standard"
 
 [goal]
@@ -26,20 +30,26 @@ goal_mode = "prune"
 min_token_reduction_pct = 5.0
 
 [upstream]
-# 支持任意包含 `<skill>/SKILL.md` 子目录的本地路径列表（相对本 pack.toml 或绝对路径）
+# 包含 `<skill>/SKILL.md` 子目录的只读路径列表：相对本 pack.toml，或以 `${{NAME}}` 路径变量引用仓外目录
 roots = [{roots_toml}]
 commit = "HEAD"
 
+[layout]
+# 受控资产位置（相对本 pack.toml）；题集使用默认位置 datasets/
+state = "deliverables/state"
+releases = "deliverables/releases"
+deliveries = "deliverables/deliveries"
+
 [image]
-tag = "{base_image}"
+tag = {base_image}
 digest = ""
 # 如需自定义项目工具链镜像，取消下方注释并提供 docker/Dockerfile
 # dockerfile = "docker/Dockerfile"
 
 [subject]
 # 内置预设：opencode | claude_code | codex | gemini_cli | qwen_code | custom
-preset = "{agent}"
-model = "{model}"
+preset = {agent}
+model = {model}
 default_api_base = "{api_base}"
 
 [meta_llm]
@@ -49,6 +59,25 @@ judge_model = "{meta_model}"
 api_base_env = "OPENAI_BASE_URL"
 api_key_env = "OPENAI_API_KEY"
 default_api_base = "{api_base}"
+"""
+
+
+WORKSPACE_README_TEMPLATE = """\
+# {name}
+
+{description}
+
+## 目录
+
+- `pack.toml`：工作区配置。
+- `datasets/<skill>/`：题集，人工审题并锁版后受哈希锁约束。
+- `deliverables/state/`、`deliverables/releases/`、`deliverables/deliveries/`：技能状态、冻结版本与交付补丁。
+- `docker/`：可选的项目工具链镜像定义。
+- `{artifacts}/`：过程产物（候选、运行记录、审阅包、归档），首次写入时创建，不入库。
+
+## 上游
+
+{upstream_note}
 """
 
 
@@ -315,6 +344,24 @@ def init_skill_scaffold(
     return ds_dir
 
 
+def upstream_path_var(pack_name: str, index: int = 0) -> str:
+    """仓外上游的路径变量名：`SKILL_RSI_<PACK>_ROOT`，第 2 个起加序号后缀。"""
+    base = "SKILL_RSI_" + re.sub(r"[^A-Za-z0-9]+", "_", pack_name).strip("_").upper() + "_ROOT"
+    return base if index == 0 else f"{base}_{index + 1}"
+
+
+def _git_root(path: Path) -> Path | None:
+    for parent in (path, *path.parents):
+        if (parent / ".git").exists():
+            return parent
+    return None
+
+
+def _toml_str(value: str) -> str:
+    # JSON 字符串转义与 TOML 基本字符串兼容
+    return json.dumps(value, ensure_ascii=False)
+
+
 def init_pack_workspace(
     name: str,
     upstream_roots: list[str],
@@ -323,53 +370,64 @@ def init_pack_workspace(
     agent: str = "opencode",
     model: str = DEFAULT_SUBJECT_MODEL,
     description: str = "",
-    repo_root: Path | None = None,
 ) -> Path:
+    """新建与仓内项目结构相同的工作区。
+
+    上游位于工作区内，或与工作区同属一个 git 仓库时写相对路径；否则写路径变量
+    `${SKILL_RSI_<PACK>_ROOT}` 并输出设置示例。`pack.toml` 中不写宿主机绝对路径。
+    `.artifacts/` 在首次写入过程产物时创建。
+    """
     pack_dir = out_dir.resolve()
     pack_toml = pack_dir / "pack.toml"
     if pack_toml.exists():
         raise FileExistsError(f"技能包配置已存在: {pack_toml}")
 
-    for sub in ("datasets", "state", "releases", "deliveries", "docker"):
-        d = pack_dir / sub
-        d.mkdir(parents=True, exist_ok=True)
-        fio.write_text(d / ".gitkeep", "")
-    for sub in ARTIFACT_SUBDIRS:
-        d = pack_dir / ARTIFACTS_DIRNAME / sub
-        d.mkdir(parents=True, exist_ok=True)
-        fio.write_text(d / ".gitkeep", "")
+    repo = _git_root(pack_dir)
+    roots_toml: list[str] = []
+    path_vars: dict[str, Path] = {}
+    for r in upstream_roots:
+        rp = Path(r).resolve()
+        if rp.is_relative_to(pack_dir) or (repo is not None and rp.is_relative_to(repo)):
+            roots_toml.append(_toml_str(Path(os.path.relpath(rp, pack_dir)).as_posix()))
+        else:
+            var = upstream_path_var(name, len(path_vars))
+            path_vars[var] = rp
+            roots_toml.append(_toml_str("${" + var + "}"))
+
+    desc = description or f"{name} 技能精简与评测工作空间"
+    for sub in ("datasets", "deliverables/state", "deliverables/releases", "deliverables/deliveries", "docker"):
+        fio.write_text(pack_dir / sub / ".gitkeep", "")
     gi = pack_dir / ".gitignore"
     if not gi.exists():
         fio.write_text(gi, f"{ARTIFACTS_DIRNAME}/\n__pycache__/\n*.pyc\n")
-
-    rel_roots: list[str] = []
-    for r in upstream_roots:
-        rp = Path(r).resolve()
-        try:
-            rel = rp.relative_to(pack_dir).as_posix()
-        except ValueError:
-            rel = ""
-            if repo_root is not None:
-                try:
-                    rel = Path(*([".."] * len(pack_dir.relative_to(repo_root).parts)), rp.relative_to(repo_root)).as_posix()
-                except ValueError:
-                    rel = ""
-            if not rel:
-                rel = rp.as_posix()
-        rel_roots.append(f'"{rel}"')
+    if path_vars:
+        upstream_note = "上游位于仓外，`pack.toml` 通过路径变量引用：" + "、".join(f"`${{{v}}}`" for v in path_vars) + "。"
+    else:
+        upstream_note = "上游路径相对本工作区写在 `pack.toml` 的 `[upstream].roots` 中。"
+    readme = pack_dir / "README.md"
+    if not readme.exists():
+        fio.write_text(readme, WORKSPACE_README_TEMPLATE.format(
+            name=name, description=desc, upstream_note=upstream_note, artifacts=ARTIFACTS_DIRNAME
+        ))
 
     content = PACK_TOML_TEMPLATE.format(
-        name=name,
-        description=description or f"{name} 技能精简与评测工作空间",
-        roots_toml=", ".join(rel_roots),
-        base_image=base_image,
-        agent=agent,
-        model=model,
+        schema_version=CURRENT_CONFIG_SCHEMA_VERSION,
+        name=_toml_str(name),
+        description=_toml_str(desc),
+        roots_toml=", ".join(roots_toml),
+        base_image=_toml_str(base_image),
+        agent=_toml_str(agent),
+        model=_toml_str(model),
         api_base=DEFAULT_API_BASE,
         meta_model=DEFAULT_META_MODEL,
     )
     fio.write_text(pack_toml, content)
-    print(f"[PACK_INIT] 已创建通用技能包工作空间: {pack_dir}")
+    print(f"[PACK_INIT] 已创建工作区: {pack_dir}")
+    for var, rp in path_vars.items():
+        print(f"[PACK_INIT] 上游位于仓外，请设置路径变量 {var}（或写入宿主配置的 [paths] 表）：")
+        print(f'  PowerShell: $env:{var} = "{rp}"')
+        print(f'  bash/zsh:   export {var}="{rp.as_posix()}"')
+        print(f'  config.toml [paths]: {var} = {_toml_str(rp.as_posix())}')
     return pack_dir
 
 

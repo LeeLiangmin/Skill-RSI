@@ -13,7 +13,6 @@ from .defaults import DEFAULT_API_BASE, DEFAULT_META_MODEL, DEFAULT_SUBJECT_MODE
 
 # 过程产物根目录名（工作区内，不入库）
 ARTIFACTS_DIRNAME = ".artifacts"
-ARTIFACT_SUBDIRS = ("candidates", "runs", "exports", "archive")
 
 
 def _default_price_file() -> Path:

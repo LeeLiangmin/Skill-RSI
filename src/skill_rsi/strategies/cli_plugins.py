@@ -14,6 +14,15 @@ from skill_rsi.evaluation.static_gate import evaluate_static_gate
 from .protocol import GeneratedSuiteResult, OptimizedCandidateResult
 
 
+def _plugin_env(values: dict[str, str]) -> dict[str, str]:
+    """传给插件的环境变量：`SKILL_RSI_<KEY>`；`v2.x` 同时传入弃用的 `SKILL_HARNESS_<KEY>`，`v3.0` 删除。"""
+    env = os.environ.copy()
+    for key, val in values.items():
+        env[f"SKILL_RSI_{key}"] = val
+        env[f"SKILL_HARNESS_{key}"] = val
+    return env
+
+
 def _format_cmd(cmd_template: str, mapping: dict[str, str]) -> list[str]:
     rendered = cmd_template
     for k, v in mapping.items():
@@ -48,13 +57,14 @@ class ExternalGeneratorPlugin:
             raise FileExistsError(f"技能数据集已存在: {out_ds / 'manifest.json'}（如需覆盖请传 --force）")
         out_ds.mkdir(parents=True, exist_ok=True)
 
-        env = os.environ.copy()
-        env["SKILL_HARNESS_PACK"] = pack_name
-        env["SKILL_HARNESS_SKILL"] = skill
-        env["SKILL_HARNESS_UPSTREAM_DIR"] = str(upstream_skill_dir.resolve())
-        env["SKILL_HARNESS_OUT_DIR"] = str(out_ds)
-        env["SKILL_HARNESS_SKILL_TYPE"] = skill_type
-        env["SKILL_HARNESS_PROFILE"] = profile
+        env = _plugin_env({
+            "PACK": pack_name,
+            "SKILL": skill,
+            "UPSTREAM_DIR": str(upstream_skill_dir.resolve()),
+            "OUT_DIR": str(out_ds),
+            "SKILL_TYPE": skill_type,
+            "PROFILE": profile,
+        })
 
         argv = _format_cmd(
             self.plugin_cmd,
@@ -119,13 +129,14 @@ class ExternalOptimizerPlugin:
         out_cand_dir = out_cand_dir.resolve()
         out_cand_dir.mkdir(parents=True, exist_ok=True)
 
-        env = os.environ.copy()
-        env["SKILL_HARNESS_SKILL"] = skill
-        env["SKILL_HARNESS_ORIG_DIR"] = str(orig_dir.resolve())
-        env["SKILL_HARNESS_OUT_DIR"] = str(out_cand_dir)
-        env["SKILL_HARNESS_REVISION"] = revision
-        env["SKILL_HARNESS_DIAGNOSIS"] = str(diagnosis_path.resolve()) if diagnosis_path else ""
-        env["SKILL_HARNESS_SEED_DIR"] = str(seed_cand_dir.resolve()) if seed_cand_dir else ""
+        env = _plugin_env({
+            "SKILL": skill,
+            "ORIG_DIR": str(orig_dir.resolve()),
+            "OUT_DIR": str(out_cand_dir),
+            "REVISION": revision,
+            "DIAGNOSIS": str(diagnosis_path.resolve()) if diagnosis_path else "",
+            "SEED_DIR": str(seed_cand_dir.resolve()) if seed_cand_dir else "",
+        })
 
         argv = _format_cmd(
             self.plugin_cmd,

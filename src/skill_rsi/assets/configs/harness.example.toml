@@ -1,5 +1,8 @@
 # 全局宿主机执行环境配置模板
 # 复制到 ~/.config/skill-rsi/config.toml 或通过环境变量 SKILL_RSI_CONFIG 指定路径
+# 全部表与键见规格 S-1；写错的表或键会使所有子命令以退出码 2 退出
+schema_version = 2
+
 [executor]
 # "auto"（Windows 自动走 wsl，Linux / macOS 自动走 local）| "wsl" | "local"
 backend = "auto"

@@ -22,7 +22,9 @@ from skill_rsi.evaluation.summarize_run import summarize_job  # noqa: E402
 from skill_rsi.runtime.assets import get_default_price_file, get_runners_dir  # noqa: E402
 from skill_rsi.runtime.config import load_host_config, load_pack_config  # noqa: E402
 from skill_rsi.runtime.executor import LocalExecutor  # noqa: E402
-from skill_rsi.strategies.scaffold_generator import init_pack_workspace, init_skill_scaffold  # noqa: E402
+from skill_rsi.strategies.scaffold_generator import init_skill_scaffold  # noqa: E402
+from skill_rsi.strategies.scaffold_generator import upstream_path_var  # noqa: E402
+from tests._workspace import init_test_workspace  # noqa: E402
 from skill_rsi.workflow.orchestrator import _run_single_suite  # noqa: E402
 from skill_rsi.core.layout import skill_layout  # noqa: E402
 from skill_rsi.workflow.state import infer_skill_status, lock_skill_dataset, record_decision  # noqa: E402
@@ -53,6 +55,7 @@ class Phase1IsolationE2ETest(unittest.TestCase):
                 ]) + "\n",
                 encoding="utf-8",
             )
+            os.environ[upstream_path_var("iso-pack")] = str(upstream_dir)
             env = {**os.environ, "PYTHONPATH": str(SRC_DIR)}
 
             # 1. CLI workspace init
@@ -198,7 +201,7 @@ class Phase1IsolationE2ETest(unittest.TestCase):
             up = root / "upstream"
             (up / "demo-skill").mkdir(parents=True)
             (up / "demo-skill" / "SKILL.md").write_text("---\nname: demo-skill\n---\n# Demo\n", encoding="utf-8")
-            ws_dir = init_pack_workspace(name="demo-ws", upstream_roots=[str(up)], out_dir=root / "demo-ws")
+            ws_dir = init_test_workspace(name="demo-ws", upstream_roots=[str(up)], out_dir=root / "demo-ws")
             pack = load_pack_config(str(ws_dir))
             init_skill_scaffold(
                 pack_name=pack.name,

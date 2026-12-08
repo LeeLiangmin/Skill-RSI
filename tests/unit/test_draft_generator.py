@@ -20,7 +20,7 @@ if str(SRC_DIR) not in sys.path:
 from skill_rsi.evaluation.preflight import run_preflight  # noqa: E402
 from skill_rsi.runtime.config import load_pack_config  # noqa: E402
 from skill_rsi.strategies.draft_generator import DraftTaskGenerator  # noqa: E402
-from skill_rsi.strategies.scaffold_generator import init_pack_workspace  # noqa: E402
+from tests._workspace import init_test_workspace  # noqa: E402
 from skill_rsi.workflow.admin_flow import cmd_skill, remote_generate_entry  # noqa: E402
 
 
@@ -126,7 +126,7 @@ class DraftGeneratorTest(unittest.TestCase):
             sdir = up_root / "py-ops"
             sdir.mkdir(parents=True)
             (sdir / "SKILL.md").write_text("---\nname: py-ops\n---\n# py-ops\n", encoding="utf-8")
-            ws_dir = init_pack_workspace(name="py-pack", upstream_roots=[str(up_root)], out_dir=root / "py-pack")
+            ws_dir = init_test_workspace(name="py-pack", upstream_roots=[str(up_root)], out_dir=root / "py-pack")
             pack = load_pack_config(str(ws_dir))
 
             pack_toml = ws_dir / "pack.toml"

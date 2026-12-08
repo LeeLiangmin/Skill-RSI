@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### v2.0 phase 2: startup configuration
+- New config schema (`skill_rsi.core.config_schema`) registering every table and key of `pack.toml` and the host config. Unknown tables or keys, wrong types, out-of-range values and TOML syntax errors fail every subcommand with exit code `2`; the message names the file, table, key and allowed values, and suggests a close key name. A missing workspace or a missing `--host-config`/`SKILL_RSI_CONFIG` file also exits `2`.
+- Both config files declare `schema_version = 2` at the top. Files without it are read as version 1 with a deprecation notice; the three in-repo workspaces and the bundled `harness.example.toml` now declare it. Add `schema_version = 2` to your own `~/.config/skill-rsi/config.toml` to silence the notice.
+- Priority is now default < host < pack < env < CLI: `SKILL_RSI_WSL_DISTRO` overrides an `[executor] wsl_distro` set in `pack.toml` (previously the pack value won).
+- Deprecated names keep working in 2.x with a one-line stderr notice and are removed in 3.0: `SKILL_HARNESS_CONFIG`, `harness.toml` in the current directory, and the `[target]` table name. Strategy plugins now receive `SKILL_RSI_*` environment variables; the `SKILL_HARNESS_*` names are still passed alongside.
+- New `skill-rsi workspace config show [--json]`: the effective value and source (`default`, `host`, `pack`, `env`, `cli`) of every config item; credential settings show only the variable name and whether it is set.
+- `workspace init` generates the same structure as the in-repo projects: `pack.toml` with `schema_version = 2` and a `[layout]` pointing `state`/`releases`/`deliveries` at `deliverables/`, a `README.md` skeleton, `datasets/`, `deliverables/{state,releases,deliveries}/`, `docker/` and a `.gitignore` for `.artifacts/` (created on first write, no longer at init). Without `--out-dir` it creates `workspaces/<name>/` when the current directory has `workspaces/`, otherwise `./<name>/`. An upstream inside the workspace or the same git repository is written as a relative path; otherwise as `${SKILL_RSI_<PACK>_ROOT}` with setup examples printed, never as a host absolute path. `init_pack_workspace()` no longer takes `repo_root`.
+
 ### v2.0 phase 1: unified IO and artifact layout
 - Version bumped to `2.0.0.dev0`. The v2.0 target specs (process stages, artifact structure, startup configuration) are written into `docs/product/` (`01`, `02`, `04`, `06`); this phase implements the IO and artifact-structure parts.
 - New `skill_rsi.core.io`: every file write, copy and delete in the engine goes through it (UTF-8 without BOM, LF, atomic temp-file + `os.replace`, fsync'd JSON Lines appends, one JSON format). Bundled `assets/` scripts that run inside the execution environment are out of scope.
