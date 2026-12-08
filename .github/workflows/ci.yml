@@ -23,10 +23,13 @@ jobs:
       - name: Verify CLI from external directory and offline preflight
         run: |
           (cd /tmp && skill-rsi --version && skill-rsi --help > /dev/null)
-          skill-rsi preflight --workspace examples/minimal-skill-pack/workspace --skill hello-skill
-          skill-rsi preflight --workspace experiments/workspaces/py-ops --skill py-log-audit
-      - name: Verify wheel and sdist exclude experiments/
+          skill-rsi preflight --workspace workspaces/minimal --skill hello-skill
+          skill-rsi preflight --workspace workspaces/py-ops --skill py-log-audit
+          python scripts/pilot_overview.py --check
+      - name: Verify wheel and sdist contain only the engine
         run: |
           python -m build --outdir dist .
-          if unzip -l dist/*.whl | grep -q 'experiments/'; then echo "wheel contains experiments/"; exit 1; fi
-          if tar tzf dist/*.tar.gz | grep -q '/experiments/'; then echo "sdist contains experiments/"; exit 1; fi
+          for zone in workspaces docs; do
+            if unzip -l dist/*.whl | grep -qE " ${zone}/"; then echo "wheel contains ${zone}/"; exit 1; fi
+            if tar tzf dist/*.tar.gz | grep -qE "^[^/]+/${zone}/"; then echo "sdist contains ${zone}/"; exit 1; fi
+          done

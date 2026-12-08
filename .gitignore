@@ -7,3 +7,6 @@ dist/
 .pytest_cache/
 .ruff_cache/
 results/
+
+# 工作区过程产物（运行记录、候选、审阅包、归档）
+**/.artifacts/

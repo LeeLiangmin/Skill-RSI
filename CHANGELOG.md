@@ -26,6 +26,13 @@
 - Flawed-sample probes now accept the flat `expect.json` style (`{"overall": 0.0, "<contract>": 0.0|1.0}`) used by the `rustbot` datasets and check every listed contract; previously only `overall` was checked for that style. Re-evaluating the recorded `rust-tree` (5 samples) and `rust-cicd` (7 samples) probe rewards under the new rule still passes.
 - Added `docs/product/06-产物结构.md` (artifact naming, per-step inventory and file fields) and rewrote `docs/product/03-出卷与判卷.md` (dataset layout, generation, preflight and three-probe verification).
 
+### Repository layout by project
+- New optional `[layout]` table in `pack.toml` (`datasets`, `state`, `releases`, `deliveries`), resolved relative to the workspace and allowing `${NAME}` variables; unknown keys are rejected. Unset keys default to the same-named subdirectory of the workspace, so existing workspaces are unaffected. Process artifacts stay in `<workspace>/.artifacts/`; remote sync still maps to the fixed remote layout.
+- `PackConfig.rel()` writes paths under the workspace or any layout directory as workspace-relative.
+- Replaced `experiments/` with self-contained projects under `workspaces/<pack>/`: `pack.toml`, `docker/`, in-repo `upstream/`, `generators/`, `datasets/`, `deliverables/{releases,deliveries,state}/` (via `[layout]`) and `samples/` (selected run artifacts). The top level now holds only code (`src/`, `tests/`, `scripts/`), `docs/` and `workspaces/`. The minimal example became `workspaces/minimal` (pack name `minimal`). Old reports moved to `docs/slides/` and `docs/archive/`; helper scripts to `scripts/`. Locked assets were moved byte-for-byte and all hash locks still verify.
+- Added `docs/README.md` (doc index), `docs/guide/端到端实例-rust-tree.md` (a full real run: every task, contract, command and per-task result), `docs/guide/端到端对照-rust-cicd.md`, and a README per project. `scripts/pilot_overview.py` writes the pilot table into `workspaces/README.md`; CI checks it with `--check`.
+- Architecture checks forbid the package from referencing `workspaces/` or `docs/`; CI preflight and wheel/sdist exclusion follow the new layout.
+
 ## 1.0.0 (2026-12-07)
 
 ### General Availability Release

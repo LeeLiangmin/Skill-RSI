@@ -39,25 +39,28 @@ class HashLockPortabilityTest(unittest.TestCase):
             Path(b, "x.md").write_bytes(b"line1\nline2\n")
             self.assertEqual(compute_dir_tree_sha256(Path(a)), compute_dir_tree_sha256(Path(b)))
 
-    def test_in_repo_experiment_locks_still_match(self) -> None:
-        """仓内 experiments/ 已锁版技能的 dev / holdout 内容须与 state 中记录的哈希一致。"""
-        states = sorted((REPO_ROOT / "experiments" / "workspaces").glob("*/state/*.json"))
-        if not states:
-            self.skipTest("仓内无实验工作区")
-        checked = 0
-        for st in states:
-            data = json.loads(st.read_text(encoding="utf-8"))
-            lock = data.get("dataset_lock") or {}
-            ds = st.parent.parent / "datasets" / str(data.get("skill"))
-            for split in ("holdout", "dev"):
-                want = lock.get(f"{split}_sha256")
-                if not want:
-                    continue
-                with self.subTest(state=st.relative_to(REPO_ROOT).as_posix(), split=split):
-                    self.assertEqual(compute_dir_tree_sha256(ds / split), want)
-                    checked += 1
-        self.assertGreater(checked, 0)
+    def test_in_repo_locks_still_match(self) -> None:
+        """仓内各工作区已锁版技能的 dev / holdout 内容须与 state 中记录的哈希一致（按 [layout] 定位）。"""
+        from skill_rsi.runtime.config import load_pack_config
 
+        tomls = sorted((REPO_ROOT / "workspaces").glob("*/pack.toml"))
+        if not tomls:
+            self.skipTest("仓内无工作区")
+        checked = 0
+        for toml in tomls:
+            pack = load_pack_config(str(toml.parent))
+            for st in sorted(pack.state_dir.glob("*.json")):
+                data = json.loads(st.read_text(encoding="utf-8"))
+                lock = data.get("dataset_lock") or {}
+                ds = pack.datasets_dir / str(data.get("skill"))
+                for split in ("holdout", "dev"):
+                    want = lock.get(f"{split}_sha256")
+                    if not want:
+                        continue
+                    with self.subTest(state=st.relative_to(REPO_ROOT).as_posix(), split=split):
+                        self.assertEqual(compute_dir_tree_sha256(ds / split), want)
+                        checked += 1
+        self.assertGreater(checked, 0)
 
 if __name__ == "__main__":
     unittest.main()

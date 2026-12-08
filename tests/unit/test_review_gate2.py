@@ -22,7 +22,7 @@ from skill_rsi.runtime.config import load_pack_config  # noqa: E402
 from skill_rsi.strategies.scaffold_generator import init_pack_workspace  # noqa: E402
 from skill_rsi.workflow.state import load_skill_state, record_decision  # noqa: E402
 
-SAMPLE_RUNS = REPO_ROOT / "experiments/samples/rust-tree-e2e/artifacts/runs/rust-tree"
+SAMPLE_RUNS = REPO_ROOT / "workspaces/rustbot/samples/rust-tree-e2e/artifacts/runs/rust-tree"
 REGRESSIONS = ["holdout-exec-03-x", "holdout-exec-06-y"]
 
 

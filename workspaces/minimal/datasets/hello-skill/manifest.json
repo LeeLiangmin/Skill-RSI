@@ -1,0 +1,13 @@
+{
+  "pack": "minimal",
+  "skill": "hello-skill",
+  "skill_type": "workflow",
+  "eval_profile": "lite",
+  "goal_mode": "prune",
+  "min_token_reduction_pct": 5.0,
+  "upstream_chars": 337,
+  "has_scripts": false,
+  "required_anchors": [],
+  "key_review_tasks": [],
+  "notes": "请补全 required_anchors，并按 eval_profile 扩充开发集与留出集用例。"
+}

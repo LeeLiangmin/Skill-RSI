@@ -1,0 +1,34 @@
+[pack]
+name = "minimal"
+description = "Minimal self-contained example workspace for skill-rsi"
+eval_profile = "lite"
+
+[goal]
+goal_mode = "prune"
+min_token_reduction_pct = 5.0
+
+[layout]
+# 最终产物统一放在项目内的 deliverables/ 下；题集使用默认位置 datasets/
+state = "deliverables/state"
+releases = "deliverables/releases"
+deliveries = "deliverables/deliveries"
+
+[upstream]
+roots = ["upstream"]
+commit = "example"
+
+[image]
+tag = "skill-harness/base-agent:latest"
+digest = ""
+
+[subject]
+preset = "opencode"
+model = "openai/gpt-4o-mini"
+default_api_base = "https://api.openai.com/v1"
+
+[meta_llm]
+reflect_model = "openai/gpt-4o"
+judge_model = "openai/gpt-4o"
+api_base_env = "OPENAI_BASE_URL"
+api_key_env = "OPENAI_API_KEY"
+default_api_base = "https://api.openai.com/v1"

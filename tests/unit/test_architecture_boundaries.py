@@ -97,23 +97,23 @@ class ArchitectureBoundariesTest(unittest.TestCase):
                     f"禁止硬编码业务或旧包名在 {path.relative_to(REPO_ROOT)}",
                 )
 
-    def test_package_never_references_in_repo_experiments(self) -> None:
-        """单仓内 `experiments/` 与引擎源码目录隔离：包源码不得引用实验目录。"""
-        pattern = re.compile(r"(^|[^.\w])experiments/|skill-rsi-experiments")
+    def test_package_never_references_repo_data_zones(self) -> None:
+        """引擎源码与仓库内容隔离：包源码不得引用仓库的项目目录 workspaces/ 与文档目录 docs/。"""
+        pattern = re.compile(r"(^|[^.\w])(experiments|workspaces|docs)/|skill-rsi-experiments")
         for path in sorted(PKG_ROOT.rglob("*")):
             if not path.is_file() or "__pycache__" in path.parts or path.suffix == ".pyc":
                 continue
             if path.suffix in {".py", ".sh", ".toml", ".json", ".md"} or path.name == "Dockerfile":
                 text = path.read_text(encoding="utf-8", errors="replace")
-                self.assertIsNone(pattern.search(text), f"包源码禁止引用实验目录: {path.relative_to(REPO_ROOT)}")
+                self.assertIsNone(pattern.search(text), f"包源码禁止引用仓库项目或文档目录: {path.relative_to(REPO_ROOT)}")
 
-    def test_experiment_workspaces_stay_inside_repo(self) -> None:
-        """实验工作区 pack.toml 中的相对路径不得越出仓库根目录；仓外上游一律写作 `${NAME}` 变量。"""
+    def test_workspaces_stay_inside_repo(self) -> None:
+        """工作区 pack.toml 中的相对路径（含 [layout]）不得越出仓库根目录；仓外上游一律写作 `${NAME}` 变量。"""
         import tomllib
 
-        exp_root = REPO_ROOT / "experiments" / "workspaces"
-        if not exp_root.is_dir():
-            self.skipTest("仓内无 experiments/workspaces")
+        ws_root = REPO_ROOT / "workspaces"
+        if not ws_root.is_dir():
+            self.skipTest("仓内无 workspaces/")
 
         def _iter_paths(raw: dict) -> list[str]:
             up = raw.get("upstream") or {}
@@ -122,9 +122,10 @@ class ArchitectureBoundariesTest(unittest.TestCase):
             vals += [str(v) for v in (im.get("context_staging") or {}).values()]
             if im.get("dockerfile"):
                 vals.append(str(im["dockerfile"]))
+            vals += [str(v) for v in (raw.get("layout") or {}).values()]
             return vals
 
-        for toml_path in sorted(exp_root.glob("*/pack.toml")):
+        for toml_path in sorted(ws_root.glob("*/pack.toml")):
             raw = tomllib.loads(toml_path.read_text(encoding="utf-8"))
             for value in _iter_paths(raw):
                 if value.startswith("${") or Path(value).is_absolute():

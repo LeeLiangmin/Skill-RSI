@@ -219,7 +219,7 @@ class Phase1IsolationE2ETest(unittest.TestCase):
             self.assertEqual(row["verdict"], "adopt (v1)")
 
     def test_minimal_example_workspace_passes_preflight(self) -> None:
-        ex_ws = REPO_ROOT / "examples" / "minimal-skill-pack" / "workspace"
+        ex_ws = REPO_ROOT / "workspaces" / "minimal"
         pack = load_pack_config(str(ex_ws))
         rc, res = run_preflight(skill="hello-skill", datasets_dir=pack.datasets_dir / "hello-skill", verbose=False)
         self.assertEqual(rc, 0, res)

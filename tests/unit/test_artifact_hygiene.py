@@ -21,7 +21,7 @@ from skill_rsi.strategies.scaffold_generator import init_pack_workspace, init_sk
 from skill_rsi.workflow.dev_flow import cmd_dev  # noqa: E402
 from skill_rsi.workflow.state import deliver_release_patch, load_skill_state, rotate_holdout_to_dev  # noqa: E402
 
-SAMPLE_RUNS = REPO_ROOT / "experiments/samples/rust-tree-e2e/artifacts/runs/rust-tree"
+SAMPLE_RUNS = REPO_ROOT / "workspaces/rustbot/samples/rust-tree-e2e/artifacts/runs/rust-tree"
 SKILL_MD = "---\nname: demo-skill\ndescription: demo\n---\n# Demo\n" + ("说明。" * 20) + "\n"
 
 
@@ -143,3 +143,51 @@ class NoHostAbsolutePathTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class WorkspaceLayoutTest(unittest.TestCase):
+    """pack.toml 的 [layout] 改变题集与最终产物的位置（仓内项目把最终产物收在 deliverables/ 下）。"""
+
+    def test_layout_dirs_and_relative_records(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ws, _ = _workspace(root / "workspaces")
+            toml = ws / "pack.toml"
+            toml.write_text(
+                toml.read_text(encoding="utf-8")
+                + '\n[layout]\ndatasets = "../../datasets/demo-ws"\nstate = "deliverables/state"\n'
+                'releases = "deliverables/releases"\ndeliveries = "deliverables/deliveries"\n',
+                encoding="utf-8",
+            )
+            pack = load_pack_config(str(ws))
+            self.assertEqual(pack.datasets_dir, (root / "datasets/demo-ws").resolve())
+            self.assertEqual(pack.state_dir, (ws / "deliverables/state").resolve())
+
+            # 题集可放到工作区之外；交付与状态写入 deliverables/，记录为相对工作区的路径
+            init_skill_scaffold(
+                pack_name=pack.name,
+                upstream_skill_dir=pack.resolve_upstream_skill_dir("demo-skill"),
+                datasets_dir=pack.datasets_dir,
+                skill="demo-skill",
+                profile="lite",
+            )
+            self.assertTrue((root / "datasets/demo-ws/demo-skill/manifest.json").is_file())
+            rel = pack.releases_dir / "demo-skill" / "v1"
+            rel.mkdir(parents=True)
+            (rel / "SKILL.md").write_text(SKILL_MD.replace("说明。" * 20, "说明。"), encoding="utf-8")
+            out = deliver_release_patch(pack, "demo-skill", "v1")
+            self.assertEqual(out, (ws / "deliverables/deliveries/demo-skill/v1").resolve())
+            state = load_skill_state(pack, "demo-skill")
+            self.assertTrue((ws / "deliverables/state/demo-skill.json").is_file())
+            patch_rec = state["deliveries"][-1]["patch_file"]
+            self.assertEqual(patch_rec, "deliverables/deliveries/demo-skill/v1/demo-skill-v1.patch")
+            self.assertEqual(pack.abspath(patch_rec), (out / "demo-skill-v1.patch").resolve())
+            _assert_no_abs(self, (out / "DELIVERY.md").read_text(encoding="utf-8"), root)
+
+    def test_unknown_layout_key_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            ws, _ = _workspace(Path(tmp))
+            toml = ws / "pack.toml"
+            toml.write_text(toml.read_text(encoding="utf-8") + '\n[layout]\nruns = "x"\n', encoding="utf-8")
+            with self.assertRaises(ValueError):
+                load_pack_config(str(ws))
