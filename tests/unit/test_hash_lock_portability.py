@@ -22,8 +22,8 @@ class HashLockPortabilityTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
             (root / "logs").mkdir()
-            (root / "logs" / "README.md").write_text("readme\n", encoding="utf-8")
-            (root / "logs" / "other.jsonl").write_text("{}\n", encoding="utf-8")
+            (root / "logs" / "README.md").write_bytes(b"readme\n")
+            (root / "logs" / "other.jsonl").write_bytes(b"{}\n")
 
 
 
