@@ -6,7 +6,8 @@
 | --- | --- | --- |
 | `workspaces/py-ops/` | 非 Rust 跨领域验证工作区（`py-log-audit`） | 能：上游取自仓内 `upstream-samples/py-ops-pack/`，是端到端讲解的标准演示 |
 | `workspaces/rustbot/` | `rustbot` 技能包工作区（`rust-test`、`rust-clippy`、`rust-coding`、`rust-docs`、`rust-tree`、`rust-cicd`） | 需先设置 `SKILL_RSI_RUSTBOT_ROOT` 指向仓外 `rustbot/` 上游仓 |
-| `samples/rust-cicd-e2e/` | `rust-cicd` 一轮真实跑批的过程产物精选副本（对应 `.artifacts/`），说明见 `docs/guide/端到端样板与产物说明.md` | — |
+| `samples/rust-tree-e2e/` | `rust-tree` 采用并交付的真实跑批过程产物精选副本（对应 `.artifacts/`），端到端主线样板 | — |
+| `samples/rust-cicd-e2e/` | `rust-cicd` 被留出集退回的真实跑批过程产物精选副本，对照样板 | — |
 | `upstream-samples/` | 仓内自带的小型合成上游技能源 | — |
 | `reports/` | 汇报幻灯片与原型期历史草稿（只作归档，其中的相对链接按原仓布局书写） | — |
 

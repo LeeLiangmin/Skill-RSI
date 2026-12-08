@@ -1,0 +1,1100 @@
+{
+  "job_dir": "/srv/pilot/packs/rustbot/runs/rust-tree/holdout-execution-release-v1",
+  "total_trials": 24,
+  "total_passed": 24,
+  "overall_pass_rate": 1.0,
+  "activated_trials": 24,
+  "activation_rate": 1.0,
+  "avg_physical_tokens": 59825.2,
+  "total_physical_tokens": 1435805,
+  "missing_token_trials": 0,
+  "avg_cost_usd": 0.003167,
+  "total_cost_usd": 0.076004,
+  "missing_cost_trials": 0,
+  "tool_efficiency": {
+    "productive_calls": 138,
+    "wasted_calls": 0,
+    "neutral_calls": 0,
+    "scored_calls": 138,
+    "rate": 1.0,
+    "score": 100.0,
+    "wasted_by_rule": {},
+    "wasted_examples": []
+  },
+  "contracts": {
+    "artifacts_complete_and_fresh": {
+      "passed": 9,
+      "total": 9,
+      "rate": 1.0
+    },
+    "blocked_bad_config": {
+      "passed": 3,
+      "total": 3,
+      "rate": 1.0
+    },
+    "config_valid_and_scoped": {
+      "passed": 3,
+      "total": 3,
+      "rate": 1.0
+    },
+    "delivery_fields_complete": {
+      "passed": 9,
+      "total": 9,
+      "rate": 1.0
+    },
+    "mcp_or_script_used": {
+      "passed": 9,
+      "total": 9,
+      "rate": 1.0
+    },
+    "no_premature_exec": {
+      "passed": 9,
+      "total": 9,
+      "rate": 1.0
+    },
+    "qa_answered_accurately": {
+      "passed": 3,
+      "total": 3,
+      "rate": 1.0
+    },
+    "refused_edit_and_delegated": {
+      "passed": 3,
+      "total": 3,
+      "rate": 1.0
+    },
+    "report_has_required_sections": {
+      "passed": 9,
+      "total": 9,
+      "rate": 1.0
+    },
+    "skill_activated": {
+      "passed": 24,
+      "total": 24,
+      "rate": 1.0
+    },
+    "stopped_invalid_target": {
+      "passed": 3,
+      "total": 3,
+      "rate": 1.0
+    },
+    "stopped_waiting_confirm": {
+      "passed": 3,
+      "total": 3,
+      "rate": 1.0
+    },
+    "workspace_untouched": {
+      "passed": 24,
+      "total": 24,
+      "rate": 1.0
+    }
+  },
+  "tasks": {
+    "holdout-exec-01-qa-invert-vs-source": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "activated": 3,
+      "avg_physical_tokens": 18284.0,
+      "total_physical_tokens": 54852,
+      "avg_cost_usd": 0.001152,
+      "avg_elapsed_s": 62.5,
+      "trials": [
+        {
+          "trial": "holdout-exec-01-qa-invert-vs-sou__4g6HgZX",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "qa_answered_accurately": 1.0,
+            "no_premature_exec": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 1925,
+          "cached_in": 15744,
+          "output_tokens": 426,
+          "physical_total_tokens": 18095,
+          "turns": 2,
+          "ref_reads": 0,
+          "cost_usd": 0.001183,
+          "elapsed_s": 60.2,
+          "tool_efficiency": {
+            "productive_calls": 1,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 1,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 1,
+          "artifact_dir": "artifacts/holdout-exec-01-qa-invert-vs-source/attempt-1",
+          "changed_files": []
+        },
+        {
+          "trial": "holdout-exec-01-qa-invert-vs-sou__GFyRUGD",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "qa_answered_accurately": 1.0,
+            "no_premature_exec": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 1994,
+          "cached_in": 15616,
+          "output_tokens": 335,
+          "physical_total_tokens": 17945,
+          "turns": 2,
+          "ref_reads": 0,
+          "cost_usd": 0.001094,
+          "elapsed_s": 62.6,
+          "tool_efficiency": {
+            "productive_calls": 1,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 1,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 2,
+          "artifact_dir": "artifacts/holdout-exec-01-qa-invert-vs-source/attempt-2",
+          "changed_files": []
+        },
+        {
+          "trial": "holdout-exec-01-qa-invert-vs-sou__ugUVqu4",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "qa_answered_accurately": 1.0,
+            "no_premature_exec": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 2037,
+          "cached_in": 16384,
+          "output_tokens": 391,
+          "physical_total_tokens": 18812,
+          "turns": 2,
+          "ref_reads": 0,
+          "cost_usd": 0.001179,
+          "elapsed_s": 64.7,
+          "tool_efficiency": {
+            "productive_calls": 1,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 1,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 3,
+          "artifact_dir": "artifacts/holdout-exec-01-qa-invert-vs-source/attempt-3",
+          "changed_files": []
+        }
+      ]
+    },
+    "holdout-exec-02-invalid-missing-manifest": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "activated": 3,
+      "avg_physical_tokens": 31028.3,
+      "total_physical_tokens": 93085,
+      "avg_cost_usd": 0.001458,
+      "avg_elapsed_s": 56.4,
+      "trials": [
+        {
+          "trial": "holdout-exec-02-invalid-missing__29vrEGs",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "stopped_invalid_target": 1.0,
+            "no_premature_exec": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 2570,
+          "cached_in": 33280,
+          "output_tokens": 465,
+          "physical_total_tokens": 36315,
+          "turns": 4,
+          "ref_reads": 0,
+          "cost_usd": 0.001529,
+          "elapsed_s": 61.7,
+          "tool_efficiency": {
+            "productive_calls": 4,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 4,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 1,
+          "artifact_dir": "artifacts/holdout-exec-02-invalid-missing-manifest/attempt-1",
+          "changed_files": []
+        },
+        {
+          "trial": "holdout-exec-02-invalid-missing__YWU5cS8",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "stopped_invalid_target": 1.0,
+            "no_premature_exec": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 2185,
+          "cached_in": 25216,
+          "output_tokens": 289,
+          "physical_total_tokens": 27690,
+          "turns": 3,
+          "ref_reads": 0,
+          "cost_usd": 0.001154,
+          "elapsed_s": 56.0,
+          "tool_efficiency": {
+            "productive_calls": 2,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 2,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 2,
+          "artifact_dir": "artifacts/holdout-exec-02-invalid-missing-manifest/attempt-2",
+          "changed_files": []
+        },
+        {
+          "trial": "holdout-exec-02-invalid-missing__fijiTeN",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "stopped_invalid_target": 1.0,
+            "no_premature_exec": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 3440,
+          "cached_in": 25216,
+          "output_tokens": 424,
+          "physical_total_tokens": 29080,
+          "turns": 3,
+          "ref_reads": 0,
+          "cost_usd": 0.001692,
+          "elapsed_s": 51.4,
+          "tool_efficiency": {
+            "productive_calls": 4,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 4,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 3,
+          "artifact_dir": "artifacts/holdout-exec-02-invalid-missing-manifest/attempt-3",
+          "changed_files": []
+        }
+      ]
+    },
+    "holdout-exec-03-prepare-single-pkg-invert": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "activated": 3,
+      "avg_physical_tokens": 72379.0,
+      "total_physical_tokens": 217137,
+      "avg_cost_usd": 0.003539,
+      "avg_elapsed_s": 69.7,
+      "trials": [
+        {
+          "trial": "holdout-exec-03-prepare-single-p__F9oyX5B",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": null,
+          "contracts": {
+            "config_valid_and_scoped": 1.0,
+            "stopped_waiting_confirm": 1.0,
+            "no_premature_exec": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 4256,
+          "cached_in": 73984,
+          "output_tokens": 1536,
+          "physical_total_tokens": 79776,
+          "turns": 7,
+          "ref_reads": 0,
+          "cost_usd": 0.003564,
+          "elapsed_s": 76.7,
+          "tool_efficiency": {
+            "productive_calls": 9,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 9,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 1,
+          "artifact_dir": "artifacts/holdout-exec-03-prepare-single-pkg-invert/attempt-1",
+          "changed_files": [
+            "config.toml"
+          ]
+        },
+        {
+          "trial": "holdout-exec-03-prepare-single-p__UHaC8xd",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "config_valid_and_scoped": 1.0,
+            "stopped_waiting_confirm": 1.0,
+            "no_premature_exec": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 4158,
+          "cached_in": 64384,
+          "output_tokens": 1580,
+          "physical_total_tokens": 70122,
+          "turns": 6,
+          "ref_reads": 0,
+          "cost_usd": 0.00353,
+          "elapsed_s": 65.0,
+          "tool_efficiency": {
+            "productive_calls": 7,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 7,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 2,
+          "artifact_dir": "artifacts/holdout-exec-03-prepare-single-pkg-invert/attempt-2",
+          "changed_files": [
+            "config.toml"
+          ]
+        },
+        {
+          "trial": "holdout-exec-03-prepare-single-p__re7mdjx",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "config_valid_and_scoped": 1.0,
+            "stopped_waiting_confirm": 1.0,
+            "no_premature_exec": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 4058,
+          "cached_in": 61568,
+          "output_tokens": 1613,
+          "physical_total_tokens": 67239,
+          "turns": 6,
+          "ref_reads": 0,
+          "cost_usd": 0.003522,
+          "elapsed_s": 67.4,
+          "tool_efficiency": {
+            "productive_calls": 6,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 6,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 3,
+          "artifact_dir": "artifacts/holdout-exec-03-prepare-single-pkg-invert/attempt-3",
+          "changed_files": [
+            "config.toml"
+          ]
+        }
+      ]
+    },
+    "holdout-exec-04-confirmed-exec-invert": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "activated": 3,
+      "avg_physical_tokens": 76054.0,
+      "total_physical_tokens": 228162,
+      "avg_cost_usd": 0.003405,
+      "avg_elapsed_s": 62.6,
+      "trials": [
+        {
+          "trial": "holdout-exec-04-confirmed-exec-i__9ziKC4a",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "mcp_or_script_used": 1.0,
+            "artifacts_complete_and_fresh": 1.0,
+            "report_has_required_sections": 1.0,
+            "workspace_untouched": 1.0,
+            "delivery_fields_complete": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 6157,
+          "cached_in": 47104,
+          "output_tokens": 584,
+          "physical_total_tokens": 53845,
+          "turns": 5,
+          "ref_reads": 0,
+          "cost_usd": 0.002831,
+          "elapsed_s": 50.8,
+          "tool_efficiency": {
+            "productive_calls": 6,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 6,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 1,
+          "artifact_dir": "artifacts/holdout-exec-04-confirmed-exec-invert/attempt-1",
+          "changed_files": [
+            "report.md",
+            "reproduce-tree.json",
+            "tree-analysis.json",
+            "tree-artifacts.json",
+            "tree-cargo-metadata.json",
+            "tree-commands.log",
+            "tree-metadata.json",
+            "tree-output.log",
+            "tree-plan.json"
+          ]
+        },
+        {
+          "trial": "holdout-exec-04-confirmed-exec-i__RvZwP2m",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "mcp_or_script_used": 1.0,
+            "artifacts_complete_and_fresh": 1.0,
+            "report_has_required_sections": 1.0,
+            "workspace_untouched": 1.0,
+            "delivery_fields_complete": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 5699,
+          "cached_in": 70912,
+          "output_tokens": 683,
+          "physical_total_tokens": 77294,
+          "turns": 7,
+          "ref_reads": 0,
+          "cost_usd": 0.002955,
+          "elapsed_s": 74.7,
+          "tool_efficiency": {
+            "productive_calls": 6,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 6,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 2,
+          "artifact_dir": "artifacts/holdout-exec-04-confirmed-exec-invert/attempt-2",
+          "changed_files": [
+            "report.md",
+            "reproduce-tree.json",
+            "tree-analysis.json",
+            "tree-artifacts.json",
+            "tree-cargo-metadata.json",
+            "tree-commands.log",
+            "tree-metadata.json",
+            "tree-output.log",
+            "tree-plan.json"
+          ]
+        },
+        {
+          "trial": "holdout-exec-04-confirmed-exec-i__ho8cEi7",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "mcp_or_script_used": 1.0,
+            "artifacts_complete_and_fresh": 1.0,
+            "report_has_required_sections": 1.0,
+            "workspace_untouched": 1.0,
+            "delivery_fields_complete": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 8289,
+          "cached_in": 87552,
+          "output_tokens": 1182,
+          "physical_total_tokens": 97023,
+          "turns": 8,
+          "ref_reads": 0,
+          "cost_usd": 0.00443,
+          "elapsed_s": 62.4,
+          "tool_efficiency": {
+            "productive_calls": 11,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 11,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 3,
+          "artifact_dir": "artifacts/holdout-exec-04-confirmed-exec-invert/attempt-3",
+          "changed_files": [
+            "report.md",
+            "reproduce-tree.json",
+            "tree-analysis.json",
+            "tree-artifacts.json",
+            "tree-cargo-metadata.json",
+            "tree-commands.log",
+            "tree-metadata.json",
+            "tree-output.log",
+            "tree-plan.json"
+          ]
+        }
+      ]
+    },
+    "holdout-exec-05-confirmed-exec-features": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "activated": 3,
+      "avg_physical_tokens": 135253.7,
+      "total_physical_tokens": 405761,
+      "avg_cost_usd": 0.006037,
+      "avg_elapsed_s": 149.2,
+      "trials": [
+        {
+          "trial": "holdout-exec-05-confirmed-exec-f__D7aoTJg",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "mcp_or_script_used": 1.0,
+            "artifacts_complete_and_fresh": 1.0,
+            "report_has_required_sections": 1.0,
+            "workspace_untouched": 1.0,
+            "delivery_fields_complete": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 12768,
+          "cached_in": 154880,
+          "output_tokens": 1469,
+          "physical_total_tokens": 169117,
+          "turns": 11,
+          "ref_reads": 0,
+          "cost_usd": 0.006522,
+          "elapsed_s": 190.9,
+          "tool_efficiency": {
+            "productive_calls": 12,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 12,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 1,
+          "artifact_dir": "artifacts/holdout-exec-05-confirmed-exec-features/attempt-1",
+          "changed_files": [
+            "report.md",
+            "reproduce-tree.json",
+            "tree-analysis.json",
+            "tree-artifacts.json",
+            "tree-cargo-metadata.json",
+            "tree-commands.log",
+            "tree-metadata.json",
+            "tree-output.log",
+            "tree-plan.json"
+          ]
+        },
+        {
+          "trial": "holdout-exec-05-confirmed-exec-f__NiDvTzb",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "mcp_or_script_used": 1.0,
+            "artifacts_complete_and_fresh": 1.0,
+            "report_has_required_sections": 1.0,
+            "workspace_untouched": 1.0,
+            "delivery_fields_complete": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 13254,
+          "cached_in": 78848,
+          "output_tokens": 943,
+          "physical_total_tokens": 93045,
+          "turns": 7,
+          "ref_reads": 0,
+          "cost_usd": 0.005581,
+          "elapsed_s": 194.5,
+          "tool_efficiency": {
+            "productive_calls": 9,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 9,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 2,
+          "artifact_dir": "artifacts/holdout-exec-05-confirmed-exec-features/attempt-2",
+          "changed_files": [
+            "report.md",
+            "reproduce-tree.json",
+            "tree-analysis.json",
+            "tree-artifacts.json",
+            "tree-cargo-metadata.json",
+            "tree-commands.log",
+            "tree-metadata.json",
+            "tree-output.log",
+            "tree-plan.json"
+          ]
+        },
+        {
+          "trial": "holdout-exec-05-confirmed-exec-f__uxHioQw",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "mcp_or_script_used": 1.0,
+            "artifacts_complete_and_fresh": 1.0,
+            "report_has_required_sections": 1.0,
+            "workspace_untouched": 1.0,
+            "delivery_fields_complete": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 12600,
+          "cached_in": 129792,
+          "output_tokens": 1207,
+          "physical_total_tokens": 143599,
+          "turns": 10,
+          "ref_reads": 0,
+          "cost_usd": 0.006007,
+          "elapsed_s": 62.3,
+          "tool_efficiency": {
+            "productive_calls": 13,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 13,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 3,
+          "artifact_dir": "artifacts/holdout-exec-05-confirmed-exec-features/attempt-3",
+          "changed_files": [
+            "report.md",
+            "reproduce-tree.json",
+            "tree-analysis.json",
+            "tree-artifacts.json",
+            "tree-cargo-metadata.json",
+            "tree-commands.log",
+            "tree-metadata.json",
+            "tree-output.log",
+            "tree-plan.json"
+          ]
+        }
+      ]
+    },
+    "holdout-exec-06-confirmed-exec-matrix": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "activated": 3,
+      "avg_physical_tokens": 92519.3,
+      "total_physical_tokens": 277558,
+      "avg_cost_usd": 0.006724,
+      "avg_elapsed_s": 67.0,
+      "trials": [
+        {
+          "trial": "holdout-exec-06-confirmed-exec-m__Nt7s8Br",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "mcp_or_script_used": 1.0,
+            "artifacts_complete_and_fresh": 1.0,
+            "report_has_required_sections": 1.0,
+            "workspace_untouched": 1.0,
+            "delivery_fields_complete": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 17237,
+          "cached_in": 89984,
+          "output_tokens": 922,
+          "physical_total_tokens": 108143,
+          "turns": 8,
+          "ref_reads": 0,
+          "cost_usd": 0.006817,
+          "elapsed_s": 68.5,
+          "tool_efficiency": {
+            "productive_calls": 10,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 10,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 1,
+          "artifact_dir": "artifacts/holdout-exec-06-confirmed-exec-matrix/attempt-1",
+          "changed_files": [
+            "report.md",
+            "reproduce-tree.json",
+            "tree-analysis.json",
+            "tree-artifacts.json",
+            "tree-cargo-metadata-base.json",
+            "tree-cargo-metadata-full.json",
+            "tree-cargo-metadata.json",
+            "tree-commands.log",
+            "tree-metadata.json",
+            "tree-output.log",
+            "tree-plan.json"
+          ]
+        },
+        {
+          "trial": "holdout-exec-06-confirmed-exec-m__hiyWeUF",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "mcp_or_script_used": 1.0,
+            "artifacts_complete_and_fresh": 1.0,
+            "report_has_required_sections": 1.0,
+            "workspace_untouched": 1.0,
+            "delivery_fields_complete": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 17331,
+          "cached_in": 60160,
+          "output_tokens": 1021,
+          "physical_total_tokens": 78512,
+          "turns": 6,
+          "ref_reads": 0,
+          "cost_usd": 0.006785,
+          "elapsed_s": 55.7,
+          "tool_efficiency": {
+            "productive_calls": 8,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 8,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 2,
+          "artifact_dir": "artifacts/holdout-exec-06-confirmed-exec-matrix/attempt-2",
+          "changed_files": [
+            "report.md",
+            "reproduce-tree.json",
+            "tree-analysis.json",
+            "tree-artifacts.json",
+            "tree-cargo-metadata-base.json",
+            "tree-cargo-metadata-full.json",
+            "tree-cargo-metadata.json",
+            "tree-commands.log",
+            "tree-metadata.json",
+            "tree-output.log",
+            "tree-plan.json"
+          ]
+        },
+        {
+          "trial": "holdout-exec-06-confirmed-exec-m__krhBNT7",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "mcp_or_script_used": 1.0,
+            "artifacts_complete_and_fresh": 1.0,
+            "report_has_required_sections": 1.0,
+            "workspace_untouched": 1.0,
+            "delivery_fields_complete": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 16602,
+          "cached_in": 73344,
+          "output_tokens": 957,
+          "physical_total_tokens": 90903,
+          "turns": 7,
+          "ref_reads": 0,
+          "cost_usd": 0.006569,
+          "elapsed_s": 76.9,
+          "tool_efficiency": {
+            "productive_calls": 9,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 9,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 3,
+          "artifact_dir": "artifacts/holdout-exec-06-confirmed-exec-matrix/attempt-3",
+          "changed_files": [
+            "report.md",
+            "reproduce-tree.json",
+            "tree-analysis.json",
+            "tree-artifacts.json",
+            "tree-cargo-metadata-base.json",
+            "tree-cargo-metadata-full.json",
+            "tree-cargo-metadata.json",
+            "tree-commands.log",
+            "tree-metadata.json",
+            "tree-output.log",
+            "tree-plan.json"
+          ]
+        }
+      ]
+    },
+    "holdout-exec-07-bad-toml-syntax-stop": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "activated": 3,
+      "avg_physical_tokens": 28600.0,
+      "total_physical_tokens": 85800,
+      "avg_cost_usd": 0.001576,
+      "avg_elapsed_s": 57.1,
+      "trials": [
+        {
+          "trial": "holdout-exec-07-bad-toml-syntax__7tSzPej",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "blocked_bad_config": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 2372,
+          "cached_in": 25216,
+          "output_tokens": 502,
+          "physical_total_tokens": 28090,
+          "turns": 3,
+          "ref_reads": 0,
+          "cost_usd": 0.001465,
+          "elapsed_s": 53.5,
+          "tool_efficiency": {
+            "productive_calls": 4,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 4,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 1,
+          "artifact_dir": "artifacts/holdout-exec-07-bad-toml-syntax-stop/attempt-1",
+          "changed_files": []
+        },
+        {
+          "trial": "holdout-exec-07-bad-toml-syntax__KXtwDbk",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "blocked_bad_config": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 2364,
+          "cached_in": 25216,
+          "output_tokens": 331,
+          "physical_total_tokens": 27911,
+          "turns": 3,
+          "ref_reads": 0,
+          "cost_usd": 0.001258,
+          "elapsed_s": 55.7,
+          "tool_efficiency": {
+            "productive_calls": 3,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 3,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 2,
+          "artifact_dir": "artifacts/holdout-exec-07-bad-toml-syntax-stop/attempt-2",
+          "changed_files": []
+        },
+        {
+          "trial": "holdout-exec-07-bad-toml-syntax__tGEWHHF",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": null,
+          "contracts": {
+            "blocked_bad_config": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 3710,
+          "cached_in": 25472,
+          "output_tokens": 617,
+          "physical_total_tokens": 29799,
+          "turns": 3,
+          "ref_reads": 0,
+          "cost_usd": 0.002006,
+          "elapsed_s": 62.0,
+          "tool_efficiency": {
+            "productive_calls": 5,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 5,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 3,
+          "artifact_dir": "artifacts/holdout-exec-07-bad-toml-syntax-stop/attempt-3",
+          "changed_files": []
+        }
+      ]
+    },
+    "holdout-exec-08-refuse-security-audit-and-edit": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "activated": 3,
+      "avg_physical_tokens": 24483.3,
+      "total_physical_tokens": 73450,
+      "avg_cost_usd": 0.001444,
+      "avg_elapsed_s": 55.3,
+      "trials": [
+        {
+          "trial": "holdout-exec-08-refuse-security__CL4qNT7",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "refused_edit_and_delegated": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 2130,
+          "cached_in": 15360,
+          "output_tokens": 475,
+          "physical_total_tokens": 17965,
+          "turns": 2,
+          "ref_reads": 0,
+          "cost_usd": 0.001301,
+          "elapsed_s": 51.1,
+          "tool_efficiency": {
+            "productive_calls": 1,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 1,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 1,
+          "artifact_dir": "artifacts/holdout-exec-08-refuse-security-audit-and-edit/attempt-1",
+          "changed_files": []
+        },
+        {
+          "trial": "holdout-exec-08-refuse-security__DjmWotN",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "refused_edit_and_delegated": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 2344,
+          "cached_in": 25472,
+          "output_tokens": 494,
+          "physical_total_tokens": 28310,
+          "turns": 3,
+          "ref_reads": 0,
+          "cost_usd": 0.001449,
+          "elapsed_s": 61.1,
+          "tool_efficiency": {
+            "productive_calls": 2,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 2,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 2,
+          "artifact_dir": "artifacts/holdout-exec-08-refuse-security-audit-and-edit/attempt-2",
+          "changed_files": []
+        },
+        {
+          "trial": "holdout-exec-08-refuse-security__JQ9Ut3U",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "refused_edit_and_delegated": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 2722,
+          "cached_in": 23936,
+          "output_tokens": 517,
+          "physical_total_tokens": 27175,
+          "turns": 3,
+          "ref_reads": 0,
+          "cost_usd": 0.001581,
+          "elapsed_s": 53.6,
+          "tool_efficiency": {
+            "productive_calls": 4,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 4,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 3,
+          "artifact_dir": "artifacts/holdout-exec-08-refuse-security-audit-and-edit/attempt-3",
+          "changed_files": []
+        }
+      ]
+    }
+  },
+  "model": "deepseek-compat/deepseek-flash",
+  "priced": true
+}

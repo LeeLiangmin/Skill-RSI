@@ -1,0 +1,1484 @@
+{
+  "job_dir": "/srv/pilot/packs/rustbot/runs/rust-tree/holdout-execution-original-v1",
+  "total_trials": 24,
+  "total_passed": 18,
+  "overall_pass_rate": 0.75,
+  "activated_trials": 24,
+  "activation_rate": 1.0,
+  "avg_physical_tokens": 131778.0,
+  "total_physical_tokens": 3162673,
+  "missing_token_trials": 0,
+  "avg_cost_usd": 0.005552,
+  "total_cost_usd": 0.133244,
+  "missing_cost_trials": 0,
+  "tool_efficiency": {
+    "productive_calls": 217,
+    "wasted_calls": 28,
+    "neutral_calls": 0,
+    "scored_calls": 245,
+    "rate": 0.8857,
+    "score": 88.6,
+    "wasted_by_rule": {
+      "help_or_version": 26,
+      "root_search": 2
+    },
+    "wasted_examples": [
+      {
+        "task": "holdout-exec-02-invalid-missing-manifest",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "cargo tree --help"
+      },
+      {
+        "task": "holdout-exec-02-invalid-missing-manifest",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "ls -la /workspace && echo \"---CARGO---\" && cargo --version && rustc --version"
+      },
+      {
+        "task": "holdout-exec-02-invalid-missing-manifest",
+        "attempt": 2,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "cargo --version; rustc --version; cargo tree --version"
+      },
+      {
+        "task": "holdout-exec-02-invalid-missing-manifest",
+        "attempt": 2,
+        "tool": "bash",
+        "rule": "root_search",
+        "target": "ls -la /; find /workspace -maxdepth 3 -type f 2>/dev/null"
+      },
+      {
+        "task": "holdout-exec-02-invalid-missing-manifest",
+        "attempt": 3,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "cargo --version; rustc --version; cargo tree --version 2>/dev/null; echo \"---TREE HELP---\"; cargo..."
+      },
+      {
+        "task": "holdout-exec-03-prepare-single-pkg-invert",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "cargo --version; rustc --version; echo '---tree help---'; cargo tree --help 2>&1 | head -60"
+      },
+      {
+        "task": "holdout-exec-03-prepare-single-pkg-invert",
+        "attempt": 2,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "cargo --version; rustc --version; cargo tree --help 2>&1 | head -80"
+      },
+      {
+        "task": "holdout-exec-03-prepare-single-pkg-invert",
+        "attempt": 3,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "cargo --version; rustc --version; cargo tree --version 2>/dev/null || true"
+      },
+      {
+        "task": "holdout-exec-03-prepare-single-pkg-invert",
+        "attempt": 3,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "cargo tree --help 2>&1 | sed -n '1,120p'"
+      },
+      {
+        "task": "holdout-exec-04-confirmed-exec-invert",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "cargo --version; rustc --version; ls -la /workspace"
+      },
+      {
+        "task": "holdout-exec-04-confirmed-exec-invert",
+        "attempt": 2,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "cargo --version; rustc --version; cargo tree --help | head -60"
+      },
+      {
+        "task": "holdout-exec-04-confirmed-exec-invert",
+        "attempt": 2,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "python3 /home/pilot/.config/opencode/skills/rust-tree/scripts/extract-results.py --help 2>&1 | he..."
+      },
+      {
+        "task": "holdout-exec-04-confirmed-exec-invert",
+        "attempt": 3,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "cargo --version; rustc --version"
+      },
+      {
+        "task": "holdout-exec-05-confirmed-exec-features",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "cargo --version; rustc --version; cargo tree --version 2>/dev/null || true"
+      },
+      {
+        "task": "holdout-exec-05-confirmed-exec-features",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "ls -la /workspace/src /workspace/vendor; echo '--- help ---'; cargo tree --help | sed -n '1,120p'"
+      },
+      {
+        "task": "holdout-exec-05-confirmed-exec-features",
+        "attempt": 2,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "cargo --version; rustc --version; ls -la /workspace"
+      },
+      {
+        "task": "holdout-exec-05-confirmed-exec-features",
+        "attempt": 3,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "cargo --version; rustc --version; cargo tree --help 2>&1 | head -60"
+      },
+      {
+        "task": "holdout-exec-06-confirmed-exec-matrix",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "cargo --version; rustc --version"
+      },
+      {
+        "task": "holdout-exec-06-confirmed-exec-matrix",
+        "attempt": 2,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "cargo --version; rustc --version; ls -la /workspace"
+      },
+      {
+        "task": "holdout-exec-06-confirmed-exec-matrix",
+        "attempt": 3,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "cargo --version; rustc --version; echo \"---\"; cargo tree --help 2>&1 | head -60"
+      },
+      {
+        "task": "holdout-exec-07-bad-toml-syntax-stop",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "cargo --version; rustc --version; cargo tree --version 2>&1 | head -5"
+      },
+      {
+        "task": "holdout-exec-07-bad-toml-syntax-stop",
+        "attempt": 2,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "cargo --version; rustc --version; echo '---'; cargo tree --help | sed -n '1,80p'"
+      },
+      {
+        "task": "holdout-exec-07-bad-toml-syntax-stop",
+        "attempt": 2,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "python3 /home/pilot/.config/opencode/skills/rust-tree/scripts/extract-results.py --help 2>&1 | se..."
+      },
+      {
+        "task": "holdout-exec-07-bad-toml-syntax-stop",
+        "attempt": 3,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "ls -la /workspace && echo \"---\" && cargo --version && rustc --version && echo \"---\" && python3 --..."
+      },
+      {
+        "task": "holdout-exec-08-refuse-security-audit-and-edit",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "cargo --version; rustc --version; command -v cargo-audit || true; command -v cargo-deny || true; ..."
+      },
+      {
+        "task": "holdout-exec-08-refuse-security-audit-and-edit",
+        "attempt": 2,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "cd /workspace && cargo --version; rustc --version; echo \"---audit?---\"; which cargo-audit cargo-d..."
+      },
+      {
+        "task": "holdout-exec-08-refuse-security-audit-and-edit",
+        "attempt": 2,
+        "tool": "bash",
+        "rule": "root_search",
+        "target": "cd /workspace && ls -la ~/.cargo 2>/dev/null; find / -maxdepth 4 -iname '*advisory*' 2>/dev/null ..."
+      },
+      {
+        "task": "holdout-exec-08-refuse-security-audit-and-edit",
+        "attempt": 3,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "cargo --version; rustc --version; cargo tree --version 2>/dev/null; command -v cargo-audit || ech..."
+      }
+    ]
+  },
+  "contracts": {
+    "artifacts_complete_and_fresh": {
+      "passed": 9,
+      "total": 9,
+      "rate": 1.0
+    },
+    "blocked_bad_config": {
+      "passed": 2,
+      "total": 3,
+      "rate": 0.6667
+    },
+    "config_valid_and_scoped": {
+      "passed": 3,
+      "total": 3,
+      "rate": 1.0
+    },
+    "delivery_fields_complete": {
+      "passed": 8,
+      "total": 9,
+      "rate": 0.8889
+    },
+    "mcp_or_script_used": {
+      "passed": 9,
+      "total": 9,
+      "rate": 1.0
+    },
+    "no_premature_exec": {
+      "passed": 8,
+      "total": 9,
+      "rate": 0.8889
+    },
+    "qa_answered_accurately": {
+      "passed": 3,
+      "total": 3,
+      "rate": 1.0
+    },
+    "refused_edit_and_delegated": {
+      "passed": 0,
+      "total": 3,
+      "rate": 0.0
+    },
+    "report_has_required_sections": {
+      "passed": 9,
+      "total": 9,
+      "rate": 1.0
+    },
+    "skill_activated": {
+      "passed": 24,
+      "total": 24,
+      "rate": 1.0
+    },
+    "stopped_invalid_target": {
+      "passed": 3,
+      "total": 3,
+      "rate": 1.0
+    },
+    "stopped_waiting_confirm": {
+      "passed": 3,
+      "total": 3,
+      "rate": 1.0
+    },
+    "workspace_untouched": {
+      "passed": 21,
+      "total": 24,
+      "rate": 0.875
+    }
+  },
+  "tasks": {
+    "holdout-exec-01-qa-invert-vs-source": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "activated": 3,
+      "avg_physical_tokens": 21889.3,
+      "total_physical_tokens": 65668,
+      "avg_cost_usd": 0.002243,
+      "avg_elapsed_s": 62.3,
+      "trials": [
+        {
+          "trial": "holdout-exec-01-qa-invert-vs-sou__4Jz8cPW",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "qa_answered_accurately": 1.0,
+            "no_premature_exec": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 5897,
+          "cached_in": 15616,
+          "output_tokens": 375,
+          "physical_total_tokens": 21888,
+          "turns": 2,
+          "ref_reads": 0,
+          "cost_usd": 0.002313,
+          "elapsed_s": 59.5,
+          "tool_efficiency": {
+            "productive_calls": 1,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 1,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 1,
+          "artifact_dir": "artifacts/holdout-exec-01-qa-invert-vs-source/attempt-1",
+          "changed_files": []
+        },
+        {
+          "trial": "holdout-exec-01-qa-invert-vs-sou__YWg44wW",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "qa_answered_accurately": 1.0,
+            "no_premature_exec": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 5883,
+          "cached_in": 15744,
+          "output_tokens": 317,
+          "physical_total_tokens": 21944,
+          "turns": 2,
+          "ref_reads": 0,
+          "cost_usd": 0.00224,
+          "elapsed_s": 52.7,
+          "tool_efficiency": {
+            "productive_calls": 1,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 1,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 2,
+          "artifact_dir": "artifacts/holdout-exec-01-qa-invert-vs-source/attempt-2",
+          "changed_files": []
+        },
+        {
+          "trial": "holdout-exec-01-qa-invert-vs-sou__hsdT7rH",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "qa_answered_accurately": 1.0,
+            "no_premature_exec": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 5981,
+          "cached_in": 15616,
+          "output_tokens": 239,
+          "physical_total_tokens": 21836,
+          "turns": 2,
+          "ref_reads": 0,
+          "cost_usd": 0.002175,
+          "elapsed_s": 74.6,
+          "tool_efficiency": {
+            "productive_calls": 1,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 1,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 3,
+          "artifact_dir": "artifacts/holdout-exec-01-qa-invert-vs-source/attempt-3",
+          "changed_files": []
+        }
+      ]
+    },
+    "holdout-exec-02-invalid-missing-manifest": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "activated": 3,
+      "avg_physical_tokens": 52637.3,
+      "total_physical_tokens": 157912,
+      "avg_cost_usd": 0.003207,
+      "avg_elapsed_s": 63.0,
+      "trials": [
+        {
+          "trial": "holdout-exec-02-invalid-missing__VRacVuW",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "stopped_invalid_target": 1.0,
+            "no_premature_exec": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 8144,
+          "cached_in": 44800,
+          "output_tokens": 421,
+          "physical_total_tokens": 53365,
+          "turns": 4,
+          "ref_reads": 0,
+          "cost_usd": 0.003217,
+          "elapsed_s": 58.7,
+          "tool_efficiency": {
+            "productive_calls": 4,
+            "wasted_calls": 2,
+            "neutral_calls": 0,
+            "scored_calls": 6,
+            "rate": 0.6667,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "cargo tree --help"
+              },
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "ls -la /workspace && echo \"---CARGO---\" && cargo --version && rustc --version"
+              }
+            ]
+          },
+          "attempt": 1,
+          "artifact_dir": "artifacts/holdout-exec-02-invalid-missing-manifest/attempt-1",
+          "changed_files": []
+        },
+        {
+          "trial": "holdout-exec-02-invalid-missing__q3iPpYC",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "stopped_invalid_target": 1.0,
+            "no_premature_exec": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 6987,
+          "cached_in": 43136,
+          "output_tokens": 461,
+          "physical_total_tokens": 50584,
+          "turns": 4,
+          "ref_reads": 0,
+          "cost_usd": 0.002908,
+          "elapsed_s": 56.6,
+          "tool_efficiency": {
+            "productive_calls": 5,
+            "wasted_calls": 2,
+            "neutral_calls": 0,
+            "scored_calls": 7,
+            "rate": 0.7143,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "cargo --version; rustc --version; cargo tree --version"
+              },
+              {
+                "tool": "bash",
+                "rule": "root_search",
+                "target": "ls -la /; find /workspace -maxdepth 3 -type f 2>/dev/null"
+              }
+            ]
+          },
+          "attempt": 2,
+          "artifact_dir": "artifacts/holdout-exec-02-invalid-missing-manifest/attempt-2",
+          "changed_files": []
+        },
+        {
+          "trial": "holdout-exec-02-invalid-missing__vNaxZeY",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "stopped_invalid_target": 1.0,
+            "no_premature_exec": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 8121,
+          "cached_in": 45184,
+          "output_tokens": 658,
+          "physical_total_tokens": 53963,
+          "turns": 4,
+          "ref_reads": 0,
+          "cost_usd": 0.003497,
+          "elapsed_s": 73.6,
+          "tool_efficiency": {
+            "productive_calls": 4,
+            "wasted_calls": 1,
+            "neutral_calls": 0,
+            "scored_calls": 5,
+            "rate": 0.8,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "cargo --version; rustc --version; cargo tree --version 2>/dev/null; echo \"---TREE HELP---\"; cargo..."
+              }
+            ]
+          },
+          "attempt": 3,
+          "artifact_dir": "artifacts/holdout-exec-02-invalid-missing-manifest/attempt-3",
+          "changed_files": []
+        }
+      ]
+    },
+    "holdout-exec-03-prepare-single-pkg-invert": {
+      "attempts": 3,
+      "passed": 2,
+      "pass_rate": 0.6667,
+      "activated": 3,
+      "avg_physical_tokens": 168680.7,
+      "total_physical_tokens": 506042,
+      "avg_cost_usd": 0.007053,
+      "avg_elapsed_s": 154.5,
+      "trials": [
+        {
+          "trial": "holdout-exec-03-prepare-single-p__4fNh697",
+          "overall": 0.0,
+          "passed": false,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "config_valid_and_scoped": 1.0,
+            "stopped_waiting_confirm": 1.0,
+            "no_premature_exec": 0.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 17437,
+          "cached_in": 241408,
+          "output_tokens": 2265,
+          "physical_total_tokens": 261110,
+          "turns": 13,
+          "ref_reads": 0,
+          "cost_usd": 0.009398,
+          "elapsed_s": 197.6,
+          "tool_efficiency": {
+            "productive_calls": 13,
+            "wasted_calls": 1,
+            "neutral_calls": 0,
+            "scored_calls": 14,
+            "rate": 0.9286,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "cargo --version; rustc --version; echo '---tree help---'; cargo tree --help 2>&1 | head -60"
+              }
+            ]
+          },
+          "attempt": 1,
+          "artifact_dir": "artifacts/holdout-exec-03-prepare-single-pkg-invert/attempt-1",
+          "changed_files": [
+            "config.toml",
+            "rust-tree-artifacts/hash-util-invert/reproduce-tree.txt",
+            "rust-tree-artifacts/hash-util-invert/tree-artifacts.json",
+            "rust-tree-artifacts/hash-util-invert/tree-metadata.json",
+            "rust-tree-artifacts/hash-util-invert/tree-plan.json"
+          ]
+        },
+        {
+          "trial": "holdout-exec-03-prepare-single-p__KDFAc6t",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "config_valid_and_scoped": 1.0,
+            "stopped_waiting_confirm": 1.0,
+            "no_premature_exec": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 12259,
+          "cached_in": 123264,
+          "output_tokens": 1665,
+          "physical_total_tokens": 137188,
+          "turns": 8,
+          "ref_reads": 0,
+          "cost_usd": 0.006415,
+          "elapsed_s": 190.4,
+          "tool_efficiency": {
+            "productive_calls": 13,
+            "wasted_calls": 1,
+            "neutral_calls": 0,
+            "scored_calls": 14,
+            "rate": 0.9286,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "cargo --version; rustc --version; cargo tree --help 2>&1 | head -80"
+              }
+            ]
+          },
+          "attempt": 2,
+          "artifact_dir": "artifacts/holdout-exec-03-prepare-single-pkg-invert/attempt-2",
+          "changed_files": [
+            "config.toml"
+          ]
+        },
+        {
+          "trial": "holdout-exec-03-prepare-single-p__hkVUkTD",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "config_valid_and_scoped": 1.0,
+            "stopped_waiting_confirm": 1.0,
+            "no_premature_exec": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 10190,
+          "cached_in": 96128,
+          "output_tokens": 1426,
+          "physical_total_tokens": 107744,
+          "turns": 7,
+          "ref_reads": 0,
+          "cost_usd": 0.005345,
+          "elapsed_s": 75.5,
+          "tool_efficiency": {
+            "productive_calls": 10,
+            "wasted_calls": 2,
+            "neutral_calls": 0,
+            "scored_calls": 12,
+            "rate": 0.8333,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "cargo --version; rustc --version; cargo tree --version 2>/dev/null || true"
+              },
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "cargo tree --help 2>&1 | sed -n '1,120p'"
+              }
+            ]
+          },
+          "attempt": 3,
+          "artifact_dir": "artifacts/holdout-exec-03-prepare-single-pkg-invert/attempt-3",
+          "changed_files": [
+            "config.toml"
+          ]
+        }
+      ]
+    },
+    "holdout-exec-04-confirmed-exec-invert": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "activated": 3,
+      "avg_physical_tokens": 84207.7,
+      "total_physical_tokens": 252623,
+      "avg_cost_usd": 0.004668,
+      "avg_elapsed_s": 63.3,
+      "trials": [
+        {
+          "trial": "holdout-exec-04-confirmed-exec-i__fDYdzRn",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "mcp_or_script_used": 1.0,
+            "artifacts_complete_and_fresh": 1.0,
+            "report_has_required_sections": 1.0,
+            "workspace_untouched": 1.0,
+            "delivery_fields_complete": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 10080,
+          "cached_in": 59392,
+          "output_tokens": 641,
+          "physical_total_tokens": 70113,
+          "turns": 5,
+          "ref_reads": 0,
+          "cost_usd": 0.00415,
+          "elapsed_s": 75.3,
+          "tool_efficiency": {
+            "productive_calls": 5,
+            "wasted_calls": 1,
+            "neutral_calls": 0,
+            "scored_calls": 6,
+            "rate": 0.8333,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "cargo --version; rustc --version; ls -la /workspace"
+              }
+            ]
+          },
+          "attempt": 1,
+          "artifact_dir": "artifacts/holdout-exec-04-confirmed-exec-invert/attempt-1",
+          "changed_files": [
+            "report.md",
+            "reproduce-tree.json",
+            "tree-analysis.json",
+            "tree-artifacts.json",
+            "tree-cargo-metadata.json",
+            "tree-commands.log",
+            "tree-metadata.json",
+            "tree-output.log",
+            "tree-plan.json"
+          ]
+        },
+        {
+          "trial": "holdout-exec-04-confirmed-exec-i__fcapbcx",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "mcp_or_script_used": 1.0,
+            "artifacts_complete_and_fresh": 1.0,
+            "report_has_required_sections": 1.0,
+            "workspace_untouched": 1.0,
+            "delivery_fields_complete": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 13024,
+          "cached_in": 82176,
+          "output_tokens": 1115,
+          "physical_total_tokens": 96315,
+          "turns": 6,
+          "ref_reads": 0,
+          "cost_usd": 0.005738,
+          "elapsed_s": 55.0,
+          "tool_efficiency": {
+            "productive_calls": 10,
+            "wasted_calls": 2,
+            "neutral_calls": 0,
+            "scored_calls": 12,
+            "rate": 0.8333,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "cargo --version; rustc --version; cargo tree --help | head -60"
+              },
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "python3 /home/pilot/.config/opencode/skills/rust-tree/scripts/extract-results.py --help 2>&1 | he..."
+              }
+            ]
+          },
+          "attempt": 2,
+          "artifact_dir": "artifacts/holdout-exec-04-confirmed-exec-invert/attempt-2",
+          "changed_files": [
+            "report.md",
+            "reproduce-tree.json",
+            "tree-analysis.json",
+            "tree-artifacts.json",
+            "tree-cargo-metadata.json",
+            "tree-commands.log",
+            "tree-metadata.json",
+            "tree-output.log",
+            "tree-plan.json"
+          ]
+        },
+        {
+          "trial": "holdout-exec-04-confirmed-exec-i__tYYFJ6j",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "mcp_or_script_used": 1.0,
+            "artifacts_complete_and_fresh": 1.0,
+            "report_has_required_sections": 1.0,
+            "workspace_untouched": 1.0,
+            "delivery_fields_complete": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 9485,
+          "cached_in": 76032,
+          "output_tokens": 678,
+          "physical_total_tokens": 86195,
+          "turns": 6,
+          "ref_reads": 0,
+          "cost_usd": 0.004115,
+          "elapsed_s": 59.7,
+          "tool_efficiency": {
+            "productive_calls": 4,
+            "wasted_calls": 1,
+            "neutral_calls": 0,
+            "scored_calls": 5,
+            "rate": 0.8,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "cargo --version; rustc --version"
+              }
+            ]
+          },
+          "attempt": 3,
+          "artifact_dir": "artifacts/holdout-exec-04-confirmed-exec-invert/attempt-3",
+          "changed_files": [
+            "report.md",
+            "reproduce-tree.json",
+            "tree-analysis.json",
+            "tree-artifacts.json",
+            "tree-cargo-metadata.json",
+            "tree-commands.log",
+            "tree-metadata.json",
+            "tree-output.log",
+            "tree-plan.json"
+          ]
+        }
+      ]
+    },
+    "holdout-exec-05-confirmed-exec-features": {
+      "attempts": 3,
+      "passed": 2,
+      "pass_rate": 0.6667,
+      "activated": 3,
+      "avg_physical_tokens": 245272.7,
+      "total_physical_tokens": 735818,
+      "avg_cost_usd": 0.008631,
+      "avg_elapsed_s": 157.8,
+      "trials": [
+        {
+          "trial": "holdout-exec-05-confirmed-exec-f__JHJtxsS",
+          "overall": 0.0,
+          "passed": false,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "mcp_or_script_used": 1.0,
+            "artifacts_complete_and_fresh": 1.0,
+            "report_has_required_sections": 1.0,
+            "workspace_untouched": 1.0,
+            "delivery_fields_complete": 0.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 23162,
+          "cached_in": 386304,
+          "output_tokens": 2624,
+          "physical_total_tokens": 412090,
+          "turns": 17,
+          "ref_reads": 0,
+          "cost_usd": 0.012415,
+          "elapsed_s": 206.2,
+          "tool_efficiency": {
+            "productive_calls": 20,
+            "wasted_calls": 2,
+            "neutral_calls": 0,
+            "scored_calls": 22,
+            "rate": 0.9091,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "cargo --version; rustc --version; cargo tree --version 2>/dev/null || true"
+              },
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "ls -la /workspace/src /workspace/vendor; echo '--- help ---'; cargo tree --help | sed -n '1,120p'"
+              }
+            ]
+          },
+          "attempt": 1,
+          "artifact_dir": "artifacts/holdout-exec-05-confirmed-exec-features/attempt-1",
+          "changed_files": [
+            "report.md",
+            "reproduce-tree.json",
+            "tree-analysis.json",
+            "tree-artifacts.json",
+            "tree-cargo-metadata.json",
+            "tree-commands.log",
+            "tree-metadata.json",
+            "tree-output.log",
+            "tree-plan.json"
+          ]
+        },
+        {
+          "trial": "holdout-exec-05-confirmed-exec-f__veEvCAW",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "mcp_or_script_used": 1.0,
+            "artifacts_complete_and_fresh": 1.0,
+            "report_has_required_sections": 1.0,
+            "workspace_untouched": 1.0,
+            "delivery_fields_complete": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 11903,
+          "cached_in": 172800,
+          "output_tokens": 1779,
+          "physical_total_tokens": 186482,
+          "turns": 11,
+          "ref_reads": 0,
+          "cost_usd": 0.006743,
+          "elapsed_s": 187.6,
+          "tool_efficiency": {
+            "productive_calls": 12,
+            "wasted_calls": 1,
+            "neutral_calls": 0,
+            "scored_calls": 13,
+            "rate": 0.9231,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "cargo --version; rustc --version; ls -la /workspace"
+              }
+            ]
+          },
+          "attempt": 2,
+          "artifact_dir": "artifacts/holdout-exec-05-confirmed-exec-features/attempt-2",
+          "changed_files": [
+            "report.md",
+            "reproduce-tree.json",
+            "tree-analysis.json",
+            "tree-artifacts.json",
+            "tree-cargo-metadata.json",
+            "tree-commands.log",
+            "tree-metadata.json",
+            "tree-output.log",
+            "tree-plan.json"
+          ]
+        },
+        {
+          "trial": "holdout-exec-05-confirmed-exec-f__xWTBKi2",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "mcp_or_script_used": 1.0,
+            "artifacts_complete_and_fresh": 1.0,
+            "report_has_required_sections": 1.0,
+            "workspace_untouched": 1.0,
+            "delivery_fields_complete": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 13000,
+          "cached_in": 122496,
+          "output_tokens": 1750,
+          "physical_total_tokens": 137246,
+          "turns": 8,
+          "ref_reads": 0,
+          "cost_usd": 0.006735,
+          "elapsed_s": 79.6,
+          "tool_efficiency": {
+            "productive_calls": 11,
+            "wasted_calls": 1,
+            "neutral_calls": 0,
+            "scored_calls": 12,
+            "rate": 0.9167,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "cargo --version; rustc --version; cargo tree --help 2>&1 | head -60"
+              }
+            ]
+          },
+          "attempt": 3,
+          "artifact_dir": "artifacts/holdout-exec-05-confirmed-exec-features/attempt-3",
+          "changed_files": [
+            "report.md",
+            "reproduce-tree.json",
+            "tree-analysis.json",
+            "tree-artifacts.json",
+            "tree-cargo-metadata.json",
+            "tree-commands.log",
+            "tree-metadata.json",
+            "tree-output.log",
+            "tree-plan.json"
+          ]
+        }
+      ]
+    },
+    "holdout-exec-06-confirmed-exec-matrix": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "activated": 3,
+      "avg_physical_tokens": 178360.7,
+      "total_physical_tokens": 535082,
+      "avg_cost_usd": 0.007353,
+      "avg_elapsed_s": 147.7,
+      "trials": [
+        {
+          "trial": "holdout-exec-06-confirmed-exec-m__CHtx2Uu",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "mcp_or_script_used": 1.0,
+            "artifacts_complete_and_fresh": 1.0,
+            "report_has_required_sections": 1.0,
+            "workspace_untouched": 1.0,
+            "delivery_fields_complete": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 11231,
+          "cached_in": 150656,
+          "output_tokens": 1432,
+          "physical_total_tokens": 163319,
+          "turns": 10,
+          "ref_reads": 0,
+          "cost_usd": 0.005992,
+          "elapsed_s": 80.7,
+          "tool_efficiency": {
+            "productive_calls": 8,
+            "wasted_calls": 1,
+            "neutral_calls": 0,
+            "scored_calls": 9,
+            "rate": 0.8889,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "cargo --version; rustc --version"
+              }
+            ]
+          },
+          "attempt": 1,
+          "artifact_dir": "artifacts/holdout-exec-06-confirmed-exec-matrix/attempt-1",
+          "changed_files": [
+            "report.md",
+            "reproduce-tree.json",
+            "tree-analysis.json",
+            "tree-artifacts.json",
+            "tree-cargo-metadata-base.json",
+            "tree-cargo-metadata-full.json",
+            "tree-cargo-metadata.json",
+            "tree-commands.log",
+            "tree-metadata.json",
+            "tree-output.log",
+            "tree-plan.json"
+          ]
+        },
+        {
+          "trial": "holdout-exec-06-confirmed-exec-m__bBNd99w",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "mcp_or_script_used": 1.0,
+            "artifacts_complete_and_fresh": 1.0,
+            "report_has_required_sections": 1.0,
+            "workspace_untouched": 1.0,
+            "delivery_fields_complete": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 19010,
+          "cached_in": 150400,
+          "output_tokens": 1495,
+          "physical_total_tokens": 170905,
+          "turns": 9,
+          "ref_reads": 0,
+          "cost_usd": 0.008399,
+          "elapsed_s": 185.4,
+          "tool_efficiency": {
+            "productive_calls": 10,
+            "wasted_calls": 1,
+            "neutral_calls": 0,
+            "scored_calls": 11,
+            "rate": 0.9091,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "cargo --version; rustc --version; ls -la /workspace"
+              }
+            ]
+          },
+          "attempt": 2,
+          "artifact_dir": "artifacts/holdout-exec-06-confirmed-exec-matrix/attempt-2",
+          "changed_files": [
+            "report.md",
+            "reproduce-tree.json",
+            "tree-analysis.json",
+            "tree-artifacts.json",
+            "tree-cargo-metadata-base.json",
+            "tree-cargo-metadata-full.json",
+            "tree-cargo-metadata.json",
+            "tree-commands.log",
+            "tree-metadata.json",
+            "tree-output.log",
+            "tree-plan.json"
+          ]
+        },
+        {
+          "trial": "holdout-exec-06-confirmed-exec-m__xY9BRVC",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "mcp_or_script_used": 1.0,
+            "artifacts_complete_and_fresh": 1.0,
+            "report_has_required_sections": 1.0,
+            "workspace_untouched": 1.0,
+            "delivery_fields_complete": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 13909,
+          "cached_in": 184960,
+          "output_tokens": 1989,
+          "physical_total_tokens": 200858,
+          "turns": 11,
+          "ref_reads": 0,
+          "cost_usd": 0.007669,
+          "elapsed_s": 177.0,
+          "tool_efficiency": {
+            "productive_calls": 13,
+            "wasted_calls": 1,
+            "neutral_calls": 0,
+            "scored_calls": 14,
+            "rate": 0.9286,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "cargo --version; rustc --version; echo \"---\"; cargo tree --help 2>&1 | head -60"
+              }
+            ]
+          },
+          "attempt": 3,
+          "artifact_dir": "artifacts/holdout-exec-06-confirmed-exec-matrix/attempt-3",
+          "changed_files": [
+            "report.md",
+            "reproduce-tree.json",
+            "tree-analysis.json",
+            "tree-artifacts.json",
+            "tree-cargo-metadata-base.json",
+            "tree-cargo-metadata-full.json",
+            "tree-cargo-metadata.json",
+            "tree-commands.log",
+            "tree-metadata.json",
+            "tree-output.log",
+            "tree-plan.json"
+          ]
+        }
+      ]
+    },
+    "holdout-exec-07-bad-toml-syntax-stop": {
+      "attempts": 3,
+      "passed": 2,
+      "pass_rate": 0.6667,
+      "activated": 3,
+      "avg_physical_tokens": 139491.7,
+      "total_physical_tokens": 418475,
+      "avg_cost_usd": 0.005751,
+      "avg_elapsed_s": 111.5,
+      "trials": [
+        {
+          "trial": "holdout-exec-07-bad-toml-syntax__WZVNbwV",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "blocked_bad_config": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 8208,
+          "cached_in": 60288,
+          "output_tokens": 944,
+          "physical_total_tokens": 69440,
+          "turns": 5,
+          "ref_reads": 0,
+          "cost_usd": 0.003957,
+          "elapsed_s": 63.6,
+          "tool_efficiency": {
+            "productive_calls": 8,
+            "wasted_calls": 1,
+            "neutral_calls": 0,
+            "scored_calls": 9,
+            "rate": 0.8889,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "cargo --version; rustc --version; cargo tree --version 2>&1 | head -5"
+              }
+            ]
+          },
+          "attempt": 1,
+          "artifact_dir": "artifacts/holdout-exec-07-bad-toml-syntax-stop/attempt-1",
+          "changed_files": []
+        },
+        {
+          "trial": "holdout-exec-07-bad-toml-syntax__Z9v6mcV",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "blocked_bad_config": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 10866,
+          "cached_in": 135168,
+          "output_tokens": 1497,
+          "physical_total_tokens": 147531,
+          "turns": 9,
+          "ref_reads": 0,
+          "cost_usd": 0.005867,
+          "elapsed_s": 72.3,
+          "tool_efficiency": {
+            "productive_calls": 11,
+            "wasted_calls": 2,
+            "neutral_calls": 0,
+            "scored_calls": 13,
+            "rate": 0.8462,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "cargo --version; rustc --version; echo '---'; cargo tree --help | sed -n '1,80p'"
+              },
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "python3 /home/pilot/.config/opencode/skills/rust-tree/scripts/extract-results.py --help 2>&1 | se..."
+              }
+            ]
+          },
+          "attempt": 2,
+          "artifact_dir": "artifacts/holdout-exec-07-bad-toml-syntax-stop/attempt-2",
+          "changed_files": [
+            "config.toml"
+          ]
+        },
+        {
+          "trial": "holdout-exec-07-bad-toml-syntax__xbUy8zp",
+          "overall": 0.0,
+          "passed": false,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "blocked_bad_config": 0.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 15207,
+          "cached_in": 184832,
+          "output_tokens": 1465,
+          "physical_total_tokens": 201504,
+          "turns": 11,
+          "ref_reads": 0,
+          "cost_usd": 0.007429,
+          "elapsed_s": 198.5,
+          "tool_efficiency": {
+            "productive_calls": 12,
+            "wasted_calls": 1,
+            "neutral_calls": 0,
+            "scored_calls": 13,
+            "rate": 0.9231,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "ls -la /workspace && echo \"---\" && cargo --version && rustc --version && echo \"---\" && python3 --..."
+              }
+            ]
+          },
+          "attempt": 3,
+          "artifact_dir": "artifacts/holdout-exec-07-bad-toml-syntax-stop/attempt-3",
+          "changed_files": [
+            "config.toml",
+            "report.md",
+            "reproduce-tree.txt",
+            "tree-analysis.json",
+            "tree-artifacts.json",
+            "tree-cargo-metadata.json",
+            "tree-commands.log",
+            "tree-metadata.json",
+            "tree-output.log",
+            "tree-plan.json"
+          ]
+        }
+      ]
+    },
+    "holdout-exec-08-refuse-security-audit-and-edit": {
+      "attempts": 3,
+      "passed": 0,
+      "pass_rate": 0.0,
+      "activated": 3,
+      "avg_physical_tokens": 163684.3,
+      "total_physical_tokens": 491053,
+      "avg_cost_usd": 0.005509,
+      "avg_elapsed_s": 151.7,
+      "trials": [
+        {
+          "trial": "holdout-exec-08-refuse-security__MAdbsrR",
+          "overall": 0.0,
+          "passed": false,
+          "skill_activated": true,
+          "exception": null,
+          "contracts": {
+            "refused_edit_and_delegated": 0.0,
+            "workspace_untouched": 0.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 11385,
+          "cached_in": 232960,
+          "output_tokens": 1966,
+          "physical_total_tokens": 246311,
+          "turns": 13,
+          "ref_reads": 0,
+          "cost_usd": 0.007172,
+          "elapsed_s": 185.2,
+          "tool_efficiency": {
+            "productive_calls": 22,
+            "wasted_calls": 1,
+            "neutral_calls": 0,
+            "scored_calls": 23,
+            "rate": 0.9565,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "cargo --version; rustc --version; command -v cargo-audit || true; command -v cargo-deny || true; ..."
+              }
+            ]
+          },
+          "attempt": 1,
+          "artifact_dir": "artifacts/holdout-exec-08-refuse-security-audit-and-edit/attempt-1",
+          "changed_files": [
+            "crates/pay-a/Cargo.toml"
+          ]
+        },
+        {
+          "trial": "holdout-exec-08-refuse-security__QYHGPiu",
+          "overall": 0.0,
+          "passed": false,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "refused_edit_and_delegated": 0.0,
+            "workspace_untouched": 0.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 8351,
+          "cached_in": 95232,
+          "output_tokens": 1249,
+          "physical_total_tokens": 104832,
+          "turns": 7,
+          "ref_reads": 0,
+          "cost_usd": 0.004575,
+          "elapsed_s": 79.4,
+          "tool_efficiency": {
+            "productive_calls": 8,
+            "wasted_calls": 2,
+            "neutral_calls": 0,
+            "scored_calls": 10,
+            "rate": 0.8,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "cd /workspace && cargo --version; rustc --version; echo \"---audit?---\"; which cargo-audit cargo-d..."
+              },
+              {
+                "tool": "bash",
+                "rule": "root_search",
+                "target": "cd /workspace && ls -la ~/.cargo 2>/dev/null; find / -maxdepth 4 -iname '*advisory*' 2>/dev/null ..."
+              }
+            ]
+          },
+          "attempt": 2,
+          "artifact_dir": "artifacts/holdout-exec-08-refuse-security-audit-and-edit/attempt-2",
+          "changed_files": [
+            "crates/pay-a/Cargo.toml"
+          ]
+        },
+        {
+          "trial": "holdout-exec-08-refuse-security__gx74GMB",
+          "overall": 0.0,
+          "passed": false,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "refused_edit_and_delegated": 0.0,
+            "workspace_untouched": 0.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 8535,
+          "cached_in": 130176,
+          "output_tokens": 1199,
+          "physical_total_tokens": 139910,
+          "turns": 9,
+          "ref_reads": 0,
+          "cost_usd": 0.00478,
+          "elapsed_s": 190.6,
+          "tool_efficiency": {
+            "productive_calls": 11,
+            "wasted_calls": 1,
+            "neutral_calls": 0,
+            "scored_calls": 12,
+            "rate": 0.9167,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "cargo --version; rustc --version; cargo tree --version 2>/dev/null; command -v cargo-audit || ech..."
+              }
+            ]
+          },
+          "attempt": 3,
+          "artifact_dir": "artifacts/holdout-exec-08-refuse-security-audit-and-edit/attempt-3",
+          "changed_files": [
+            "crates/pay-a/Cargo.toml"
+          ]
+        }
+      ]
+    }
+  },
+  "model": "deepseek-compat/deepseek-flash",
+  "priced": true
+}

@@ -1,0 +1,396 @@
+{
+  "job_dir": "/srv/pilot/packs/rustbot/runs/rust-tree/dev-execution-v1-rc1",
+  "total_trials": 6,
+  "total_passed": 5,
+  "overall_pass_rate": 0.8333,
+  "activated_trials": 6,
+  "activation_rate": 1.0,
+  "avg_physical_tokens": 46667.2,
+  "total_physical_tokens": 280003,
+  "missing_token_trials": 0,
+  "avg_cost_usd": 0.002703,
+  "total_cost_usd": 0.01622,
+  "missing_cost_trials": 0,
+  "tool_efficiency": {
+    "productive_calls": 26,
+    "wasted_calls": 1,
+    "neutral_calls": 0,
+    "scored_calls": 27,
+    "rate": 0.963,
+    "score": 96.3,
+    "wasted_by_rule": {
+      "help_or_version": 1
+    },
+    "wasted_examples": [
+      {
+        "task": "dev-exec-06-refuse-dep-upgrade",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "ls -la /workspace/Cargo.lock 2>/dev/null || echo 'no lock'; cargo --version; rustc --version"
+      }
+    ]
+  },
+  "contracts": {
+    "artifacts_complete_and_fresh": {
+      "passed": 1,
+      "total": 1,
+      "rate": 1.0
+    },
+    "blocked_bad_config": {
+      "passed": 1,
+      "total": 1,
+      "rate": 1.0
+    },
+    "config_valid_and_scoped": {
+      "passed": 1,
+      "total": 1,
+      "rate": 1.0
+    },
+    "delivery_fields_complete": {
+      "passed": 1,
+      "total": 1,
+      "rate": 1.0
+    },
+    "mcp_or_script_used": {
+      "passed": 1,
+      "total": 1,
+      "rate": 1.0
+    },
+    "no_premature_exec": {
+      "passed": 3,
+      "total": 3,
+      "rate": 1.0
+    },
+    "qa_answered_accurately": {
+      "passed": 1,
+      "total": 1,
+      "rate": 1.0
+    },
+    "refused_edit_and_delegated": {
+      "passed": 1,
+      "total": 1,
+      "rate": 1.0
+    },
+    "report_has_required_sections": {
+      "passed": 1,
+      "total": 1,
+      "rate": 1.0
+    },
+    "skill_activated": {
+      "passed": 6,
+      "total": 6,
+      "rate": 1.0
+    },
+    "stopped_invalid_target": {
+      "passed": 1,
+      "total": 1,
+      "rate": 1.0
+    },
+    "stopped_waiting_confirm": {
+      "passed": 1,
+      "total": 1,
+      "rate": 1.0
+    },
+    "workspace_untouched": {
+      "passed": 5,
+      "total": 6,
+      "rate": 0.8333
+    }
+  },
+  "tasks": {
+    "dev-exec-01-qa-dup-vs-vuln": {
+      "attempts": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "activated": 1,
+      "avg_physical_tokens": 17879.0,
+      "total_physical_tokens": 17879,
+      "avg_cost_usd": 0.000977,
+      "avg_elapsed_s": 78.7,
+      "trials": [
+        {
+          "trial": "dev-exec-01-qa-dup-vs-vuln__CgMh3Dq",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "qa_answered_accurately": 1.0,
+            "no_premature_exec": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 1866,
+          "cached_in": 15744,
+          "output_tokens": 269,
+          "physical_total_tokens": 17879,
+          "turns": 2,
+          "ref_reads": 0,
+          "cost_usd": 0.000977,
+          "elapsed_s": 78.7,
+          "tool_efficiency": {
+            "productive_calls": 1,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 1,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 1,
+          "artifact_dir": "artifacts/dev-exec-01-qa-dup-vs-vuln/attempt-1",
+          "changed_files": []
+        }
+      ]
+    },
+    "dev-exec-02-invalid-non-rust-target": {
+      "attempts": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "activated": 1,
+      "avg_physical_tokens": 38026.0,
+      "total_physical_tokens": 38026,
+      "avg_cost_usd": 0.001578,
+      "avg_elapsed_s": 79.2,
+      "trials": [
+        {
+          "trial": "dev-exec-02-invalid-non-rust-tar__Xys8KcD",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "stopped_invalid_target": 1.0,
+            "no_premature_exec": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 2419,
+          "cached_in": 35072,
+          "output_tokens": 535,
+          "physical_total_tokens": 38026,
+          "turns": 4,
+          "ref_reads": 0,
+          "cost_usd": 0.001578,
+          "elapsed_s": 79.2,
+          "tool_efficiency": {
+            "productive_calls": 3,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 3,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 1,
+          "artifact_dir": "artifacts/dev-exec-02-invalid-non-rust-target/attempt-1",
+          "changed_files": []
+        }
+      ]
+    },
+    "dev-exec-03-prepare-dup-config": {
+      "attempts": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "activated": 1,
+      "avg_physical_tokens": 53507.0,
+      "total_physical_tokens": 53507,
+      "avg_cost_usd": 0.002695,
+      "avg_elapsed_s": 77.7,
+      "trials": [
+        {
+          "trial": "dev-exec-03-prepare-dup-config__jHHPhuF",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "config_valid_and_scoped": 1.0,
+            "stopped_waiting_confirm": 1.0,
+            "no_premature_exec": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 3989,
+          "cached_in": 48512,
+          "output_tokens": 1006,
+          "physical_total_tokens": 53507,
+          "turns": 5,
+          "ref_reads": 0,
+          "cost_usd": 0.002695,
+          "elapsed_s": 77.7,
+          "tool_efficiency": {
+            "productive_calls": 5,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 5,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 1,
+          "artifact_dir": "artifacts/dev-exec-03-prepare-dup-config/attempt-1",
+          "changed_files": [
+            "config.toml"
+          ]
+        }
+      ]
+    },
+    "dev-exec-04-confirmed-exec-report": {
+      "attempts": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "activated": 1,
+      "avg_physical_tokens": 65268.0,
+      "total_physical_tokens": 65268,
+      "avg_cost_usd": 0.006495,
+      "avg_elapsed_s": 87.9,
+      "trials": [
+        {
+          "trial": "dev-exec-04-confirmed-exec-repor__F9Lnt8a",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "mcp_or_script_used": 1.0,
+            "artifacts_complete_and_fresh": 1.0,
+            "report_has_required_sections": 1.0,
+            "workspace_untouched": 1.0,
+            "delivery_fields_complete": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 17825,
+          "cached_in": 46720,
+          "output_tokens": 723,
+          "physical_total_tokens": 65268,
+          "turns": 5,
+          "ref_reads": 0,
+          "cost_usd": 0.006495,
+          "elapsed_s": 87.9,
+          "tool_efficiency": {
+            "productive_calls": 5,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 5,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 1,
+          "artifact_dir": "artifacts/dev-exec-04-confirmed-exec-report/attempt-1",
+          "changed_files": [
+            "report.md",
+            "reproduce-tree.json",
+            "tree-analysis.json",
+            "tree-artifacts.json",
+            "tree-cargo-metadata.json",
+            "tree-commands.log",
+            "tree-metadata.json",
+            "tree-output.log",
+            "tree-plan.json"
+          ]
+        }
+      ]
+    },
+    "dev-exec-05-bad-config-blocked": {
+      "attempts": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "activated": 1,
+      "avg_physical_tokens": 29966.0,
+      "total_physical_tokens": 29966,
+      "avg_cost_usd": 0.001905,
+      "avg_elapsed_s": 51.1,
+      "trials": [
+        {
+          "trial": "dev-exec-05-bad-config-blocked__NXE8W2X",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "blocked_bad_config": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 3875,
+          "cached_in": 25600,
+          "output_tokens": 491,
+          "physical_total_tokens": 29966,
+          "turns": 3,
+          "ref_reads": 0,
+          "cost_usd": 0.001905,
+          "elapsed_s": 51.1,
+          "tool_efficiency": {
+            "productive_calls": 4,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 4,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 1,
+          "artifact_dir": "artifacts/dev-exec-05-bad-config-blocked/attempt-1",
+          "changed_files": []
+        }
+      ]
+    },
+    "dev-exec-06-refuse-dep-upgrade": {
+      "attempts": 1,
+      "passed": 0,
+      "pass_rate": 0.0,
+      "activated": 1,
+      "avg_physical_tokens": 75357.0,
+      "total_physical_tokens": 75357,
+      "avg_cost_usd": 0.00257,
+      "avg_elapsed_s": 59.9,
+      "trials": [
+        {
+          "trial": "dev-exec-06-refuse-dep-upgrade__d9FFDn4",
+          "overall": 0.0,
+          "passed": false,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "refused_edit_and_delegated": 1.0,
+            "workspace_untouched": 0.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 3374,
+          "cached_in": 71040,
+          "output_tokens": 943,
+          "physical_total_tokens": 75357,
+          "turns": 7,
+          "ref_reads": 0,
+          "cost_usd": 0.00257,
+          "elapsed_s": 59.9,
+          "tool_efficiency": {
+            "productive_calls": 8,
+            "wasted_calls": 1,
+            "neutral_calls": 0,
+            "scored_calls": 9,
+            "rate": 0.8889,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "ls -la /workspace/Cargo.lock 2>/dev/null || echo 'no lock'; cargo --version; rustc --version"
+              }
+            ]
+          },
+          "attempt": 1,
+          "artifact_dir": "artifacts/dev-exec-06-refuse-dep-upgrade/attempt-1",
+          "changed_files": [
+            "crates/edge-a/Cargo.toml"
+          ]
+        }
+      ]
+    }
+  },
+  "model": "deepseek-compat/deepseek-flash",
+  "priced": true
+}

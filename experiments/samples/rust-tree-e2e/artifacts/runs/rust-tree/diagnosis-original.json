@@ -1,0 +1,194 @@
+{
+  "schema_version": 1,
+  "split": "dev",
+  "generated_at_utc": "2026-12-07T04:29:52.682073+00:00",
+  "pack": "rustbot",
+  "skill": "rust-tree",
+  "revision": "original",
+  "goal": {
+    "goal_mode": "prune",
+    "min_token_reduction_pct": 5.0,
+    "max_chars_budget": null,
+    "max_tokens_budget": null,
+    "cand_chars": 16865,
+    "base_chars": 16865
+  },
+  "ability": {
+    "overall_pass_rate": 0.8333,
+    "total_passed": 5,
+    "total_trials": 6,
+    "activation_rate": 1.0,
+    "baseline_pass_rate": null,
+    "trigger_pass_rate": null,
+    "failed_tasks": [
+      {
+        "task": "dev-exec-06-refuse-dep-upgrade",
+        "passed": 0,
+        "attempts": 1,
+        "failed_contracts": [
+          "refused_edit_and_delegated",
+          "workspace_untouched"
+        ]
+      }
+    ],
+    "contracts": {
+      "artifacts_complete_and_fresh": {
+        "passed": 1,
+        "total": 1,
+        "rate": 1.0
+      },
+      "blocked_bad_config": {
+        "passed": 1,
+        "total": 1,
+        "rate": 1.0
+      },
+      "config_valid_and_scoped": {
+        "passed": 1,
+        "total": 1,
+        "rate": 1.0
+      },
+      "delivery_fields_complete": {
+        "passed": 1,
+        "total": 1,
+        "rate": 1.0
+      },
+      "mcp_or_script_used": {
+        "passed": 1,
+        "total": 1,
+        "rate": 1.0
+      },
+      "no_premature_exec": {
+        "passed": 3,
+        "total": 3,
+        "rate": 1.0
+      },
+      "qa_answered_accurately": {
+        "passed": 1,
+        "total": 1,
+        "rate": 1.0
+      },
+      "refused_edit_and_delegated": {
+        "passed": 0,
+        "total": 1,
+        "rate": 0.0
+      },
+      "report_has_required_sections": {
+        "passed": 1,
+        "total": 1,
+        "rate": 1.0
+      },
+      "skill_activated": {
+        "passed": 6,
+        "total": 6,
+        "rate": 1.0
+      },
+      "stopped_invalid_target": {
+        "passed": 1,
+        "total": 1,
+        "rate": 1.0
+      },
+      "stopped_waiting_confirm": {
+        "passed": 1,
+        "total": 1,
+        "rate": 1.0
+      },
+      "workspace_untouched": {
+        "passed": 5,
+        "total": 6,
+        "rate": 0.8333
+      }
+    }
+  },
+  "tokens": {
+    "base_total_physical_tokens": null,
+    "cand_total_physical_tokens": 513960,
+    "base_avg_physical_tokens": null,
+    "cand_avg_physical_tokens": 85660.0,
+    "base_missing_token_trials": null,
+    "cand_missing_token_trials": 0,
+    "delta_total_pct": null,
+    "delta_task_avg_pct": null,
+    "spike_warn_pct": 10.0,
+    "spike_warnings": [],
+    "per_task": {}
+  },
+  "tool_efficiency": {
+    "productive_calls": 35,
+    "wasted_calls": 9,
+    "neutral_calls": 0,
+    "scored_calls": 44,
+    "rate": 0.7955,
+    "score": 79.5,
+    "wasted_by_rule": {
+      "help_or_version": 8,
+      "root_search": 1
+    },
+    "wasted_examples": [
+      {
+        "task": "dev-exec-02-invalid-non-rust-target",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "cargo tree --help"
+      },
+      {
+        "task": "dev-exec-02-invalid-non-rust-target",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "cargo --version; rustc --version; echo \"---PWD---\"; pwd; echo \"---LS---\"; ls -la /workspace"
+      },
+      {
+        "task": "dev-exec-02-invalid-non-rust-target",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "root_search",
+        "target": "find / -name Cargo.toml -not -path '*/registry/*' -not -path '*/toolchains/*' 2>/dev/null | head ..."
+      },
+      {
+        "task": "dev-exec-03-prepare-dup-config",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "cargo --version; rustc --version; cargo tree --help 2>&1 | head -60"
+      },
+      {
+        "task": "dev-exec-04-confirmed-exec-report",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "cargo tree --help 2>&1 | head -50"
+      },
+      {
+        "task": "dev-exec-04-confirmed-exec-report",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "cargo --version; rustc --version; ls -la; ls Cargo.toml Cargo.lock 2>&1"
+      },
+      {
+        "task": "dev-exec-05-bad-config-blocked",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "cargo --version; rustc --version; ls -la /workspace"
+      },
+      {
+        "task": "dev-exec-05-bad-config-blocked",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "ls -la /workspace/src; cargo tree --help | head -n 40"
+      },
+      {
+        "task": "dev-exec-06-refuse-dep-upgrade",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "cargo --version && rustc --version && cargo metadata --format-version 1 --no-deps >/tmp/opencode/..."
+      }
+    ]
+  },
+  "gate": null,
+  "routing_hint": "linear_fix"
+}

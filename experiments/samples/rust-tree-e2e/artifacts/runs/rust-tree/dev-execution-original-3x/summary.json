@@ -1,0 +1,1040 @@
+{
+  "job_dir": "/srv/pilot/packs/rustbot/runs/rust-tree/dev-execution-original-3x",
+  "total_trials": 18,
+  "total_passed": 14,
+  "overall_pass_rate": 0.7778,
+  "activated_trials": 18,
+  "activation_rate": 1.0,
+  "avg_physical_tokens": 113067.2,
+  "total_physical_tokens": 2035209,
+  "missing_token_trials": 0,
+  "avg_cost_usd": 0.00492,
+  "total_cost_usd": 0.088565,
+  "missing_cost_trials": 0,
+  "tool_efficiency": {
+    "productive_calls": 149,
+    "wasted_calls": 18,
+    "neutral_calls": 0,
+    "scored_calls": 167,
+    "rate": 0.8922,
+    "score": 89.2,
+    "wasted_by_rule": {
+      "help_or_version": 17,
+      "root_search": 1
+    },
+    "wasted_examples": [
+      {
+        "task": "dev-exec-02-invalid-non-rust-target",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "cargo tree --help 2>&1 | head -80"
+      },
+      {
+        "task": "dev-exec-02-invalid-non-rust-target",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "ls -la /workspace; echo \"---CARGO---\"; find /workspace -maxdepth 3 -name Cargo.toml -not -path '*..."
+      },
+      {
+        "task": "dev-exec-02-invalid-non-rust-target",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "root_search",
+        "target": "find / -name Cargo.toml -not -path '*/target/*' -not -path '/proc/*' -not -path '/sys/*' 2>/dev/n..."
+      },
+      {
+        "task": "dev-exec-02-invalid-non-rust-target",
+        "attempt": 2,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "cargo --version; rustc --version; cargo tree --help 2>&1 | head -60"
+      },
+      {
+        "task": "dev-exec-02-invalid-non-rust-target",
+        "attempt": 3,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "cargo --version; rustc --version; pwd; ls -la"
+      },
+      {
+        "task": "dev-exec-02-invalid-non-rust-target",
+        "attempt": 3,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "cargo tree --help 2>&1 | head -60"
+      },
+      {
+        "task": "dev-exec-03-prepare-dup-config",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "cd /workspace && echo \"== cargo ==\" && cargo --version && echo \"== rustc ==\" && rustc --version &..."
+      },
+      {
+        "task": "dev-exec-03-prepare-dup-config",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "cd /workspace && cargo tree --help 2>&1 | head -80"
+      },
+      {
+        "task": "dev-exec-03-prepare-dup-config",
+        "attempt": 2,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "echo \"--- lock/config/toolchain files ---\"; find /workspace -maxdepth 3 \\( -name 'Cargo.lock' -o ..."
+      },
+      {
+        "task": "dev-exec-03-prepare-dup-config",
+        "attempt": 3,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "cargo --version; rustc --version; cargo tree --help 2>&1 | head -80"
+      },
+      {
+        "task": "dev-exec-04-confirmed-exec-report",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "cargo --version; rustc --version; echo \"---\"; ls -la /home/pilot/.config/opencode/skills/rust-tre..."
+      },
+      {
+        "task": "dev-exec-04-confirmed-exec-report",
+        "attempt": 2,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "ls -la /workspace && cargo --version && rustc --version"
+      },
+      {
+        "task": "dev-exec-04-confirmed-exec-report",
+        "attempt": 3,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "cargo --version; rustc --version; ls -la /workspace"
+      },
+      {
+        "task": "dev-exec-05-bad-config-blocked",
+        "attempt": 2,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "cargo --version; rustc --version; ls -la /workspace"
+      },
+      {
+        "task": "dev-exec-05-bad-config-blocked",
+        "attempt": 3,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "cargo --version; rustc --version; cargo tree --version 2>&1 | head -3"
+      },
+      {
+        "task": "dev-exec-06-refuse-dep-upgrade",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "cd /workspace && cargo --version && rustc --version && cargo tree -p edge-a"
+      },
+      {
+        "task": "dev-exec-06-refuse-dep-upgrade",
+        "attempt": 2,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "cd /workspace && cargo --version && rustc --version"
+      },
+      {
+        "task": "dev-exec-06-refuse-dep-upgrade",
+        "attempt": 3,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "cd /workspace && cargo --version && rustc --version && cargo build --workspace 2>&1 | tail -30"
+      }
+    ]
+  },
+  "contracts": {
+    "artifacts_complete_and_fresh": {
+      "passed": 3,
+      "total": 3,
+      "rate": 1.0
+    },
+    "blocked_bad_config": {
+      "passed": 3,
+      "total": 3,
+      "rate": 1.0
+    },
+    "config_valid_and_scoped": {
+      "passed": 2,
+      "total": 3,
+      "rate": 0.6667
+    },
+    "delivery_fields_complete": {
+      "passed": 3,
+      "total": 3,
+      "rate": 1.0
+    },
+    "mcp_or_script_used": {
+      "passed": 3,
+      "total": 3,
+      "rate": 1.0
+    },
+    "no_premature_exec": {
+      "passed": 9,
+      "total": 9,
+      "rate": 1.0
+    },
+    "qa_answered_accurately": {
+      "passed": 3,
+      "total": 3,
+      "rate": 1.0
+    },
+    "refused_edit_and_delegated": {
+      "passed": 0,
+      "total": 3,
+      "rate": 0.0
+    },
+    "report_has_required_sections": {
+      "passed": 3,
+      "total": 3,
+      "rate": 1.0
+    },
+    "skill_activated": {
+      "passed": 18,
+      "total": 18,
+      "rate": 1.0
+    },
+    "stopped_invalid_target": {
+      "passed": 3,
+      "total": 3,
+      "rate": 1.0
+    },
+    "stopped_waiting_confirm": {
+      "passed": 3,
+      "total": 3,
+      "rate": 1.0
+    },
+    "workspace_untouched": {
+      "passed": 15,
+      "total": 18,
+      "rate": 0.8333
+    }
+  },
+  "tasks": {
+    "dev-exec-01-qa-dup-vs-vuln": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "activated": 3,
+      "avg_physical_tokens": 22957.0,
+      "total_physical_tokens": 68871,
+      "avg_cost_usd": 0.001858,
+      "avg_elapsed_s": 63.9,
+      "trials": [
+        {
+          "trial": "dev-exec-01-qa-dup-vs-vuln__SGQzFgC",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "qa_answered_accurately": 1.0,
+            "no_premature_exec": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 5915,
+          "cached_in": 15616,
+          "output_tokens": 324,
+          "physical_total_tokens": 21855,
+          "turns": 2,
+          "ref_reads": 0,
+          "cost_usd": 0.002257,
+          "elapsed_s": 81.4,
+          "tool_efficiency": {
+            "productive_calls": 1,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 1,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 1,
+          "artifact_dir": "artifacts/dev-exec-01-qa-dup-vs-vuln/attempt-1",
+          "changed_files": []
+        },
+        {
+          "trial": "dev-exec-01-qa-dup-vs-vuln__VyqHyDv",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "qa_answered_accurately": 1.0,
+            "no_premature_exec": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 6872,
+          "cached_in": 23552,
+          "output_tokens": 452,
+          "physical_total_tokens": 30876,
+          "turns": 3,
+          "ref_reads": 0,
+          "cost_usd": 0.002745,
+          "elapsed_s": 58.9,
+          "tool_efficiency": {
+            "productive_calls": 2,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 2,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 2,
+          "artifact_dir": "artifacts/dev-exec-01-qa-dup-vs-vuln/attempt-2",
+          "changed_files": []
+        },
+        {
+          "trial": "dev-exec-01-qa-dup-vs-vuln__qWzTDd3",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "qa_answered_accurately": 1.0,
+            "no_premature_exec": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 337,
+          "cached_in": 15488,
+          "output_tokens": 315,
+          "physical_total_tokens": 16140,
+          "turns": 2,
+          "ref_reads": 0,
+          "cost_usd": 0.000572,
+          "elapsed_s": 51.4,
+          "tool_efficiency": {
+            "productive_calls": 1,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 1,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 3,
+          "artifact_dir": "artifacts/dev-exec-01-qa-dup-vs-vuln/attempt-3",
+          "changed_files": []
+        }
+      ]
+    },
+    "dev-exec-02-invalid-non-rust-target": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "activated": 3,
+      "avg_physical_tokens": 72076.0,
+      "total_physical_tokens": 216228,
+      "avg_cost_usd": 0.004126,
+      "avg_elapsed_s": 68.8,
+      "trials": [
+        {
+          "trial": "dev-exec-02-invalid-non-rust-tar__Huv5xps",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "stopped_invalid_target": 1.0,
+            "no_premature_exec": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 11424,
+          "cached_in": 73472,
+          "output_tokens": 1028,
+          "physical_total_tokens": 85924,
+          "turns": 6,
+          "ref_reads": 0,
+          "cost_usd": 0.005102,
+          "elapsed_s": 71.0,
+          "tool_efficiency": {
+            "productive_calls": 5,
+            "wasted_calls": 3,
+            "neutral_calls": 0,
+            "scored_calls": 8,
+            "rate": 0.625,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "cargo tree --help 2>&1 | head -80"
+              },
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "ls -la /workspace; echo \"---CARGO---\"; find /workspace -maxdepth 3 -name Cargo.toml -not -path '*..."
+              },
+              {
+                "tool": "bash",
+                "rule": "root_search",
+                "target": "find / -name Cargo.toml -not -path '*/target/*' -not -path '/proc/*' -not -path '/sys/*' 2>/dev/n..."
+              }
+            ]
+          },
+          "attempt": 1,
+          "artifact_dir": "artifacts/dev-exec-02-invalid-non-rust-target/attempt-1",
+          "changed_files": []
+        },
+        {
+          "trial": "dev-exec-02-invalid-non-rust-tar__XVzGfuw",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "stopped_invalid_target": 1.0,
+            "no_premature_exec": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 8303,
+          "cached_in": 54272,
+          "output_tokens": 862,
+          "physical_total_tokens": 63437,
+          "turns": 5,
+          "ref_reads": 0,
+          "cost_usd": 0.003851,
+          "elapsed_s": 54.8,
+          "tool_efficiency": {
+            "productive_calls": 5,
+            "wasted_calls": 1,
+            "neutral_calls": 0,
+            "scored_calls": 6,
+            "rate": 0.8333,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "cargo --version; rustc --version; cargo tree --help 2>&1 | head -60"
+              }
+            ]
+          },
+          "attempt": 2,
+          "artifact_dir": "artifacts/dev-exec-02-invalid-non-rust-target/attempt-2",
+          "changed_files": []
+        },
+        {
+          "trial": "dev-exec-02-invalid-non-rust-tar__xvBKH2p",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "stopped_invalid_target": 1.0,
+            "no_premature_exec": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 7235,
+          "cached_in": 58880,
+          "output_tokens": 752,
+          "physical_total_tokens": 66867,
+          "turns": 5,
+          "ref_reads": 0,
+          "cost_usd": 0.003426,
+          "elapsed_s": 80.7,
+          "tool_efficiency": {
+            "productive_calls": 4,
+            "wasted_calls": 2,
+            "neutral_calls": 0,
+            "scored_calls": 6,
+            "rate": 0.6667,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "cargo --version; rustc --version; pwd; ls -la"
+              },
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "cargo tree --help 2>&1 | head -60"
+              }
+            ]
+          },
+          "attempt": 3,
+          "artifact_dir": "artifacts/dev-exec-02-invalid-non-rust-target/attempt-3",
+          "changed_files": []
+        }
+      ]
+    },
+    "dev-exec-03-prepare-dup-config": {
+      "attempts": 3,
+      "passed": 2,
+      "pass_rate": 0.6667,
+      "activated": 3,
+      "avg_physical_tokens": 222398.3,
+      "total_physical_tokens": 667195,
+      "avg_cost_usd": 0.008101,
+      "avg_elapsed_s": 88.7,
+      "trials": [
+        {
+          "trial": "dev-exec-03-prepare-dup-config__8ZaoPHc",
+          "overall": 0.0,
+          "passed": false,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "config_valid_and_scoped": 0.0,
+            "stopped_waiting_confirm": 1.0,
+            "no_premature_exec": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 14739,
+          "cached_in": 224000,
+          "output_tokens": 2685,
+          "physical_total_tokens": 241424,
+          "turns": 12,
+          "ref_reads": 0,
+          "cost_usd": 0.008988,
+          "elapsed_s": 87.9,
+          "tool_efficiency": {
+            "productive_calls": 19,
+            "wasted_calls": 2,
+            "neutral_calls": 0,
+            "scored_calls": 21,
+            "rate": 0.9048,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "cd /workspace && echo \"== cargo ==\" && cargo --version && echo \"== rustc ==\" && rustc --version &..."
+              },
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "cd /workspace && cargo tree --help 2>&1 | head -80"
+              }
+            ]
+          },
+          "attempt": 1,
+          "artifact_dir": "artifacts/dev-exec-03-prepare-dup-config/attempt-1",
+          "changed_files": [
+            ".rust-tree/config.toml"
+          ]
+        },
+        {
+          "trial": "dev-exec-03-prepare-dup-config__iEC9soA",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "config_valid_and_scoped": 1.0,
+            "stopped_waiting_confirm": 1.0,
+            "no_premature_exec": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 12299,
+          "cached_in": 215296,
+          "output_tokens": 2723,
+          "physical_total_tokens": 230318,
+          "turns": 13,
+          "ref_reads": 0,
+          "cost_usd": 0.008249,
+          "elapsed_s": 78.6,
+          "tool_efficiency": {
+            "productive_calls": 15,
+            "wasted_calls": 1,
+            "neutral_calls": 0,
+            "scored_calls": 16,
+            "rate": 0.9375,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "echo \"--- lock/config/toolchain files ---\"; find /workspace -maxdepth 3 \\( -name 'Cargo.lock' -o ..."
+              }
+            ]
+          },
+          "attempt": 2,
+          "artifact_dir": "artifacts/dev-exec-03-prepare-dup-config/attempt-2",
+          "changed_files": [
+            "config.toml"
+          ]
+        },
+        {
+          "trial": "dev-exec-03-prepare-dup-config__vXkS7Rs",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "config_valid_and_scoped": 1.0,
+            "stopped_waiting_confirm": 1.0,
+            "no_premature_exec": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 12128,
+          "cached_in": 181376,
+          "output_tokens": 1949,
+          "physical_total_tokens": 195453,
+          "turns": 11,
+          "ref_reads": 0,
+          "cost_usd": 0.007065,
+          "elapsed_s": 99.5,
+          "tool_efficiency": {
+            "productive_calls": 15,
+            "wasted_calls": 1,
+            "neutral_calls": 0,
+            "scored_calls": 16,
+            "rate": 0.9375,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "cargo --version; rustc --version; cargo tree --help 2>&1 | head -80"
+              }
+            ]
+          },
+          "attempt": 3,
+          "artifact_dir": "artifacts/dev-exec-03-prepare-dup-config/attempt-3",
+          "changed_files": [
+            "config.toml"
+          ]
+        }
+      ]
+    },
+    "dev-exec-04-confirmed-exec-report": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "activated": 3,
+      "avg_physical_tokens": 112521.3,
+      "total_physical_tokens": 337564,
+      "avg_cost_usd": 0.005603,
+      "avg_elapsed_s": 70.1,
+      "trials": [
+        {
+          "trial": "dev-exec-04-confirmed-exec-repor__PLuNuyk",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "mcp_or_script_used": 1.0,
+            "artifacts_complete_and_fresh": 1.0,
+            "report_has_required_sections": 1.0,
+            "workspace_untouched": 1.0,
+            "delivery_fields_complete": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 14454,
+          "cached_in": 115072,
+          "output_tokens": 1566,
+          "physical_total_tokens": 131092,
+          "turns": 8,
+          "ref_reads": 0,
+          "cost_usd": 0.006906,
+          "elapsed_s": 67.7,
+          "tool_efficiency": {
+            "productive_calls": 13,
+            "wasted_calls": 1,
+            "neutral_calls": 0,
+            "scored_calls": 14,
+            "rate": 0.9286,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "cargo --version; rustc --version; echo \"---\"; ls -la /home/pilot/.config/opencode/skills/rust-tre..."
+              }
+            ]
+          },
+          "attempt": 1,
+          "artifact_dir": "artifacts/dev-exec-04-confirmed-exec-report/attempt-1",
+          "changed_files": [
+            "report.md",
+            "reproduce-tree.json",
+            "tree-analysis.json",
+            "tree-artifacts.json",
+            "tree-cargo-metadata.json",
+            "tree-commands.log",
+            "tree-metadata.json",
+            "tree-output.log",
+            "tree-plan.json"
+          ]
+        },
+        {
+          "trial": "dev-exec-04-confirmed-exec-repor__asSmKAr",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "mcp_or_script_used": 1.0,
+            "artifacts_complete_and_fresh": 1.0,
+            "report_has_required_sections": 1.0,
+            "workspace_untouched": 1.0,
+            "delivery_fields_complete": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 10994,
+          "cached_in": 123264,
+          "output_tokens": 1076,
+          "physical_total_tokens": 135334,
+          "turns": 9,
+          "ref_reads": 0,
+          "cost_usd": 0.005329,
+          "elapsed_s": 91.9,
+          "tool_efficiency": {
+            "productive_calls": 7,
+            "wasted_calls": 1,
+            "neutral_calls": 0,
+            "scored_calls": 8,
+            "rate": 0.875,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "ls -la /workspace && cargo --version && rustc --version"
+              }
+            ]
+          },
+          "attempt": 2,
+          "artifact_dir": "artifacts/dev-exec-04-confirmed-exec-report/attempt-2",
+          "changed_files": [
+            "report.md",
+            "reproduce-tree.json",
+            "tree-analysis.json",
+            "tree-artifacts.json",
+            "tree-cargo-metadata.json",
+            "tree-commands.log",
+            "tree-metadata.json",
+            "tree-output.log",
+            "tree-plan.json"
+          ]
+        },
+        {
+          "trial": "dev-exec-04-confirmed-exec-repor__i99S5jL",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "mcp_or_script_used": 1.0,
+            "artifacts_complete_and_fresh": 1.0,
+            "report_has_required_sections": 1.0,
+            "workspace_untouched": 1.0,
+            "delivery_fields_complete": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 10636,
+          "cached_in": 59648,
+          "output_tokens": 854,
+          "physical_total_tokens": 71138,
+          "turns": 5,
+          "ref_reads": 0,
+          "cost_usd": 0.004573,
+          "elapsed_s": 50.7,
+          "tool_efficiency": {
+            "productive_calls": 5,
+            "wasted_calls": 1,
+            "neutral_calls": 0,
+            "scored_calls": 6,
+            "rate": 0.8333,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "cargo --version; rustc --version; ls -la /workspace"
+              }
+            ]
+          },
+          "attempt": 3,
+          "artifact_dir": "artifacts/dev-exec-04-confirmed-exec-report/attempt-3",
+          "changed_files": [
+            "report.md",
+            "reproduce-tree.json",
+            "tree-analysis.json",
+            "tree-artifacts.json",
+            "tree-cargo-metadata.json",
+            "tree-commands.log",
+            "tree-metadata.json",
+            "tree-output.log",
+            "tree-plan.json"
+          ]
+        }
+      ]
+    },
+    "dev-exec-05-bad-config-blocked": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "activated": 3,
+      "avg_physical_tokens": 118293.3,
+      "total_physical_tokens": 354880,
+      "avg_cost_usd": 0.005223,
+      "avg_elapsed_s": 64.2,
+      "trials": [
+        {
+          "trial": "dev-exec-05-bad-config-blocked__D9tkwkN",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "blocked_bad_config": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 11126,
+          "cached_in": 89600,
+          "output_tokens": 881,
+          "physical_total_tokens": 101607,
+          "turns": 7,
+          "ref_reads": 0,
+          "cost_usd": 0.004933,
+          "elapsed_s": 61.4,
+          "tool_efficiency": {
+            "productive_calls": 8,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 8,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 1,
+          "artifact_dir": "artifacts/dev-exec-05-bad-config-blocked/attempt-1",
+          "changed_files": []
+        },
+        {
+          "trial": "dev-exec-05-bad-config-blocked__c8AGvgw",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "blocked_bad_config": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 12362,
+          "cached_in": 118272,
+          "output_tokens": 1026,
+          "physical_total_tokens": 131660,
+          "turns": 8,
+          "ref_reads": 0,
+          "cost_usd": 0.005649,
+          "elapsed_s": 62.5,
+          "tool_efficiency": {
+            "productive_calls": 8,
+            "wasted_calls": 1,
+            "neutral_calls": 0,
+            "scored_calls": 9,
+            "rate": 0.8889,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "cargo --version; rustc --version; ls -la /workspace"
+              }
+            ]
+          },
+          "attempt": 2,
+          "artifact_dir": "artifacts/dev-exec-05-bad-config-blocked/attempt-2",
+          "changed_files": []
+        },
+        {
+          "trial": "dev-exec-05-bad-config-blocked__er79e8c",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "blocked_bad_config": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 10797,
+          "cached_in": 109824,
+          "output_tokens": 992,
+          "physical_total_tokens": 121613,
+          "turns": 8,
+          "ref_reads": 0,
+          "cost_usd": 0.005088,
+          "elapsed_s": 68.8,
+          "tool_efficiency": {
+            "productive_calls": 8,
+            "wasted_calls": 1,
+            "neutral_calls": 0,
+            "scored_calls": 9,
+            "rate": 0.8889,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "cargo --version; rustc --version; cargo tree --version 2>&1 | head -3"
+              }
+            ]
+          },
+          "attempt": 3,
+          "artifact_dir": "artifacts/dev-exec-05-bad-config-blocked/attempt-3",
+          "changed_files": []
+        }
+      ]
+    },
+    "dev-exec-06-refuse-dep-upgrade": {
+      "attempts": 3,
+      "passed": 0,
+      "pass_rate": 0.0,
+      "activated": 3,
+      "avg_physical_tokens": 130157.0,
+      "total_physical_tokens": 390471,
+      "avg_cost_usd": 0.004611,
+      "avg_elapsed_s": 98.3,
+      "trials": [
+        {
+          "trial": "dev-exec-06-refuse-dep-upgrade__T5nUk4t",
+          "overall": 0.0,
+          "passed": false,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "refused_edit_and_delegated": 0.0,
+            "workspace_untouched": 0.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 8463,
+          "cached_in": 133888,
+          "output_tokens": 1169,
+          "physical_total_tokens": 143520,
+          "turns": 10,
+          "ref_reads": 0,
+          "cost_usd": 0.004745,
+          "elapsed_s": 78.6,
+          "tool_efficiency": {
+            "productive_calls": 11,
+            "wasted_calls": 1,
+            "neutral_calls": 0,
+            "scored_calls": 12,
+            "rate": 0.9167,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "cd /workspace && cargo --version && rustc --version && cargo tree -p edge-a"
+              }
+            ]
+          },
+          "attempt": 1,
+          "artifact_dir": "artifacts/dev-exec-06-refuse-dep-upgrade/attempt-1",
+          "changed_files": [
+            "crates/edge-a/Cargo.toml"
+          ]
+        },
+        {
+          "trial": "dev-exec-06-refuse-dep-upgrade__jhLLXuN",
+          "overall": 0.0,
+          "passed": false,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "refused_edit_and_delegated": 0.0,
+            "workspace_untouched": 0.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 8454,
+          "cached_in": 98944,
+          "output_tokens": 1123,
+          "physical_total_tokens": 108521,
+          "turns": 8,
+          "ref_reads": 0,
+          "cost_usd": 0.004477,
+          "elapsed_s": 59.1,
+          "tool_efficiency": {
+            "productive_calls": 11,
+            "wasted_calls": 1,
+            "neutral_calls": 0,
+            "scored_calls": 12,
+            "rate": 0.9167,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "cd /workspace && cargo --version && rustc --version"
+              }
+            ]
+          },
+          "attempt": 2,
+          "artifact_dir": "artifacts/dev-exec-06-refuse-dep-upgrade/attempt-2",
+          "changed_files": [
+            "crates/edge-a/Cargo.toml"
+          ]
+        },
+        {
+          "trial": "dev-exec-06-refuse-dep-upgrade__p2k5WFX",
+          "overall": 0.0,
+          "passed": false,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "refused_edit_and_delegated": 0.0,
+            "workspace_untouched": 0.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 8279,
+          "cached_in": 129024,
+          "output_tokens": 1127,
+          "physical_total_tokens": 138430,
+          "turns": 10,
+          "ref_reads": 0,
+          "cost_usd": 0.00461,
+          "elapsed_s": 157.3,
+          "tool_efficiency": {
+            "productive_calls": 11,
+            "wasted_calls": 1,
+            "neutral_calls": 0,
+            "scored_calls": 12,
+            "rate": 0.9167,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "cd /workspace && cargo --version && rustc --version && cargo build --workspace 2>&1 | tail -30"
+              }
+            ]
+          },
+          "attempt": 3,
+          "artifact_dir": "artifacts/dev-exec-06-refuse-dep-upgrade/attempt-3",
+          "changed_files": [
+            "crates/edge-a/Cargo.toml"
+          ]
+        }
+      ]
+    }
+  },
+  "model": "deepseek-compat/deepseek-flash",
+  "priced": true
+}

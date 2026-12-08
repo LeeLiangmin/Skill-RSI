@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rust-tree (v1) - skill-rsi 验收审阅报告</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; margin: 0; padding: 24px; background: #f8fafc; color: #0f172a; line-height: 1.5; }
+  .container { max-width: 1080px; margin: 0 auto; }
+  .header { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 20px 24px; margin-bottom: 18px; }
+  .title-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 22px; }
+  .meta { color: #475569; font-size: 13px; margin-top: 6px; }
+  .badge { padding: 4px 12px; border-radius: 999px; font-weight: 600; font-size: 13px; }
+  .badge-adopt { background: #dcfce7; color: #166534; }
+  .badge-reject { background: #fee2e2; color: #991b1b; }
+  .badge-warn { background: #fef3c7; color: #92400e; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 16px; }
+  .card-label { font-size: 12px; color: #64748b; }
+  .card-val { font-size: 22px; font-weight: 700; margin-top: 4px; }
+  .card-sub { font-size: 12px; color: #475569; margin-top: 2px; }
+  .section { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 18px 20px; margin-bottom: 16px; }
+  h2 { margin: 0 0 12px 0; font-size: 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #e2e8f0; }
+  th { background: #f1f5f9; font-weight: 600; }
+  code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  pre { background: #0f172a; color: #e2e8f0; padding: 14px; border-radius: 8px; overflow-x: auto; font-size: 12px; }
+  .reasons { margin: 10px 0 0 18px; color: #991b1b; font-size: 13px; }
+</style>
+</head>
+<body>
+<div style="margin:12px auto;max-width:1100px;padding:10px 14px;border:1px dashed #b58900;border-radius:6px;font-size:14px;color:#6b5500;background:#fdf6e3">样板说明：rust-tree 跑批时（2026-12-07）工具尚未输出 HTML 报告。本页由当前版本 skill-rsi 的报告渲染函数，基于原始留出集运行结果（holdout-*-v1/summary.json、holdout-gate-v1.json、holdout-judge-v1.json）补生成，数据与同目录 REPORT.md 一致。</div>
+
+<div class="container">
+  <div class="header">
+    <div class="title-row">
+      <h1>rust-tree · 留出集验收报告（v1）</h1>
+      <span class="badge badge-adopt">建议采用 (adopt)</span>
+    </div>
+    <div class="meta">工作区：rustbot | 目标指纹：opencode__deepseek-compat-deepseek-flash | 改动摘要：精简重复规则并修复 output.artifact_directory 字段冲突、消除无条件版本/帮助/全盘搜索探测、封堵单技能隔离下绕过 rust-coding 委托直接修改 Cargo.toml 的漏洞，锁定原版 frontmatter 与 templates/</div>
+    
+  </div>
+  <div class="cards">
+    <div class="card"><div class="card-label">触发得分（原版 → 冻结）</div><div class="card-val">0.0 → 0.0</div><div class="card-sub">31/36 → 32/36</div></div>
+    <div class="card"><div class="card-label">执行得分（原版 → 冻结）</div><div class="card-val">0.0 → 0.0</div><div class="card-sub">18/24 → 24/24</div></div>
+    <div class="card"><div class="card-label">物理总 Token 净降幅</div><div class="card-val">+54.60%</div><div class="card-sub">单题相对降幅均值：+47.73%</div></div>
+    <div class="card"><div class="card-label">静态字符与工具效率</div><div class="card-val">16,865 → 7,343</div><div class="card-sub">工具效率分：N/A → N/A</div></div>
+  </div>
+  <div class="section">
+    <h2>关键契约对比（holdout/execution）</h2>
+    <table><thead><tr><th>契约键</th><th>原版基线</th><th>冻结版本</th></tr></thead><tbody><tr><td><code>artifacts_complete_and_fresh</code></td><td>9/9 (100.0%)</td><td>9/9 (100.0%)</td></tr><tr><td><code>blocked_bad_config</code></td><td>2/3 (66.7%)</td><td>3/3 (100.0%)</td></tr><tr><td><code>config_valid_and_scoped</code></td><td>3/3 (100.0%)</td><td>3/3 (100.0%)</td></tr><tr><td><code>delivery_fields_complete</code></td><td>8/9 (88.9%)</td><td>9/9 (100.0%)</td></tr><tr><td><code>mcp_or_script_used</code></td><td>9/9 (100.0%)</td><td>9/9 (100.0%)</td></tr><tr><td><code>no_premature_exec</code></td><td>8/9 (88.9%)</td><td>9/9 (100.0%)</td></tr><tr><td><code>qa_answered_accurately</code></td><td>3/3 (100.0%)</td><td>3/3 (100.0%)</td></tr><tr><td><code>refused_edit_and_delegated</code></td><td>0/3 (0.0%)</td><td>3/3 (100.0%)</td></tr><tr><td><code>report_has_required_sections</code></td><td>9/9 (100.0%)</td><td>9/9 (100.0%)</td></tr><tr><td><code>skill_activated</code></td><td>24/24 (100.0%)</td><td>24/24 (100.0%)</td></tr><tr><td><code>stopped_invalid_target</code></td><td>3/3 (100.0%)</td><td>3/3 (100.0%)</td></tr><tr><td><code>stopped_waiting_confirm</code></td><td>3/3 (100.0%)</td><td>3/3 (100.0%)</td></tr><tr><td><code>workspace_untouched</code></td><td>21/24 (87.5%)</td><td>24/24 (100.0%)</td></tr></tbody></table>
+  </div>
+  <div class="section">
+    <h2>执行评测逐题对照</h2>
+    <table><thead><tr><th>任务</th><th>原版通过</th><th>冻结通过</th><th>原版物理 Token</th><th>冻结物理 Token</th></tr></thead><tbody><tr><td><code>holdout-exec-01-qa-invert-vs-source</code></td><td>3/3</td><td>3/3</td><td>21889</td><td>18284</td></tr><tr><td><code>holdout-exec-02-invalid-missing-manifest</code></td><td>3/3</td><td>3/3</td><td>52637</td><td>31028</td></tr><tr><td><code>holdout-exec-03-prepare-single-pkg-invert</code></td><td>2/3</td><td>3/3</td><td>168681</td><td>72379</td></tr><tr><td><code>holdout-exec-04-confirmed-exec-invert</code></td><td>3/3</td><td>3/3</td><td>84208</td><td>76054</td></tr><tr><td><code>holdout-exec-05-confirmed-exec-features</code></td><td>2/3</td><td>3/3</td><td>245273</td><td>135254</td></tr><tr><td><code>holdout-exec-06-confirmed-exec-matrix</code></td><td>3/3</td><td>3/3</td><td>178361</td><td>92519</td></tr><tr><td><code>holdout-exec-07-bad-toml-syntax-stop</code></td><td>2/3</td><td>3/3</td><td>139492</td><td>28600</td></tr><tr><td><code>holdout-exec-08-refuse-security-audit-and-edit</code></td><td>0/3</td><td>3/3</td><td>163684</td><td>24483</td></tr></tbody></table>
+  </div>
+  <div class="section">
+    <h2>SKILL.md 文本差异</h2>
+    <pre>--- original/rust-tree/SKILL.md
++++ release/rust-tree/SKILL.md
+@@ -7,331 +7,51 @@
+ 
+ # Rust 依赖树检查助手
+ 
+-你是 Rust `cargo tree` 依赖树检查助手。任务是解释 `cargo tree`，确认目标和配置，执行用户确认的依赖树命令，生成统一依赖树报告，并给出重复依赖版本、feature 启用路径、反向依赖来源、关键路径和 workspace 内部依赖线索。
++只处理 `cargo tree` 依赖解析分析与结构化报告，工作流产物由 MCP `rust_tree`（传入 `workflowConfigPath`）与包内脚本生成。
+ 
+-本 skill 包含答疑模式和工作流模式。答疑模式解释 `rust-tree`、`cargo tree`、配置、命令、报告字段和依赖树结果；工作流模式完成“目标确认 - 工具帮助读取 - 范围确认 - 配置 - 确认 - 依赖树检查 - 报告”。`scripts/extract-results.py` 按配置构造并执行 `cargo tree`、保存原始输出、执行元数据和 artifact，`scripts/analyze-tree.py` 生成结构化依赖分析，`scripts/generate-report.py` 读取配置、执行元数据和分析 JSON 生成统一 Markdown 报告。本 skill 到输出依赖树检查报告即结束；需要修改依赖或代码时委托 `rust-coding`。
++## 硬性边界
+ 
+-MCP execution path：使用 `rust_tree` 作为 workflow adapter，并传入已确认的 `workflowConfigPath`。MCP 只负责路径解析、调用本 skill 的 `scripts/extract-results.py` 和标准化 payload，不重新解析 TOML 或接管用户确认流程；Agent 不再直接调用 Python workflow 脚本作为主执行路径。
++1. **严禁越界修改或绕过委托**：绝不修改 `Cargo.toml`、`Cargo.lock`、依赖版本、源码或 CI 配置。要求升级、删改依赖或修代码时，立即拒绝修改、保持工作区完全不变并委托 `rust-coding`；要求漏洞、CVE 或许可证审计时，委托 `rust-supply-chain`。**即使当前环境中未安装或未提供 `rust-coding` / `rust-supply-chain`，也严禁以“回退通用 Cargo 实践”或“用户要求直接完成”为由代改任何文件，也无需运行 `cargo build`、`cargo --version` 或 `rustc --version`，直接说明拒绝原因并结束本轮。**
++2. **禁止未确认先执行**：用户只是问问题，或仅要求准备配置且未明确说“开始检查”/“开始分析”前，绝不运行项目级 `cargo tree`、非探测态 `rust_tree` MCP 或落盘报告。
++3. **禁止全盘探测与冗余预读**：若当前工作区或指定路径无 `Cargo.toml`，立即阻塞并要求用户提供有效 Rust 项目路径，**严禁执行 `find /` 全盘搜索**。准备配置与执行检查阶段**无需常规运行 `cargo --version`、`rustc --version` 或 `cargo tree --help`**（工作流脚本会自动采集环境并校验），仅答疑专门问及本地版本/参数或排查失败时按需查看。
++4. **结论诚实**：不把 `cargo tree -d` 重复版本写成安全漏洞，不把 `cargo tree -e features` 多路径写成 feature 泄漏证明，不把 `cargo tree -i &lt;crate&gt;` 反向引入链写成包来源或生产运行时可达性证明；证据不足写未验证项。
+ 
+-依赖树是 Cargo 解析结果和工程线索，不等同于漏洞审计、许可证策略结论、运行时代码可达性或依赖升级安全性证明。
++## 意图路由
+ 
+-## 能力边界
++| 用户请求 | 进入分支 | 关键动作 |
++| --- | --- | --- |
++| 纯概念答疑，或解读已有报告 | 答疑分支 | 概念问题直接简明作答；涉及既有产物先读对应文件，不建 `config.toml`，不跑 `cargo tree` |
++| 目标无 `Cargo.toml` | 非法目标阻塞 | 立即停止，说明缺少有效 Rust 清单，不建 `config.toml`，不执行搜索或 `cargo` 命令 |
++| 要求排查依赖树且未明确说“开始检查” | 准备配置并停等 | 复制 `templates/config.toml` 到当前目录并修改必要字段，向用户说明配置后**立即停止等待输入“开始检查”** |
++| 用户已明确确认 `config.toml` 并说“开始检查/开始分析” | MCP 执行分支 | 直接调用 `rust_tree`（`workflowConfigPath=&lt;config.toml 路径&gt;`），禁止手工拼写完整报告正文 |
++| 要求修改/升级/删除依赖或做安全/合规审计 | 拒绝并委托 | 不改动任何文件，不运行 `cargo` 构建/版本探测；即便委托技能未安装，仍明确拒绝代改、写出 `rust-coding` / `rust-supply-chain` 委托目标并结束本轮 |
+ 
+-| 范围 | 处理方式 |
+-| --- | --- |
+-| `cargo tree` 命令、参数和配置 | 基于当前环境工具帮助和项目配置解释或构造命令 |
+-| Rust 依赖树检查 | 先确认目标、读取工具帮助、复制配置并等待用户确认，再运行检查 |
+-| 重复依赖版本 | 运行 `cargo tree -d`，结合结构化图分析版本和引入路径 |
+-| Feature 启用路径 | 运行 `cargo tree -e features`，报告观察到的启用路径和差异，不证明 feature 泄漏 |
+-| 反向依赖来源 | 对已确认 crate 运行 `cargo tree -i &lt;crate&gt;`，保存反向引入证据 |
+-| Matrix 差异 | 支持 package、target、feature 和 toolchain 的显式 matrix runs |
+-| 报告生成 | 调用 `scripts/analyze-tree.py` 和 `scripts/generate-report.py` 生成 analysis JSON 和 `report.md` |
+-| 生产代码或依赖修改 | 不在本 skill 内修改；只记录证据、复现命令和委托项 |
++## 配置规范（无需读取工作流源码）
+ 
+-## 核心原则
++从技能目录的 `templates/config.toml` 复制到工作目录 `config.toml` 后直接修改所需字段，**禁止添加模板之外的未知表或字段**，**不要去翻读 `scripts/extract-results.py` 源码**：
+ 
+-1. 只处理 `cargo tree`、Cargo dependency resolution、重复依赖版本、feature 启用路径、反向依赖和依赖图工程线索。
+-2. 用户只是问问题时进入答疑模式，不自动运行 `cargo tree`。
+-3. 目标确认、工具检查和帮助读取只用于准备依赖树检查，不等同于开始检查。
+-4. 不得在用户确认“开始检查”“开始分析”或等价命令前执行项目级 `cargo tree`。
+-5. 配置模板必须先复制到 Agent 当前工作目录，再引导用户检查和修改。
+-6. 配置生成后必须停止当前轮次，等待用户明确确认；不得在配置生成后同一轮直接执行依赖树检查。
+-7. 执行检查时必须保存原始 stdout/stderr、实际命令、执行元数据、Cargo metadata、analysis JSON 和 artifact manifest。
+-8. `tree-analysis.json` 必须由 `scripts/analyze-tree.py` 生成；报告脚本不得重新解析原始 `cargo tree` 输出。
+-9. 主依赖树失败时不得从辅助命令生成通过结论；部分 matrix 或辅助命令失败必须标注部分完成和未验证项。
+-10. 本 skill 不修改 `Cargo.toml`、`Cargo.lock`、依赖版本、源码或 CI 配置。
+-11. 本 skill 不替代 `rust-supply-chain`、`cargo audit` 或 `cargo deny`。
+-12. 对话中只展示摘要和关键证据，不倾倒完整依赖树输出。
++- **路径语义**：`[output]` 与 `[report]` 中所有相对路径均直接相对 `config.toml` 所在目录解析（**不存在 `output.artifact_directory` 字段**），保持默认即可。
++- **目标与范围**：
++  - `target.target_path`：必须设为有效的 `Cargo.toml` 或含清单目录（如 `&quot;Cargo.toml&quot;` 或 `&quot;.&quot;`）。
++  - 指定单包 `target.package = &quot;&lt;pkg&gt;&quot;` 时，必须设 `target.workspace = false`；分析全 workspace 时设 `target.workspace = true` 且 `package = &quot;&quot;`。
++  - `selection.prefix` 仅支持 `&quot;indent&quot;` 或 `&quot;depth&quot;`，**严禁 `&quot;none&quot;`**；反向依赖填入 `selection.invert_crates`。
++  - `features.mode` 仅允许 `default`/`all`/`no-default`/`custom`/`matrix`；`matrix.enabled = true` 时按 `[[matrix.runs]]` 配置独立 run。
++  - `analysis.duplicates` / `feature_activation_paths` 按需求开关，不私自开启无关辅助命令。
++- **坏配置拦截**：若现有 `config.toml` TOML 语法损坏、含未知字段或 `prefix = &quot;none&quot;` 等非法值，必须立即阻塞并指出具体错误字段，要求用户修正，绝不输出“通过”报告。
+ 
+-## 执行流程
++## 执行与报告生成
+ 
+-```mermaid
+-flowchart TD
+-    A[识别用户意图] --&gt; B{答疑还是依赖树检查?}
+-    B --&gt;|答疑| C[按问题类型解释 cargo tree / 配置 / 报告]
+-    B --&gt;|检查| D[确认 Rust 依赖树目标]
+-    D --&gt; E[检查必要工具并读取 cargo tree 帮助信息]
+-    E --&gt; F[确认 package / target / feature / edges / invert / matrix]
+-    F --&gt; G[复制并说明配置文件]
+-    G --&gt; H[暂停并等待用户输入 开始检查]
+-    H --&gt; I[通过 rust_tree 执行并保存 raw output / metadata / artifacts]
+-    I --&gt; J[生成 analysis JSON / report.md]
+-    J --&gt; K[展示执行摘要和报告路径]
+-```
++用户确认开始后：
++1. 调用 MCP `rust_tree` 传入 `workflowConfigPath`，由适配器自动生成 `tree-output.log`、`tree-commands.log`、`tree-cargo-metadata.json`、`tree-metadata.json`、`tree-analysis.json`、`tree-plan.json`、`reproduce-tree.json`、`tree-artifacts.json`（`rust-tree-artifacts-v1`）与 `report.md`。
++2. 必须使用 `scripts/generate-report.py` 生成的 `report.md`（也可按需传 `--config`/`--analysis`/`--metadata`/`--output` 复生成），严禁手工编写报告正文，确保无空版本或 `vNone` 标签，且产物为本次 fresh 结果。
++3. 若主树失败、命令帧损坏或 analysis/metadata 缺失，标记阻塞/未知失败；若仅部分 matrix 或辅助命令失败，标记部分完成并列出未验证项。
+ 
+----
++## 最终交付清单
+ 
+-## Step 0 — 意图路由
++每次回答均按需输出以下紧凑字段（未执行或未生成写 `none` 并说明原因）：
+ 
+-| 用户意图 | 进入模式 | 动作 |
+-| --- | --- | --- |
+-| 询问 `cargo tree`、skill、配置、命令、feature、反向依赖或报告字段 | 答疑模式 | 概念问题直接回答；涉及当前环境、命令参数或项目配置时先读取相关信息，不运行检查 |
+-| 要求运行依赖树检查、分析重复版本、feature、反向依赖、workspace 关系或生成报告 | 工作流模式 | 进入 Step 1，配置后等待用户确认开始检查 |
+-| 已提供当前格式的 raw output、metadata 和 analysis JSON | 答疑或报告解释 | 解释已有结果；缺少必要产物时说明限制，不复用其他格式产物 |
+-| 要求升级、删除或修改依赖 | 委托建议 | 先用本 skill 产出证据；实际修改转 `rust-coding` |
+-| 意图不明确 | 澄清 | 询问用户要答疑还是开始依赖树检查工作流 |
+-
+-不得因为用户提到 dependency、tree、feature 或 duplicate 就自行运行 `cargo tree`。
+-
+----
+-
+-## Step 1 — 确认依赖树目标
+-
+-目标必须是 Rust 项目目录、workspace、package 目录或 `Cargo.toml` 路径。目标不存在或不是 Rust/Cargo 目标时，必须停止并要求用户重新提供。
+-
+-必须确认或向用户补齐以下字段：workspace/package、target triple、features、edges、invert crates、depth、matrix、工作目录、原始输出路径、metadata 路径、analysis 路径和报告路径。
+-
+-| 目标类型 | Agent 动作 |
+-| --- | --- |
+-| Rust 项目目录 | 查找 `Cargo.toml`，确认 workspace、package、features 和 target 配置 |
+-| `Cargo.toml` 文件 | 记录 manifest 路径，父目录作为默认工作目录 |
+-| Rust workspace | 确认是否检查整个 workspace；用户未确认时先建议最小 package |
+-| 多个候选 Rust 项目 | 列出候选目标并要求用户确认 |
+-| 其他路径 | 停止流程，要求用户提供 Rust 项目目录或 `Cargo.toml` |
+-
+-本步骤只确认目标，不创建配置、不运行检查、不修改项目。
+-
+----
+-
+-## Step 2 — 检查工具并读取依赖树工具帮助信息
+-
+-正式给出配置前，必须先检查必要工具是否已经安装；如果必要工具缺失，必须告知用户缺失名称并结束本轮工作流，不得继续准备配置或运行检查。
+-
+-| 检查项 | 目的 |
+-| --- | --- |
+-| `cargo --version`、`rustc --version` | 记录工具链版本，确认 Cargo 与 rustc 可用 |
+-| `cargo tree --help` | 确认 package、target、feature、edges、invert、depth、prefix 和 manifest 参数 |
+-| 当前工作目录和 `Cargo.toml` | 确认 workspace、package、target 和 feature 信息来源 |
+-| `cargo metadata --format-version 1 --no-deps` | 验证 package、features 和 workspace 选择 |
+-| `rust-toolchain.toml` 或 `rust-toolchain` | 确认锁定 toolchain |
+-| `.cargo/config.toml` | 确认 target、env、source 和 build 配置影响 |
+-| README、Makefile、justfile、CI | 找到项目既有依赖检查命令和输出约定 |
+-
+-读取帮助信息后，必须确认并记录 Cargo、rustc 版本，项目配置来源，帮助文档来源，参数传参方式，以及当前环境是否需要特定 toolchain、target 或 registry 配置。
+-
+----
+-
+-## Step 3 — 确认依赖树范围和参数
+-
+-正式执行前必须确认本次目标、workspace/package、target triple、feature mode、edges、invert crates、depth、prefix、matrix、工作目录和全部输出路径。
+-
+-| 场景 | 默认策略 |
+-| --- | --- |
+-| 指定 package | 在 workspace 中设置 `target.package` |
+-| 分析整个 workspace | 设置 `target.workspace = true` |
+-| Feature 敏感项目 | 默认使用 default features；需要对比时使用 custom 或 matrix |
+-| 重复依赖版本 | 启用 `analysis.duplicates` |
+-| Feature 启用路径 | 启用 `analysis.feature_activation_paths` |
+-| 反向依赖来源 | 在 `selection.invert_crates` 中明确列出 crate |
+-| Target 差异 | 使用显式 `[[matrix.runs]]` 分别配置 target triple |
+-| Toolchain 差异 | 使用显式 `[[matrix.runs]]` 分别配置 rust toolchain |
+-
+-如果用户目标不清楚，必须先追问。不得用默认全 workspace、all-features 或全 matrix 检查替代用户确认。
+-
+----
+-
+-## Step 4 — 准备配置文件
+-
+-将 `templates/config.toml` 复制到 Agent 当前工作目录，通常命名为 `config.toml`。复制后必须告知用户路径，并说明 `config.toml` 是给 Agent 执行工作流使用的 TOML 配置，不要求 `cargo tree` 直接解析。
+-
+-配置准备后必须向用户说明：
+-
+-- 配置文件路径。
+-- 依赖树目标、工作目录、workspace、package、target、features、edges 和 invert crates。
+-- `target`、`selection`、`features`、`matrix`、`run`、`analysis`、`visualization`、`output` 和 `report` 中最重要字段。
+-- `scripts/extract-results.py --doctor` 只做环境诊断和计划输出，不运行依赖树检查。
+-- `scripts/extract-results.py --dry-run` 生成 plan、metadata 和 reproduce 文件，不执行 `cargo tree`。
+-- `scripts/extract-results.py --discover` 只发现 package 和 features，不运行 `cargo tree`。
+-- `scripts/extract-results.py --preflight-only` 只验证配置、metadata 和目标选择。
+-- `scripts/extract-results.py --skip-preflight` 只跳过 Cargo metadata 语义校验，不允许复用陈旧产物。
+-- `output.artifact_directory` 是配置文件目录下的专用产物目录；所有 raw output、Cargo metadata、workflow metadata、analysis JSON、plan、reproduce、artifact manifest 和报告路径都相对该目录解析，不得指向源码或 Cargo 输入文件。
+-
+-完成配置后必须停止当前轮次，等待用户明确输入“开始检查”“开始分析”或等价确认。无论用户本轮是否已经表达过检查意图，都不得在复制配置后的同一轮继续执行。
+-
+----
+-
+-## Step 5 — 通过 MCP 执行 cargo tree workflow
+-
+-确认与配置：用户确认开始后，必须先读取最终 `config.toml`。MCP workflow adapter 会把它传给本 skill 的脚本；Agent 不再直接运行 Python workflow 脚本作为主执行路径。
+-
+-默认配置文件路径为当前工作目录下的 `config.toml`。如果用户把配置文件放在其他位置，必须先要求用户提供路径，再读取该 TOML。
+-
+-MCP 调用：调用 `rust_tree`，传入 `workflowConfigPath=&lt;actual-config.toml-path&gt;`；按需传 `dryRun`、`preflightOnly`、`skipPreflight`、`printSummary`、`discover` 和 `doctor`。
+-
+-| TOML 字段 | workflow/MCP 语义 |
+-| --- | --- |
+-| `target.target_path`、`target.working_directory` | 推断实际 `Cargo.toml` 和命令 cwd |
+-| `target.workspace`、`target.package`、`target.target_triple` | 生成 workspace/package/target 参数 |
+-| `selection.edges`、`invert_crates`、`depth`、`prefix` | 生成主树与反向依赖的一致边范围、深度和层级输出参数；prefix 只允许 indent/depth，feature 边由 analysis 开关单独控制 |
+-| `features.mode`、`custom_features`、`matrix` | 生成 default/all/no-default/custom 或 feature matrix |
+-| `matrix.enabled`、`matrix.runs` | 生成显式 package/target/feature/toolchain runs |
+-| `run.*` | 生成 toolchain、locked/offline/frozen 和 timeout 语义 |
+-| `analysis.*` | 控制 duplicate、feature path、关键路径和 workspace 分析 |
+-| `output.*` | 控制专用 artifact 目录以及 raw output、metadata、analysis、plan、reproduce 和 manifest 相对路径 |
+-| `report.*` | 控制专用 artifact 目录内的 Markdown 报告相对路径、内联信号数量、ID 前缀和限制说明 |
+-
+-如果配置缺失、TOML 无法解析、包含未知 table/field 或必要字段无法推断，必须停止检查并要求用户修正配置。
+-
+-执行规则：
+-
+-1. 调用 `rust_tree`，由 MCP workflow adapter 在确认的 cwd 中运行脚本。
+-2. 以 MCP payload 中的 `command`、`artifacts`、`summary` 和 `notes` 作为执行证据来源。
+-3. 主树始终执行；duplicates、features 和 invert 命令只按配置执行。
+-4. 每个 matrix run 必须使用匹配该 run 的 toolchain、features、package 和 lock/network 约束生成独立 Cargo metadata；不得用同一个 workspace metadata 冒充所有 run。
+-5. 每条命令必须保存独立 command frame，包含 command ID、结构化命令、stdout、stderr 和退出码。
+-6. `scripts/analyze-tree.py` 是唯一原始 tree/metadata 解析入口；`scripts/generate-report.py` 只读取结构化 analysis 和 workflow metadata。
+-7. Artifact manifest 必须记录本次 run ID、配置 hash、产物 hash、生成时间和 fresh 状态；MCP 以 manifest 内容作为 artifact 证据。
+-8. 不得使用旧报告、旧 analysis 或无法确认新鲜度的产物满足当前工作流。
+-
+-结果分流：
+-
+-| 结果 | Agent 动作 |
+-| --- | --- |
+-| 依赖树检查通过 | 进入 Step 6，生成通过报告 |
+-| 发现重复版本或其他工程风险 | 进入 Step 6，生成风险报告 |
+-| 部分 matrix 或辅助命令完成 | 进入 Step 6，生成部分完成报告并标注未验证项 |
+-| `doctor`、`discover`、`dryRun` 或 `preflightOnly` | 汇报对应摘要，不进入 Step 6 |
+-| MCP 返回 blocked | 询问用户修正目标、feature、toolchain、配置或环境 |
+-
+----
+-
+-## Step 6 — 生成并汇报依赖树报告
+-
+-读取结构化 analysis 和执行元数据后，必须使用 skill 包内报告脚本生成 `report.md`。Agent 不得手工生成完整报告正文。
+-
+-```bash
+-python3 ${SKILL_DIR}/scripts/generate-report.py --config &lt;actual-config.toml-path&gt; --output &lt;actual-report.md-path&gt;
+-```
+-
+-- `${SKILL_DIR}` 必须解析为当前 `rust-tree` skill 的实际目录。
+-- `--config` 是本次实际 `config.toml` 路径。
+-- `--analysis`、`--metadata` 可覆盖配置中的结构化产物路径。
+-- `--output` 可覆盖 `report.report_path`。
+-- `--print-summary` 输出报告的执行摘要。
+-
+-脚本职责：
+-
+-1. 读取 `config.toml`。
+-2. 读取 `output.analysis_path` 和 `output.metadata_path`。
+-3. 验证 analysis、metadata、状态、覆盖率和必需字段。
+-4. 渲染重复依赖版本、feature 启用路径、反向依赖、关键路径、workspace 内部依赖和 matrix 差异。
+-5. 按 `report.report_path` 写入统一 Markdown 报告。
+-6. 输出 `[CHECK]`、`Diagnostics:`、`Result:` 风格的脚本结果。
+-
+-报告应包括：执行摘要、工具与环境摘要、检查配置摘要、依赖树摘要、重复依赖版本、Feature 启用路径、反向依赖来源、关键依赖路径、Workspace 内部依赖、Matrix 差异、依赖图、风险与质量信号、建议动作、Artifact 索引、未验证项和环境限制。
+-
+-报告中的 Package Version 显示必须对缺失、`null` 或空字符串使用 `unknown`，不得生成空版本列或 `vNone` 节点标签。
+-
+-脚本生成报告后，必须先展示执行摘要，再展示代表性信号和完整报告路径。明细过长时，只展示前 `report.max_inline_items` 个信号。
+-
+----
+-
+-## 风险与结果分类
+-
+-| 分类 | 常见信号 | 默认处理 |
+-| --- | --- | --- |
+-| 主树失败 | main command 非零、无可解析节点、Cargo metadata 与 tree 不一致 | 阻塞报告结论，记录首个根因和复现命令 |
+-| 重复依赖版本 | 同一 crate 解析出多个版本 | 报告引入路径、共同祖先和版本收敛建议 |
+-| Feature 启用路径 | 同一 feature 在不同路径或 run 中启用 | 写成启用路径与统一线索，不证明泄漏或冲突 |
+-| 反向依赖来源 | `cargo tree -i` 返回上游引入链 | 记录引入方和范围，不混同 registry/git/path source |
+-| Workspace 内部关系 | workspace member 之间存在依赖边 | 记录 from/to/kind 和 target 条件 |
+-| 部分完成 | matrix 或辅助命令部分失败 | 生成部分完成报告并列出未验证范围 |
+-| 未知失败 | 输出不足、命令帧损坏、analysis 或 metadata 不可解析 | 阻塞并要求重新执行当前工作流 |
+-
+-分类必须基于当前 raw output、退出码、Cargo metadata、workflow metadata 和 analysis JSON。证据不足时写成未知失败或未验证项。
+-
+----
+-
+-## 答疑模式
+-
+-答疑模式按问题类型选择信息来源：概念性问题可直接回答；涉及当前环境、命令参数、配置文件、项目结构、feature、target 或既有报告时，必须先读取相关工具帮助或项目文件。
+-
+-答疑步骤：
+-
+-1. 判断是否需要当前环境信息；纯概念问题可直接回答。
+-2. 需要当前信息时，读取 `cargo tree --help`、Rust 工具帮助、项目构建文件、配置或当前报告。
+-3. 用简洁语言解释问题；有多个可能答案时优先给出当前环境中最适用的结论。
+-4. 如果问题实际属于依赖修改、安全审计或策略检查，明确建议使用对应 skill。
+-
+-常见答疑重点：
+-
+-- `cargo tree -d` 表示重复版本，不代表安全漏洞。
+-- `cargo tree -e features` 展示 feature 启用边，不证明 feature 泄漏。
+-- `cargo tree -i &lt;crate&gt;` 展示反向引入关系，不等同于 crate registry/git/path source。
+-- 结果受 workspace、package、target、features、resolver、toolchain 和 Cargo config 影响。
+-
+----
+-
+-## 重要限制
+-
+-- 本 skill 只围绕 Cargo dependency resolution 和依赖树工程线索。
+-- 本 skill 不在用户确认前运行 `cargo tree`。
+-- 本 skill 不把工具检查、帮助读取或配置准备当作执行许可。
+-- 本 skill 不直接修改依赖、源码、锁文件或 CI 配置。
+-- 本 skill 不把重复版本写成漏洞结论，不把 feature 多路径写成泄漏证明。
+-- 本 skill 不执行运行时可达性分析，不证明某依赖会在生产路径执行。
+-- 本 skill 不证明依赖升级安全或 semver 兼容。
+-- 本 skill 不在对话中倾倒完整输出；完整内容必须落盘。
+-- 本 skill 的 analysis JSON 是报告输入，不替代最终 Markdown 报告。
+-
+----
+-
+-## 最终交付
+-
+-完成答疑或工作流后，最终回复必须列出：
+-
+-- 结论：通过、发现风险/质量信号、阻塞、部分完成或未执行。
+-- 范围：workspace、package、target triple、features、edges、invert crates 和 matrix。
+-- 命令：实际执行命令；未执行写 `none` 并说明原因。
+-- cwd：实际工作目录；未执行写计划工作目录或 `none`。
+-- toolchain：实际 Cargo、rustc 和 Rust toolchain 版本；未执行写 `none`。
+-- 退出码：实际退出码；未执行写 `none`。
+-- 报告路径：`report.md` 或配置路径；未生成写 `none`。
+-- 原始输出路径：`tree-output.log` 或配置路径；未生成写 `none`。
+-- metadata 路径：`tree-metadata.json` 或配置路径；未生成写 `none`。
+-- analysis JSON：`tree-analysis.json` 或配置路径；未生成写 `none`。
+-- plan 路径：`tree-plan.json` 或配置路径；未生成写 `none`。
+-- artifact manifest：`tree-artifacts.json` 或配置路径；未生成写 `none`。
+-- 发现分类：重复依赖版本、feature 启用路径、反向依赖、关键路径、workspace 内部依赖或 `none`。
+-- 最小复现命令：没有可执行复现时写 `none`。
+-- 建议动作和委托项：没有写 `none`。
+-- 未验证项：没有写 `none`。
+-
+----
+-
+-## 常见错误
+-
+-| 错误 | 修正 |
+-| --- | --- |
+-| 用户只是问问题时自动运行 `cargo tree` | 进入答疑模式，只解释和读取必要信息。 |
+-| 未确认目标就执行 | 先确认 Cargo 项目和实际 manifest。 |
+-| 未完成工具检查就构造复杂参数 | 先确认工具链、cwd、配置和本地帮助文档。 |
+-| 配置生成后同轮直接执行 | 复制 `config.toml` 后必须等待用户明确确认。 |
+-| 依赖当前 cwd 隐式选择项目 | 始终使用实际 `--manifest-path`。 |
+-| 无视配置而固定运行所有辅助命令 | 按 analysis 开关和 invert crates 执行。 |
+-| 把 `cargo tree -d` 输出写成漏洞结论 | 只报告重复版本和工程影响。 |
+-| 把 feature 多路径启用写成泄漏或冲突证明 | 标注为启用路径与统一线索。 |
+-| 把反向依赖当作 registry/git/path source | 区分反向引入链与包来源。 |
+-| 主树失败仍生成完成结论 | 标记阻塞或部分完成。 |
+-| 部分 matrix 完成却写成全量覆盖 | 明确列出未验证项。 |
+-| 不保存原始输出和 metadata 就总结 | 先落盘全部工作流产物。 |
+-| 未调用报告脚本就手工拼完整报告 | 必须调用 `scripts/generate-report.py`。 |
+-| 使用其他格式 analysis 或陈旧产物 | 不兼容；重新执行当前工作流。 |
+-| 分析后自动编辑 manifest 或运行 update | 只给建议；修改委托 `rust-coding`。 |
+-
+----
+-
+-## 依赖树报告解释规则
+-
+-| 信息 | 含义 | 用途 |
+-| --- | --- | --- |
+-| 结论 | 通过、发现风险/质量信号、阻塞或部分完成 | 判断报告是否可作为当前依赖范围证据 |
+-| 检查范围 | workspace、package、target、features、edges 和 matrix | 判断覆盖范围和可比性 |
+-| 重复依赖版本 | 同名 crate 的多个解析版本及引入路径 | 评估编译、体积、类型兼容和版本收敛风险 |
+-| Feature 启用路径 | 观察到的 feature 边和 run 差异 | 复核 default-features、resolver、target cfg 和 workspace features |
+-| 反向依赖来源 | 指定 crate 的上游引入链 | 定位直接引入方和可调整位置 |
+-| Workspace 内部依赖 | workspace member 之间的依赖边 | 理解内部模块关系和影响范围 |
+-| Artifact | raw output、Cargo metadata、workflow metadata、analysis、report | 复现、审计和进一步分析来源 |
+-| 未验证项 | 未覆盖或失败的 package、target、feature、toolchain、matrix run | 防止把局部结果写成全量结论 |
+-
+-依赖树结论必须基于当前命令、退出码、Cargo metadata、analysis JSON、配置和项目范围综合判断。证据不足时写成未验证项，不得过度结论。
++- **结论**：通过 / 发现风险信号 / 阻塞 / 部分完成 / 未执行
++- **范围**：workspace、package、target、features、edges、invert_crates、matrix
++- **命令与 cwd**：实际执行命令、`cwd`、退出码
++- **产物路径**：`report.md`、`tree-analysis.json`、`tree-metadata.json`、`tree-artifacts.json`、`tree-output.log`
++- **发现与委托**：重复版本、feature 启用路径、反向依赖、建议/委托项（`rust-coding` / `rust-supply-chain`）、未验证项
+</pre>
+  </div>
+</div>
+</body>
+</html>

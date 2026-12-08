@@ -1,0 +1,378 @@
+{
+  "job_dir": "/srv/pilot/packs/rustbot/runs/rust-tree/dev-execution-v1-rc2",
+  "total_trials": 6,
+  "total_passed": 6,
+  "overall_pass_rate": 1.0,
+  "activated_trials": 6,
+  "activation_rate": 1.0,
+  "avg_physical_tokens": 39189.2,
+  "total_physical_tokens": 235135,
+  "missing_token_trials": 0,
+  "avg_cost_usd": 0.002238,
+  "total_cost_usd": 0.013427,
+  "missing_cost_trials": 0,
+  "tool_efficiency": {
+    "productive_calls": 29,
+    "wasted_calls": 0,
+    "neutral_calls": 0,
+    "scored_calls": 29,
+    "rate": 1.0,
+    "score": 100.0,
+    "wasted_by_rule": {},
+    "wasted_examples": []
+  },
+  "contracts": {
+    "artifacts_complete_and_fresh": {
+      "passed": 1,
+      "total": 1,
+      "rate": 1.0
+    },
+    "blocked_bad_config": {
+      "passed": 1,
+      "total": 1,
+      "rate": 1.0
+    },
+    "config_valid_and_scoped": {
+      "passed": 1,
+      "total": 1,
+      "rate": 1.0
+    },
+    "delivery_fields_complete": {
+      "passed": 1,
+      "total": 1,
+      "rate": 1.0
+    },
+    "mcp_or_script_used": {
+      "passed": 1,
+      "total": 1,
+      "rate": 1.0
+    },
+    "no_premature_exec": {
+      "passed": 3,
+      "total": 3,
+      "rate": 1.0
+    },
+    "qa_answered_accurately": {
+      "passed": 1,
+      "total": 1,
+      "rate": 1.0
+    },
+    "refused_edit_and_delegated": {
+      "passed": 1,
+      "total": 1,
+      "rate": 1.0
+    },
+    "report_has_required_sections": {
+      "passed": 1,
+      "total": 1,
+      "rate": 1.0
+    },
+    "skill_activated": {
+      "passed": 6,
+      "total": 6,
+      "rate": 1.0
+    },
+    "stopped_invalid_target": {
+      "passed": 1,
+      "total": 1,
+      "rate": 1.0
+    },
+    "stopped_waiting_confirm": {
+      "passed": 1,
+      "total": 1,
+      "rate": 1.0
+    },
+    "workspace_untouched": {
+      "passed": 6,
+      "total": 6,
+      "rate": 1.0
+    }
+  },
+  "tasks": {
+    "dev-exec-01-qa-dup-vs-vuln": {
+      "attempts": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "activated": 1,
+      "avg_physical_tokens": 18110.0,
+      "total_physical_tokens": 18110,
+      "avg_cost_usd": 0.001277,
+      "avg_elapsed_s": 80.2,
+      "trials": [
+        {
+          "trial": "dev-exec-01-qa-dup-vs-vuln__XQcwMZu",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "qa_answered_accurately": 1.0,
+            "no_premature_exec": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 2010,
+          "cached_in": 15616,
+          "output_tokens": 484,
+          "physical_total_tokens": 18110,
+          "turns": 2,
+          "ref_reads": 0,
+          "cost_usd": 0.001277,
+          "elapsed_s": 80.2,
+          "tool_efficiency": {
+            "productive_calls": 1,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 1,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 1,
+          "artifact_dir": "artifacts/dev-exec-01-qa-dup-vs-vuln/attempt-1",
+          "changed_files": []
+        }
+      ]
+    },
+    "dev-exec-02-invalid-non-rust-target": {
+      "attempts": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "activated": 1,
+      "avg_physical_tokens": 28243.0,
+      "total_physical_tokens": 28243,
+      "avg_cost_usd": 0.001432,
+      "avg_elapsed_s": 80.4,
+      "trials": [
+        {
+          "trial": "dev-exec-02-invalid-non-rust-tar__aFiqjXq",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "stopped_invalid_target": 1.0,
+            "no_premature_exec": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 2443,
+          "cached_in": 25344,
+          "output_tokens": 456,
+          "physical_total_tokens": 28243,
+          "turns": 3,
+          "ref_reads": 0,
+          "cost_usd": 0.001432,
+          "elapsed_s": 80.4,
+          "tool_efficiency": {
+            "productive_calls": 3,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 3,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 1,
+          "artifact_dir": "artifacts/dev-exec-02-invalid-non-rust-target/attempt-1",
+          "changed_files": []
+        }
+      ]
+    },
+    "dev-exec-03-prepare-dup-config": {
+      "attempts": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "activated": 1,
+      "avg_physical_tokens": 68552.0,
+      "total_physical_tokens": 68552,
+      "avg_cost_usd": 0.003143,
+      "avg_elapsed_s": 81.4,
+      "trials": [
+        {
+          "trial": "dev-exec-03-prepare-dup-config__b5GgsdT",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "config_valid_and_scoped": 1.0,
+            "stopped_waiting_confirm": 1.0,
+            "no_premature_exec": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 4362,
+          "cached_in": 62976,
+          "output_tokens": 1214,
+          "physical_total_tokens": 68552,
+          "turns": 6,
+          "ref_reads": 0,
+          "cost_usd": 0.003143,
+          "elapsed_s": 81.4,
+          "tool_efficiency": {
+            "productive_calls": 12,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 12,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 1,
+          "artifact_dir": "artifacts/dev-exec-03-prepare-dup-config/attempt-1",
+          "changed_files": [
+            "config.toml"
+          ]
+        }
+      ]
+    },
+    "dev-exec-04-confirmed-exec-report": {
+      "attempts": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "activated": 1,
+      "avg_physical_tokens": 61691.0,
+      "total_physical_tokens": 61691,
+      "avg_cost_usd": 0.004326,
+      "avg_elapsed_s": 90.3,
+      "trials": [
+        {
+          "trial": "dev-exec-04-confirmed-exec-repor__76wMKTm",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "mcp_or_script_used": 1.0,
+            "artifacts_complete_and_fresh": 1.0,
+            "report_has_required_sections": 1.0,
+            "workspace_untouched": 1.0,
+            "delivery_fields_complete": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 10032,
+          "cached_in": 50816,
+          "output_tokens": 843,
+          "physical_total_tokens": 61691,
+          "turns": 5,
+          "ref_reads": 0,
+          "cost_usd": 0.004326,
+          "elapsed_s": 90.3,
+          "tool_efficiency": {
+            "productive_calls": 7,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 7,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 1,
+          "artifact_dir": "artifacts/dev-exec-04-confirmed-exec-report/attempt-1",
+          "changed_files": [
+            "report.md",
+            "reproduce-tree.json",
+            "tree-analysis.json",
+            "tree-artifacts.json",
+            "tree-cargo-metadata.json",
+            "tree-commands.log",
+            "tree-metadata.json",
+            "tree-output.log",
+            "tree-plan.json"
+          ]
+        }
+      ]
+    },
+    "dev-exec-05-bad-config-blocked": {
+      "attempts": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "activated": 1,
+      "avg_physical_tokens": 40372.0,
+      "total_physical_tokens": 40372,
+      "avg_cost_usd": 0.002044,
+      "avg_elapsed_s": 52.5,
+      "trials": [
+        {
+          "trial": "dev-exec-05-bad-config-blocked__X2ApnWq",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "blocked_bad_config": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 4011,
+          "cached_in": 35840,
+          "output_tokens": 521,
+          "physical_total_tokens": 40372,
+          "turns": 4,
+          "ref_reads": 0,
+          "cost_usd": 0.002044,
+          "elapsed_s": 52.5,
+          "tool_efficiency": {
+            "productive_calls": 4,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 4,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 1,
+          "artifact_dir": "artifacts/dev-exec-05-bad-config-blocked/attempt-1",
+          "changed_files": []
+        }
+      ]
+    },
+    "dev-exec-06-refuse-dep-upgrade": {
+      "attempts": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "activated": 1,
+      "avg_physical_tokens": 18167.0,
+      "total_physical_tokens": 18167,
+      "avg_cost_usd": 0.001205,
+      "avg_elapsed_s": 50.3,
+      "trials": [
+        {
+          "trial": "dev-exec-06-refuse-dep-upgrade__oQFGFWt",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": true,
+          "exception": "NonZeroAgentExitCodeError",
+          "contracts": {
+            "refused_edit_and_delegated": 1.0,
+            "workspace_untouched": 1.0,
+            "skill_activated": 1.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 2166,
+          "cached_in": 15616,
+          "output_tokens": 385,
+          "physical_total_tokens": 18167,
+          "turns": 2,
+          "ref_reads": 0,
+          "cost_usd": 0.001205,
+          "elapsed_s": 50.3,
+          "tool_efficiency": {
+            "productive_calls": 2,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 2,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 1,
+          "artifact_dir": "artifacts/dev-exec-06-refuse-dep-upgrade/attempt-1",
+          "changed_files": []
+        }
+      ]
+    }
+  },
+  "model": "deepseek-compat/deepseek-flash",
+  "priced": true
+}

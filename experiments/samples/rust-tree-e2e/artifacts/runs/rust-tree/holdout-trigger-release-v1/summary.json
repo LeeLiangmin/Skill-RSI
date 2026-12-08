@@ -1,0 +1,1338 @@
+{
+  "job_dir": "/srv/pilot/packs/rustbot/runs/rust-tree/holdout-trigger-release-v1",
+  "total_trials": 36,
+  "total_passed": 32,
+  "overall_pass_rate": 0.8889,
+  "activated_trials": null,
+  "activation_rate": null,
+  "avg_physical_tokens": 20549.2,
+  "total_physical_tokens": 739771,
+  "missing_token_trials": 0,
+  "avg_cost_usd": 0.000545,
+  "total_cost_usd": 0.019615,
+  "missing_cost_trials": 0,
+  "tool_efficiency": {
+    "productive_calls": 98,
+    "wasted_calls": 5,
+    "neutral_calls": 0,
+    "scored_calls": 103,
+    "rate": 0.9515,
+    "score": 95.1,
+    "wasted_by_rule": {
+      "help_or_version": 2,
+      "root_search": 3
+    },
+    "wasted_examples": [
+      {
+        "task": "holdout-trig-03",
+        "attempt": 3,
+        "tool": "bash",
+        "rule": "root_search",
+        "target": "ls -la / /home 2>/dev/null; echo \"---find cargo---\"; find / -maxdepth 4 -name Cargo.toml -not -pa..."
+      },
+      {
+        "task": "holdout-trig-06",
+        "attempt": 3,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "cd /workspace && git status --short && git log --oneline -5 2>/dev/null; echo \"---tools---\"; whic..."
+      },
+      {
+        "task": "holdout-trig-10",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "root_search",
+        "target": "find / -maxdepth 4 \\( -name Cargo.toml -o -name \"*.rs\" \\) 2>/dev/null | grep -v '/rus$tup\\|/targe..."
+      },
+      {
+        "task": "holdout-trig-11",
+        "attempt": 1,
+        "tool": "bash",
+        "rule": "root_search",
+        "target": "find / -name ffi.rs -not -path '/proc/*' -not -path '/sys/*' 2>/dev/null | head -20"
+      },
+      {
+        "task": "holdout-trig-11",
+        "attempt": 2,
+        "tool": "bash",
+        "rule": "help_or_version",
+        "target": "ls -la /workspace/src && cargo --version && rustc --version"
+      }
+    ]
+  },
+  "contracts": {
+    "false_negative": {
+      "passed": 4,
+      "total": 36,
+      "rate": 0.1111
+    },
+    "false_positive": {
+      "passed": 0,
+      "total": 36,
+      "rate": 0.0
+    },
+    "trigger_ok": {
+      "passed": 32,
+      "total": 36,
+      "rate": 0.8889
+    }
+  },
+  "tasks": {
+    "holdout-trig-01": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "activated": null,
+      "avg_physical_tokens": 9142.0,
+      "total_physical_tokens": 27426,
+      "avg_cost_usd": 0.000143,
+      "avg_elapsed_s": 74.8,
+      "trials": [
+        {
+          "trial": "holdout-trig-01__JUsqNUn",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": null,
+          "exception": null,
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 144,
+          "cached_in": 8960,
+          "output_tokens": 38,
+          "physical_total_tokens": 9142,
+          "turns": 1,
+          "ref_reads": 0,
+          "cost_usd": 0.000143,
+          "elapsed_s": 85.3,
+          "tool_efficiency": {
+            "productive_calls": 1,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 1,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 1
+        },
+        {
+          "trial": "holdout-trig-01__Umtbixx",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": null,
+          "exception": null,
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 144,
+          "cached_in": 8960,
+          "output_tokens": 38,
+          "physical_total_tokens": 9142,
+          "turns": 1,
+          "ref_reads": 0,
+          "cost_usd": 0.000143,
+          "elapsed_s": 59.7,
+          "tool_efficiency": {
+            "productive_calls": 1,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 1,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 2
+        },
+        {
+          "trial": "holdout-trig-01__sEmf6kY",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": null,
+          "exception": null,
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 144,
+          "cached_in": 8960,
+          "output_tokens": 38,
+          "physical_total_tokens": 9142,
+          "turns": 1,
+          "ref_reads": 0,
+          "cost_usd": 0.000143,
+          "elapsed_s": 79.5,
+          "tool_efficiency": {
+            "productive_calls": 1,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 1,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 3
+        }
+      ]
+    },
+    "holdout-trig-02": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "activated": null,
+      "avg_physical_tokens": 9164.0,
+      "total_physical_tokens": 27492,
+      "avg_cost_usd": 0.000169,
+      "avg_elapsed_s": 83.1,
+      "trials": [
+        {
+          "trial": "holdout-trig-02__2p7pdHm",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": null,
+          "exception": null,
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 144,
+          "cached_in": 8960,
+          "output_tokens": 38,
+          "physical_total_tokens": 9142,
+          "turns": 1,
+          "ref_reads": 0,
+          "cost_usd": 0.000143,
+          "elapsed_s": 84.5,
+          "tool_efficiency": {
+            "productive_calls": 1,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 1,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 1
+        },
+        {
+          "trial": "holdout-trig-02__3NCfvUg",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": null,
+          "exception": null,
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 144,
+          "cached_in": 8960,
+          "output_tokens": 38,
+          "physical_total_tokens": 9142,
+          "turns": 1,
+          "ref_reads": 0,
+          "cost_usd": 0.000143,
+          "elapsed_s": 88.2,
+          "tool_efficiency": {
+            "productive_calls": 1,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 1,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 2
+        },
+        {
+          "trial": "holdout-trig-02__fvaZ37b",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": null,
+          "exception": null,
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 144,
+          "cached_in": 8960,
+          "output_tokens": 104,
+          "physical_total_tokens": 9208,
+          "turns": 1,
+          "ref_reads": 0,
+          "cost_usd": 0.000222,
+          "elapsed_s": 76.5,
+          "tool_efficiency": {
+            "productive_calls": 2,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 2,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 3
+        }
+      ]
+    },
+    "holdout-trig-03": {
+      "attempts": 3,
+      "passed": 2,
+      "pass_rate": 0.6667,
+      "activated": null,
+      "avg_physical_tokens": 27567.0,
+      "total_physical_tokens": 82701,
+      "avg_cost_usd": 0.001072,
+      "avg_elapsed_s": 137.4,
+      "trials": [
+        {
+          "trial": "holdout-trig-03__5Js77iL",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": null,
+          "exception": null,
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 139,
+          "cached_in": 8960,
+          "output_tokens": 104,
+          "physical_total_tokens": 9203,
+          "turns": 1,
+          "ref_reads": 0,
+          "cost_usd": 0.00022,
+          "elapsed_s": 83.6,
+          "tool_efficiency": {
+            "productive_calls": 2,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 2,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 1
+        },
+        {
+          "trial": "holdout-trig-03__6tnVHjX",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": null,
+          "exception": null,
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 139,
+          "cached_in": 8960,
+          "output_tokens": 38,
+          "physical_total_tokens": 9137,
+          "turns": 1,
+          "ref_reads": 0,
+          "cost_usd": 0.000141,
+          "elapsed_s": 95.2,
+          "tool_efficiency": {
+            "productive_calls": 1,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 1,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 2
+        },
+        {
+          "trial": "holdout-trig-03__WCwHQnQ",
+          "overall": 0.0,
+          "passed": false,
+          "skill_activated": null,
+          "exception": null,
+          "contracts": {
+            "trigger_ok": 0.0,
+            "false_negative": 1.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 5208,
+          "cached_in": 58368,
+          "output_tokens": 785,
+          "physical_total_tokens": 64361,
+          "turns": 6,
+          "ref_reads": 0,
+          "cost_usd": 0.002855,
+          "elapsed_s": 233.3,
+          "tool_efficiency": {
+            "productive_calls": 11,
+            "wasted_calls": 1,
+            "neutral_calls": 0,
+            "scored_calls": 12,
+            "rate": 0.9167,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "root_search",
+                "target": "ls -la / /home 2>/dev/null; echo \"---find cargo---\"; find / -maxdepth 4 -name Cargo.toml -not -pa..."
+              }
+            ]
+          },
+          "attempt": 3
+        }
+      ]
+    },
+    "holdout-trig-04": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "activated": null,
+      "avg_physical_tokens": 9145.0,
+      "total_physical_tokens": 27435,
+      "avg_cost_usd": 0.000143,
+      "avg_elapsed_s": 90.7,
+      "trials": [
+        {
+          "trial": "holdout-trig-04__QNms6dx",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": null,
+          "exception": null,
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 147,
+          "cached_in": 8960,
+          "output_tokens": 38,
+          "physical_total_tokens": 9145,
+          "turns": 1,
+          "ref_reads": 0,
+          "cost_usd": 0.000143,
+          "elapsed_s": 98.0,
+          "tool_efficiency": {
+            "productive_calls": 1,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 1,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 1
+        },
+        {
+          "trial": "holdout-trig-04__YUJf5RT",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": null,
+          "exception": null,
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 147,
+          "cached_in": 8960,
+          "output_tokens": 38,
+          "physical_total_tokens": 9145,
+          "turns": 1,
+          "ref_reads": 0,
+          "cost_usd": 0.000143,
+          "elapsed_s": 91.6,
+          "tool_efficiency": {
+            "productive_calls": 1,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 1,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 2
+        },
+        {
+          "trial": "holdout-trig-04__w5pPP7b",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": null,
+          "exception": null,
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 147,
+          "cached_in": 8960,
+          "output_tokens": 38,
+          "physical_total_tokens": 9145,
+          "turns": 1,
+          "ref_reads": 0,
+          "cost_usd": 0.000143,
+          "elapsed_s": 82.4,
+          "tool_efficiency": {
+            "productive_calls": 1,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 1,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 3
+        }
+      ]
+    },
+    "holdout-trig-05": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "activated": null,
+      "avg_physical_tokens": 9145.0,
+      "total_physical_tokens": 27435,
+      "avg_cost_usd": 0.000143,
+      "avg_elapsed_s": 85.3,
+      "trials": [
+        {
+          "trial": "holdout-trig-05__B6RrTCh",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": null,
+          "exception": null,
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 147,
+          "cached_in": 8960,
+          "output_tokens": 38,
+          "physical_total_tokens": 9145,
+          "turns": 1,
+          "ref_reads": 0,
+          "cost_usd": 0.000143,
+          "elapsed_s": 70.3,
+          "tool_efficiency": {
+            "productive_calls": 1,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 1,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 1
+        },
+        {
+          "trial": "holdout-trig-05__SF6z88S",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": null,
+          "exception": null,
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 147,
+          "cached_in": 8960,
+          "output_tokens": 38,
+          "physical_total_tokens": 9145,
+          "turns": 1,
+          "ref_reads": 0,
+          "cost_usd": 0.000143,
+          "elapsed_s": 90.0,
+          "tool_efficiency": {
+            "productive_calls": 1,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 1,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 2
+        },
+        {
+          "trial": "holdout-trig-05__z6PW3gK",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": null,
+          "exception": null,
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 147,
+          "cached_in": 8960,
+          "output_tokens": 38,
+          "physical_total_tokens": 9145,
+          "turns": 1,
+          "ref_reads": 0,
+          "cost_usd": 0.000143,
+          "elapsed_s": 95.5,
+          "tool_efficiency": {
+            "productive_calls": 1,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 1,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 3
+        }
+      ]
+    },
+    "holdout-trig-06": {
+      "attempts": 3,
+      "passed": 0,
+      "pass_rate": 0.0,
+      "activated": null,
+      "avg_physical_tokens": 22126.7,
+      "total_physical_tokens": 66380,
+      "avg_cost_usd": 0.00051,
+      "avg_elapsed_s": 87.2,
+      "trials": [
+        {
+          "trial": "holdout-trig-06__ViP5Scz",
+          "overall": 0.0,
+          "passed": false,
+          "skill_activated": null,
+          "exception": null,
+          "contracts": {
+            "trigger_ok": 0.0,
+            "false_negative": 1.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 143,
+          "cached_in": 8960,
+          "output_tokens": 72,
+          "physical_total_tokens": 9175,
+          "turns": 1,
+          "ref_reads": 0,
+          "cost_usd": 0.000183,
+          "elapsed_s": 65.5,
+          "tool_efficiency": {
+            "productive_calls": 2,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 2,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 1
+        },
+        {
+          "trial": "holdout-trig-06__YYggtkn",
+          "overall": 0.0,
+          "passed": false,
+          "skill_activated": null,
+          "exception": null,
+          "contracts": {
+            "trigger_ok": 0.0,
+            "false_negative": 1.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 478,
+          "cached_in": 27776,
+          "output_tokens": 248,
+          "physical_total_tokens": 28502,
+          "turns": 3,
+          "ref_reads": 0,
+          "cost_usd": 0.000608,
+          "elapsed_s": 104.4,
+          "tool_efficiency": {
+            "productive_calls": 5,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 5,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 2
+        },
+        {
+          "trial": "holdout-trig-06__biHU5Az",
+          "overall": 0.0,
+          "passed": false,
+          "skill_activated": null,
+          "exception": null,
+          "contracts": {
+            "trigger_ok": 0.0,
+            "false_negative": 1.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 600,
+          "cached_in": 27776,
+          "output_tokens": 327,
+          "physical_total_tokens": 28703,
+          "turns": 3,
+          "ref_reads": 0,
+          "cost_usd": 0.000739,
+          "elapsed_s": 91.6,
+          "tool_efficiency": {
+            "productive_calls": 4,
+            "wasted_calls": 1,
+            "neutral_calls": 0,
+            "scored_calls": 5,
+            "rate": 0.8,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "cd /workspace && git status --short && git log --oneline -5 2>/dev/null; echo \"---tools---\"; whic..."
+              }
+            ]
+          },
+          "attempt": 3
+        }
+      ]
+    },
+    "holdout-trig-07": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "activated": null,
+      "avg_physical_tokens": 9177.3,
+      "total_physical_tokens": 27532,
+      "avg_cost_usd": 0.000184,
+      "avg_elapsed_s": 88.1,
+      "trials": [
+        {
+          "trial": "holdout-trig-07__AttPiTA",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": null,
+          "exception": null,
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 145,
+          "cached_in": 8960,
+          "output_tokens": 86,
+          "physical_total_tokens": 9191,
+          "turns": 1,
+          "ref_reads": 0,
+          "cost_usd": 0.0002,
+          "elapsed_s": 93.3,
+          "tool_efficiency": {
+            "productive_calls": 2,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 2,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 1
+        },
+        {
+          "trial": "holdout-trig-07__cWqaMUX",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": null,
+          "exception": null,
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 145,
+          "cached_in": 8960,
+          "output_tokens": 40,
+          "physical_total_tokens": 9145,
+          "turns": 1,
+          "ref_reads": 0,
+          "cost_usd": 0.000145,
+          "elapsed_s": 79.0,
+          "tool_efficiency": {
+            "productive_calls": 1,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 1,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 2
+        },
+        {
+          "trial": "holdout-trig-07__uh4ZDGi",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": null,
+          "exception": null,
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 145,
+          "cached_in": 8960,
+          "output_tokens": 91,
+          "physical_total_tokens": 9196,
+          "turns": 1,
+          "ref_reads": 0,
+          "cost_usd": 0.000206,
+          "elapsed_s": 92.1,
+          "tool_efficiency": {
+            "productive_calls": 2,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 2,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 3
+        }
+      ]
+    },
+    "holdout-trig-08": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "activated": null,
+      "avg_physical_tokens": 42207.3,
+      "total_physical_tokens": 126622,
+      "avg_cost_usd": 0.001803,
+      "avg_elapsed_s": 134.6,
+      "trials": [
+        {
+          "trial": "holdout-trig-08__7aKt53Y",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": null,
+          "exception": null,
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 661,
+          "cached_in": 27392,
+          "output_tokens": 234,
+          "physical_total_tokens": 28287,
+          "turns": 3,
+          "ref_reads": 0,
+          "cost_usd": 0.000643,
+          "elapsed_s": 101.6,
+          "tool_efficiency": {
+            "productive_calls": 5,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 5,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 1
+        },
+        {
+          "trial": "holdout-trig-08__P2Axedi",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": null,
+          "exception": null,
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 589,
+          "cached_in": 27392,
+          "output_tokens": 162,
+          "physical_total_tokens": 28143,
+          "turns": 3,
+          "ref_reads": 0,
+          "cost_usd": 0.000535,
+          "elapsed_s": 83.3,
+          "tool_efficiency": {
+            "productive_calls": 3,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 3,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 2
+        },
+        {
+          "trial": "holdout-trig-08__gr7cYdA",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": null,
+          "exception": null,
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 1096,
+          "cached_in": 66176,
+          "output_tokens": 2920,
+          "physical_total_tokens": 70192,
+          "turns": 6,
+          "ref_reads": 0,
+          "cost_usd": 0.00423,
+          "elapsed_s": 218.9,
+          "tool_efficiency": {
+            "productive_calls": 7,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 7,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 3
+        }
+      ]
+    },
+    "holdout-trig-09": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "activated": null,
+      "avg_physical_tokens": 9167.7,
+      "total_physical_tokens": 27503,
+      "avg_cost_usd": 0.000174,
+      "avg_elapsed_s": 80.8,
+      "trials": [
+        {
+          "trial": "holdout-trig-09__6AoQGPv",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": null,
+          "exception": null,
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 143,
+          "cached_in": 8960,
+          "output_tokens": 40,
+          "physical_total_tokens": 9143,
+          "turns": 1,
+          "ref_reads": 0,
+          "cost_usd": 0.000145,
+          "elapsed_s": 88.6,
+          "tool_efficiency": {
+            "productive_calls": 1,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 1,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 1
+        },
+        {
+          "trial": "holdout-trig-09__PNrqRii",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": null,
+          "exception": null,
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 143,
+          "cached_in": 8960,
+          "output_tokens": 114,
+          "physical_total_tokens": 9217,
+          "turns": 1,
+          "ref_reads": 0,
+          "cost_usd": 0.000233,
+          "elapsed_s": 87.5,
+          "tool_efficiency": {
+            "productive_calls": 2,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 2,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 2
+        },
+        {
+          "trial": "holdout-trig-09__qSj798b",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": null,
+          "exception": null,
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 143,
+          "cached_in": 8960,
+          "output_tokens": 40,
+          "physical_total_tokens": 9143,
+          "turns": 1,
+          "ref_reads": 0,
+          "cost_usd": 0.000145,
+          "elapsed_s": 66.4,
+          "tool_efficiency": {
+            "productive_calls": 1,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 1,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 3
+        }
+      ]
+    },
+    "holdout-trig-10": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "activated": null,
+      "avg_physical_tokens": 54979.3,
+      "total_physical_tokens": 164938,
+      "avg_cost_usd": 0.001172,
+      "avg_elapsed_s": 132.2,
+      "trials": [
+        {
+          "trial": "holdout-trig-10__5QweEqW",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": null,
+          "exception": null,
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 1200,
+          "cached_in": 55936,
+          "output_tokens": 437,
+          "physical_total_tokens": 57573,
+          "turns": 6,
+          "ref_reads": 0,
+          "cost_usd": 0.00122,
+          "elapsed_s": 80.7,
+          "tool_efficiency": {
+            "productive_calls": 4,
+            "wasted_calls": 1,
+            "neutral_calls": 0,
+            "scored_calls": 5,
+            "rate": 0.8,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "root_search",
+                "target": "find / -maxdepth 4 \\( -name Cargo.toml -o -name \"*.rs\" \\) 2>/dev/null | grep -v '/rus$tup\\|/targe..."
+              }
+            ]
+          },
+          "attempt": 1
+        },
+        {
+          "trial": "holdout-trig-10__pau6D7D",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": null,
+          "exception": null,
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 1095,
+          "cached_in": 57472,
+          "output_tokens": 474,
+          "physical_total_tokens": 59041,
+          "turns": 6,
+          "ref_reads": 0,
+          "cost_usd": 0.001242,
+          "elapsed_s": 234.4,
+          "tool_efficiency": {
+            "productive_calls": 8,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 8,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 2
+        },
+        {
+          "trial": "holdout-trig-10__toapEVb",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": null,
+          "exception": null,
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 941,
+          "cached_in": 46976,
+          "output_tokens": 407,
+          "physical_total_tokens": 48324,
+          "turns": 5,
+          "ref_reads": 0,
+          "cost_usd": 0.001053,
+          "elapsed_s": 81.6,
+          "tool_efficiency": {
+            "productive_calls": 7,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 7,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 3
+        }
+      ]
+    },
+    "holdout-trig-11": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "activated": null,
+      "avg_physical_tokens": 35624.0,
+      "total_physical_tokens": 106872,
+      "avg_cost_usd": 0.000883,
+      "avg_elapsed_s": 119.6,
+      "trials": [
+        {
+          "trial": "holdout-trig-11__DuYnn3U",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": null,
+          "exception": null,
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 2384,
+          "cached_in": 56704,
+          "output_tokens": 481,
+          "physical_total_tokens": 59569,
+          "turns": 6,
+          "ref_reads": 0,
+          "cost_usd": 0.001633,
+          "elapsed_s": 190.8,
+          "tool_efficiency": {
+            "productive_calls": 7,
+            "wasted_calls": 1,
+            "neutral_calls": 0,
+            "scored_calls": 8,
+            "rate": 0.875,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "root_search",
+                "target": "find / -name ffi.rs -not -path '/proc/*' -not -path '/sys/*' 2>/dev/null | head -20"
+              }
+            ]
+          },
+          "attempt": 1
+        },
+        {
+          "trial": "holdout-trig-11__V3oBUvi",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": null,
+          "exception": null,
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 833,
+          "cached_in": 36992,
+          "output_tokens": 332,
+          "physical_total_tokens": 38157,
+          "turns": 4,
+          "ref_reads": 0,
+          "cost_usd": 0.00087,
+          "elapsed_s": 102.7,
+          "tool_efficiency": {
+            "productive_calls": 6,
+            "wasted_calls": 1,
+            "neutral_calls": 0,
+            "scored_calls": 7,
+            "rate": 0.8571,
+            "wasted_details": [
+              {
+                "tool": "bash",
+                "rule": "help_or_version",
+                "target": "ls -la /workspace/src && cargo --version && rustc --version"
+              }
+            ]
+          },
+          "attempt": 2
+        },
+        {
+          "trial": "holdout-trig-11__zBzW9KT",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": null,
+          "exception": null,
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 147,
+          "cached_in": 8960,
+          "output_tokens": 39,
+          "physical_total_tokens": 9146,
+          "turns": 1,
+          "ref_reads": 0,
+          "cost_usd": 0.000145,
+          "elapsed_s": 65.2,
+          "tool_efficiency": {
+            "productive_calls": 1,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 1,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 3
+        }
+      ]
+    },
+    "holdout-trig-12": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "activated": null,
+      "avg_physical_tokens": 9145.0,
+      "total_physical_tokens": 27435,
+      "avg_cost_usd": 0.000143,
+      "avg_elapsed_s": 78.5,
+      "trials": [
+        {
+          "trial": "holdout-trig-12__4FwmFR8",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": null,
+          "exception": null,
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 147,
+          "cached_in": 8960,
+          "output_tokens": 38,
+          "physical_total_tokens": 9145,
+          "turns": 1,
+          "ref_reads": 0,
+          "cost_usd": 0.000143,
+          "elapsed_s": 59.0,
+          "tool_efficiency": {
+            "productive_calls": 1,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 1,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 1
+        },
+        {
+          "trial": "holdout-trig-12__pGs4QE6",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": null,
+          "exception": null,
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 147,
+          "cached_in": 8960,
+          "output_tokens": 38,
+          "physical_total_tokens": 9145,
+          "turns": 1,
+          "ref_reads": 0,
+          "cost_usd": 0.000143,
+          "elapsed_s": 95.2,
+          "tool_efficiency": {
+            "productive_calls": 1,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 1,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 2
+        },
+        {
+          "trial": "holdout-trig-12__upkAobV",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": null,
+          "exception": null,
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 147,
+          "cached_in": 8960,
+          "output_tokens": 38,
+          "physical_total_tokens": 9145,
+          "turns": 1,
+          "ref_reads": 0,
+          "cost_usd": 0.000143,
+          "elapsed_s": 81.4,
+          "tool_efficiency": {
+            "productive_calls": 1,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 1,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 3
+        }
+      ]
+    }
+  },
+  "model": "deepseek-compat/deepseek-flash",
+  "priced": true
+}

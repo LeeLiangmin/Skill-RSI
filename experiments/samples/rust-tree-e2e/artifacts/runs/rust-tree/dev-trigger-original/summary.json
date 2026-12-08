@@ -1,0 +1,465 @@
+{
+  "job_dir": "/srv/pilot/packs/rustbot/runs/rust-tree/dev-trigger-original",
+  "total_trials": 10,
+  "total_passed": 10,
+  "overall_pass_rate": 1.0,
+  "activated_trials": null,
+  "activation_rate": null,
+  "avg_physical_tokens": 11063.3,
+  "total_physical_tokens": 110633,
+  "missing_token_trials": 0,
+  "avg_cost_usd": 0.000442,
+  "total_cost_usd": 0.004424,
+  "missing_cost_trials": 0,
+  "tool_efficiency": {
+    "productive_calls": 15,
+    "wasted_calls": 0,
+    "neutral_calls": 0,
+    "scored_calls": 15,
+    "rate": 1.0,
+    "score": 100.0,
+    "wasted_by_rule": {},
+    "wasted_examples": []
+  },
+  "contracts": {
+    "false_negative": {
+      "passed": 0,
+      "total": 10,
+      "rate": 0.0
+    },
+    "false_positive": {
+      "passed": 0,
+      "total": 10,
+      "rate": 0.0
+    },
+    "trigger_ok": {
+      "passed": 10,
+      "total": 10,
+      "rate": 1.0
+    }
+  },
+  "tasks": {
+    "dev-trig-01": {
+      "attempts": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "activated": null,
+      "avg_physical_tokens": 9144.0,
+      "total_physical_tokens": 9144,
+      "avg_cost_usd": 0.002213,
+      "avg_elapsed_s": 66.4,
+      "trials": [
+        {
+          "trial": "dev-trig-01__RvNK3cY",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": null,
+          "exception": null,
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 7186,
+          "cached_in": 1920,
+          "output_tokens": 38,
+          "physical_total_tokens": 9144,
+          "turns": 1,
+          "ref_reads": 0,
+          "cost_usd": 0.002213,
+          "elapsed_s": 66.4,
+          "tool_efficiency": {
+            "productive_calls": 1,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 1,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 1
+        }
+      ]
+    },
+    "dev-trig-02": {
+      "attempts": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "activated": null,
+      "avg_physical_tokens": 9147.0,
+      "total_physical_tokens": 9147,
+      "avg_cost_usd": 0.000182,
+      "avg_elapsed_s": 88.5,
+      "trials": [
+        {
+          "trial": "dev-trig-02__3KzejcL",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": null,
+          "exception": null,
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 277,
+          "cached_in": 8832,
+          "output_tokens": 38,
+          "physical_total_tokens": 9147,
+          "turns": 1,
+          "ref_reads": 0,
+          "cost_usd": 0.000182,
+          "elapsed_s": 88.5,
+          "tool_efficiency": {
+            "productive_calls": 1,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 1,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 1
+        }
+      ]
+    },
+    "dev-trig-03": {
+      "attempts": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "activated": null,
+      "avg_physical_tokens": 9149.0,
+      "total_physical_tokens": 9149,
+      "avg_cost_usd": 0.000182,
+      "avg_elapsed_s": 67.9,
+      "trials": [
+        {
+          "trial": "dev-trig-03__UaqzFnH",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": null,
+          "exception": null,
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 279,
+          "cached_in": 8832,
+          "output_tokens": 38,
+          "physical_total_tokens": 9149,
+          "turns": 1,
+          "ref_reads": 0,
+          "cost_usd": 0.000182,
+          "elapsed_s": 67.9,
+          "tool_efficiency": {
+            "productive_calls": 1,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 1,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 1
+        }
+      ]
+    },
+    "dev-trig-04": {
+      "attempts": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "activated": null,
+      "avg_physical_tokens": 9173.0,
+      "total_physical_tokens": 9173,
+      "avg_cost_usd": 0.000216,
+      "avg_elapsed_s": 89.5,
+      "trials": [
+        {
+          "trial": "dev-trig-04__FgdFQED",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": null,
+          "exception": null,
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 273,
+          "cached_in": 8832,
+          "output_tokens": 68,
+          "physical_total_tokens": 9173,
+          "turns": 1,
+          "ref_reads": 0,
+          "cost_usd": 0.000216,
+          "elapsed_s": 89.5,
+          "tool_efficiency": {
+            "productive_calls": 2,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 2,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 1
+        }
+      ]
+    },
+    "dev-trig-05": {
+      "attempts": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "activated": null,
+      "avg_physical_tokens": 9141.0,
+      "total_physical_tokens": 9141,
+      "avg_cost_usd": 0.00018,
+      "avg_elapsed_s": 79.9,
+      "trials": [
+        {
+          "trial": "dev-trig-05__LDQXVcJ",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": null,
+          "exception": null,
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 271,
+          "cached_in": 8832,
+          "output_tokens": 38,
+          "physical_total_tokens": 9141,
+          "turns": 1,
+          "ref_reads": 0,
+          "cost_usd": 0.00018,
+          "elapsed_s": 79.9,
+          "tool_efficiency": {
+            "productive_calls": 1,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 1,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 1
+        }
+      ]
+    },
+    "dev-trig-06": {
+      "attempts": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "activated": null,
+      "avg_physical_tokens": 9142.0,
+      "total_physical_tokens": 9142,
+      "avg_cost_usd": 0.000182,
+      "avg_elapsed_s": 84.6,
+      "trials": [
+        {
+          "trial": "dev-trig-06__NdiR33a",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": null,
+          "exception": null,
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 270,
+          "cached_in": 8832,
+          "output_tokens": 40,
+          "physical_total_tokens": 9142,
+          "turns": 1,
+          "ref_reads": 0,
+          "cost_usd": 0.000182,
+          "elapsed_s": 84.6,
+          "tool_efficiency": {
+            "productive_calls": 1,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 1,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 1
+        }
+      ]
+    },
+    "dev-trig-07": {
+      "attempts": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "activated": null,
+      "avg_physical_tokens": 9216.0,
+      "total_physical_tokens": 9216,
+      "avg_cost_usd": 0.000262,
+      "avg_elapsed_s": 86.9,
+      "trials": [
+        {
+          "trial": "dev-trig-07__jzGByYD",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": null,
+          "exception": null,
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 280,
+          "cached_in": 8832,
+          "output_tokens": 104,
+          "physical_total_tokens": 9216,
+          "turns": 1,
+          "ref_reads": 0,
+          "cost_usd": 0.000262,
+          "elapsed_s": 86.9,
+          "tool_efficiency": {
+            "productive_calls": 2,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 2,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 1
+        }
+      ]
+    },
+    "dev-trig-08": {
+      "attempts": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "activated": null,
+      "avg_physical_tokens": 9144.0,
+      "total_physical_tokens": 9144,
+      "avg_cost_usd": 0.000183,
+      "avg_elapsed_s": 89.0,
+      "trials": [
+        {
+          "trial": "dev-trig-08__27YipqS",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": null,
+          "exception": null,
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 272,
+          "cached_in": 8832,
+          "output_tokens": 40,
+          "physical_total_tokens": 9144,
+          "turns": 1,
+          "ref_reads": 0,
+          "cost_usd": 0.000183,
+          "elapsed_s": 89.0,
+          "tool_efficiency": {
+            "productive_calls": 1,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 1,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 1
+        }
+      ]
+    },
+    "dev-trig-09": {
+      "attempts": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "activated": null,
+      "avg_physical_tokens": 28195.0,
+      "total_physical_tokens": 28195,
+      "avg_cost_usd": 0.000599,
+      "avg_elapsed_s": 56.5,
+      "trials": [
+        {
+          "trial": "dev-trig-09__EUbMp4R",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": null,
+          "exception": null,
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 588,
+          "cached_in": 27392,
+          "output_tokens": 215,
+          "physical_total_tokens": 28195,
+          "turns": 3,
+          "ref_reads": 0,
+          "cost_usd": 0.000599,
+          "elapsed_s": 56.5,
+          "tool_efficiency": {
+            "productive_calls": 3,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 3,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 1
+        }
+      ]
+    },
+    "dev-trig-10": {
+      "attempts": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "activated": null,
+      "avg_physical_tokens": 9182.0,
+      "total_physical_tokens": 9182,
+      "avg_cost_usd": 0.000225,
+      "avg_elapsed_s": 53.5,
+      "trials": [
+        {
+          "trial": "dev-trig-10__5DDJygr",
+          "overall": 1.0,
+          "passed": true,
+          "skill_activated": null,
+          "exception": null,
+          "contracts": {
+            "trigger_ok": 1.0,
+            "false_negative": 0.0,
+            "false_positive": 0.0
+          },
+          "tokens_ok": true,
+          "uncached_in": 276,
+          "cached_in": 8832,
+          "output_tokens": 74,
+          "physical_total_tokens": 9182,
+          "turns": 1,
+          "ref_reads": 0,
+          "cost_usd": 0.000225,
+          "elapsed_s": 53.5,
+          "tool_efficiency": {
+            "productive_calls": 2,
+            "wasted_calls": 0,
+            "neutral_calls": 0,
+            "scored_calls": 2,
+            "rate": 1.0,
+            "wasted_details": []
+          },
+          "attempt": 1
+        }
+      ]
+    }
+  },
+  "model": "deepseek-compat/deepseek-flash",
+  "priced": true
+}

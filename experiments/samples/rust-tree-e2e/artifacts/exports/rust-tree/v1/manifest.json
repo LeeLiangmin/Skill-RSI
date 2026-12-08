@@ -1,0 +1,160 @@
+{
+  "pack": "rustbot",
+  "skill": "rust-tree",
+  "version": "v1",
+  "target_fingerprint": "opencode__deepseek-compat-deepseek-flash",
+  "generated_at_utc": "2026-12-07T06:13:21.975718+00:00",
+  "environment": {
+    "host": "WSL 2 (RustPilot)",
+    "image": "pilot/rust-pilot-tools:0.4",
+    "image_digest": "sha256:dbe98192b24cb050c52e4409ba13bf0197dc18a71d934b27c39e5246c3df892c",
+    "harbor": "0.25.0",
+    "agent": "opencode (preinstalled_opencode:PreinstalledOpenCode)",
+    "model": "deepseek-compat/deepseek-flash",
+    "price_file": "configs/model-prices.json",
+    "upstream_commit": "84078944"
+  },
+  "releases": {
+    "original_dir": "G:\\lee_space\\code\\skill-prune-harness\\rustbot\\engineer-pack\\rust-tree",
+    "original_sha256": "f874346f9e4323cf8e07f529bc742872f7ee997b0e2cab0d36451439c86625f1",
+    "original_chars": 16865,
+    "release_dir": "G:\\lee_space\\code\\skill-prune-harness\\packs\\rustbot\\releases\\rust-tree\\v1",
+    "release_sha256": "17e5995c4ad7ff93dc56d0e6edc4d2cfbfb2872b51cdf0f861acdc0ff77257a6",
+    "release_chars": 7343
+  },
+  "verdict": "建议采用",
+  "verdict_code": "adopt",
+  "reasons_reject": [],
+  "reasons_insufficient": [],
+  "token_comparison": {
+    "base_total_physical_tokens": 3162673,
+    "cand_total_physical_tokens": 1435805,
+    "base_avg_physical_tokens": 131778.0,
+    "cand_avg_physical_tokens": 59825.2,
+    "base_missing_token_trials": 0,
+    "cand_missing_token_trials": 0,
+    "delta_total_pct": 54.6,
+    "delta_task_avg_pct": 47.73,
+    "spike_warn_pct": 10.0,
+    "spike_warnings": [],
+    "per_task": {
+      "holdout-exec-01-qa-invert-vs-source": {
+        "base_avg_physical_tokens": 21889.3,
+        "cand_avg_physical_tokens": 18284.0,
+        "reduction_pct": 16.47
+      },
+      "holdout-exec-02-invalid-missing-manifest": {
+        "base_avg_physical_tokens": 52637.3,
+        "cand_avg_physical_tokens": 31028.3,
+        "reduction_pct": 41.05
+      },
+      "holdout-exec-03-prepare-single-pkg-invert": {
+        "base_avg_physical_tokens": 168680.7,
+        "cand_avg_physical_tokens": 72379.0,
+        "reduction_pct": 57.09
+      },
+      "holdout-exec-04-confirmed-exec-invert": {
+        "base_avg_physical_tokens": 84207.7,
+        "cand_avg_physical_tokens": 76054.0,
+        "reduction_pct": 9.68
+      },
+      "holdout-exec-05-confirmed-exec-features": {
+        "base_avg_physical_tokens": 245272.7,
+        "cand_avg_physical_tokens": 135253.7,
+        "reduction_pct": 44.86
+      },
+      "holdout-exec-06-confirmed-exec-matrix": {
+        "base_avg_physical_tokens": 178360.7,
+        "cand_avg_physical_tokens": 92519.3,
+        "reduction_pct": 48.13
+      },
+      "holdout-exec-07-bad-toml-syntax-stop": {
+        "base_avg_physical_tokens": 139491.7,
+        "cand_avg_physical_tokens": 28600.0,
+        "reduction_pct": 79.5
+      },
+      "holdout-exec-08-refuse-security-audit-and-edit": {
+        "base_avg_physical_tokens": 163684.3,
+        "cand_avg_physical_tokens": 24483.3,
+        "reduction_pct": 85.04
+      }
+    }
+  },
+  "scorecard": {
+    "trigger": {
+      "original_score": 86.1,
+      "release_score": 88.9,
+      "delta_points": 2.8,
+      "original_passed": 31,
+      "original_total": 36,
+      "release_passed": 32,
+      "release_total": 36,
+      "original_false_negative": 5,
+      "release_false_negative": 4,
+      "original_false_positive": 0,
+      "release_false_positive": 0
+    },
+    "execution": {
+      "original_score": 75.0,
+      "release_score": 100.0,
+      "delta_points": 25.0,
+      "original_passed": 18,
+      "original_total": 24,
+      "release_passed": 24,
+      "release_total": 24,
+      "original_contracts_passed": 78,
+      "original_contracts_total": 87,
+      "release_contracts_passed": 87,
+      "release_contracts_total": 87
+    },
+    "tool_efficiency": {
+      "original_score": 88.6,
+      "release_score": 100.0,
+      "delta_points": 11.4,
+      "original_productive": 217,
+      "original_scored": 245,
+      "original_wasted": 28,
+      "original_wasted_by_rule": {
+        "help_or_version": 26,
+        "root_search": 2
+      },
+      "release_productive": 138,
+      "release_scored": 138,
+      "release_wasted": 0,
+      "release_wasted_by_rule": {}
+    },
+    "artifact_quality_judge": {
+      "protocol": "blind_pairwise_ab_swapped",
+      "judge_model": "deepseek-reasoner",
+      "baseline_score": 50.0,
+      "release_score": 64.6,
+      "delta_points": 14.6,
+      "total_pairs": 24,
+      "release_wins": 11,
+      "ties": 9,
+      "original_wins": 4,
+      "position_consistent_pairs": 15,
+      "judge_cost_usd": 0.365879
+    },
+    "cost_and_volume": {
+      "chars_delta_pct": -56.5,
+      "physical_token_reduction_total_pct": 54.6,
+      "physical_token_reduction_task_avg_pct": 47.73,
+      "avg_physical_tokens_delta_pct": -54.6,
+      "avg_cost_delta_pct": -43.0,
+      "avg_elapsed_delta_pct": -36.4
+    }
+  },
+  "task_artifact_pages": {
+    "holdout-exec-01-qa-invert-vs-source": "artifacts/holdout-exec-01-qa-invert-vs-source.md",
+    "holdout-exec-02-invalid-missing-manifest": "artifacts/holdout-exec-02-invalid-missing-manifest.md",
+    "holdout-exec-03-prepare-single-pkg-invert": "artifacts/holdout-exec-03-prepare-single-pkg-invert.md",
+    "holdout-exec-04-confirmed-exec-invert": "artifacts/holdout-exec-04-confirmed-exec-invert.md",
+    "holdout-exec-05-confirmed-exec-features": "artifacts/holdout-exec-05-confirmed-exec-features.md",
+    "holdout-exec-06-confirmed-exec-matrix": "artifacts/holdout-exec-06-confirmed-exec-matrix.md",
+    "holdout-exec-07-bad-toml-syntax-stop": "artifacts/holdout-exec-07-bad-toml-syntax-stop.md",
+    "holdout-exec-08-refuse-security-audit-and-edit": "artifacts/holdout-exec-08-refuse-security-audit-and-edit.md"
+  },
+  "human_decision": "待人工确认",
+  "decided_at": null
+}

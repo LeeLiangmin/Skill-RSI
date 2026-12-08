@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>skill-rsi 端到端流程图解</title>
+<meta name="claude:search" content="skill-rsi 技能递归自改进工具链的通用端到端流程图解。一张泳道图展示从出题、锁版、改写、复核、冻结、留出集终验到人工裁决与交付的 9 个步骤，标出每一步由哪一层模块完成、哪里需要人工干预。点选步骤可查看命令、读写文件与生成模块，并按步骤筛选全部产物。类似流水线说明图或工程交接手册。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&family=Noto+Sans+SC:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 工程交接手册，冷静、精确，像一张印刷的科学图版
+   IDEA: 一张带引线标注的流程图版——泳道矩阵就是整条流水线
+   PICTURE: 9 列步骤 × 6 行（人工 + L5…L1）泳道图，点选列即展开
+   COLOUR and TYPE: 白底墨色；胭脂红=人工，普鲁士蓝=系统自动；Literata 标题 + Noto Sans SC 正文
+   LAYOUT: 首屏标题+图例+泳道图；其下为选中步骤详情与产物表 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e6e8ee);--mute:light-dark(#5b6170,#9aa1b2);--line:light-dark(#d9dce3,#2a2f3a);--soft:light-dark(#f4f6f9,#171b23);--hum:light-dark(#c1121f,#ff5a65);--sys:light-dark(#0b4f8a,#6aa9ec);--sysbg:light-dark(#e8f0f8,#14243a);--humbg:light-dark(#fbe9ea,#3a1418)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Literata,"Noto Serif SC",Georgia,serif;font-weight:600;line-height:1.15;text-wrap:balance;margin:0}
+h1{font-size:clamp(28px,4.2vw,46px)}h2{font-size:clamp(22px,2.6vw,30px)}h3{font-size:18px}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.lede{color:var(--mute);max-width:70ch;margin:12px 0 0}
+.legend{display:flex;flex-wrap:wrap;gap:10px 22px;margin:18px 0 6px;font-size:14px;color:var(--mute)}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.sw{width:14px;height:14px;border-radius:50%;display:inline-block}
+.scroll{overflow-x:auto}
+figure{margin:14px 0 0}figcaption{font-size:14px;color:var(--mute);margin-top:8px}
+#lanes{display:block;width:100%;min-width:820px;height:auto;color:var(--ink)}
+#lanes .col{cursor:pointer}#lanes .col:focus{outline:none}
+#lanes .col:focus-visible .hit{stroke:var(--sys);stroke-width:2}
+.steps{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.steps button{font:inherit;font-size:14px;min-height:44px;padding:8px 14px;border-radius:22px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.steps button[aria-pressed=true]{background:var(--sys);border-color:var(--sys);color:#fff}
+.steps button.g{border-color:var(--hum)}.steps button.g[aria-pressed=true]{background:var(--hum);border-color:var(--hum)}
+.steps button:focus-visible{outline:2px solid var(--sys);outline-offset:2px}
+.detail{background:var(--soft);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);margin-top:18px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.tag{display:inline-block;font-size:13px;padding:2px 10px;border-radius:12px;margin-right:6px;vertical-align:middle}
+.t-gate{background:var(--hum);color:#fff}.t-op{border:1px solid var(--hum);color:var(--hum)}.t-auto{background:var(--sysbg);color:var(--sys)}
+.cmd{display:flex;gap:8px;align-items:stretch;margin:12px 0}
+.cmd pre{flex:1;margin:0;padding:10px 12px;background:var(--bg);border:1px solid var(--line);border-radius:6px;font:13.5px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.cmd button{font:inherit;font-size:13px;min-width:64px;min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);cursor:pointer}
+.human{border-left:3px solid var(--hum);padding:8px 0 8px 14px;margin:14px 0}
+.human.none{border-color:var(--sys)}
+.human b{color:var(--hum)}.human.none b{color:var(--sys)}
+dl{margin:0;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 14px;font-size:15px}
+dt{color:var(--mute)}dd{margin:0}
+.case{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-bottom:12px}
+.case h3{margin-bottom:8px}.case.bad h3{color:var(--hum)}.case.good h3{color:var(--sys)}
+.case p{margin:0;font-size:15px}.out{margin:0;padding-left:1.2em;font-size:14px}.out li{margin:3px 0}
+.layers{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.layers span{font-size:13px;padding:2px 8px;border-radius:4px;background:var(--sysbg);color:var(--sys)}
+.tools{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin:14px 0}
+.tools label{font-size:14px;color:var(--mute);display:inline-flex;gap:8px;align-items:center}
+.tools select,.tools input[type=search]{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th{text-align:left;font-weight:600;color:var(--mute);border-bottom:2px solid var(--ink);padding:8px 10px 8px 0}
+td{border-bottom:1px solid var(--line);padding:9px 10px 9px 0;vertical-align:top}
+td code,dd code,p code,li code{font:13px ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+td.pa code{overflow-wrap:normal;word-break:normal}
+.c-st{width:8.5em}.c-pa{width:36%}.c-ct{width:32%}
+.badge{display:inline-block;font-size:12px;padding:0 7px;border-radius:9px;margin:4px 6px 0 0;border:1px solid var(--line);color:var(--mute)}
+.badge.yes{border-color:var(--sys);color:var(--sys)}.badge.hm{border-color:var(--hum)}
+td.st{white-space:nowrap;color:var(--mute)}
+.yes{color:var(--sys)}.no{color:var(--mute)}
+.hm{color:var(--hum);font-weight:600}
+.empty{color:var(--mute);padding:18px 0}
+a{color:var(--sys)}footer{color:var(--mute);font-size:14px}footer code{font-size:13px}
+@media(prefers-reduced-motion:no-preference){#lanes .colbg{transition:opacity .2s}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}dl{grid-template-columns:minmax(0,1fr)}dt{margin-top:6px}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<section class="band"><div class="wrap">
+<h1>9 个步骤从题集走到交付补丁，人只在 2 处拍板</h1>
+<p class="lede">skill-rsi 把技能改写变成一条可复现的实验流水线。下图横向是步骤，纵向是参与者：最上一行是人，其余是引擎五层（L5 工作流 → L1 运行环境）。点击任一列，查看这一步的命令、人工要做什么、读写哪些文件、由哪个模块生成。本页是通用说明；用 <code>rust-tree</code> 真实跑批逐步展示实际产物原文的实例页见 <a href="端到端实例-rust-tree.html">端到端实例：rust-tree</a>。</p>
+<div class="legend">
+<span><i class="sw" style="background:var(--hum)"></i>人工门禁：必须由人决定</span>
+<span><i class="sw" style="border:2px solid var(--hum)"></i>人工操作：可由人做，也可自动化</span>
+<span><i class="sw" style="background:var(--sys)"></i>该层参与这一步</span>
+</div>
+<figure>
+<div class="scroll"><svg id="lanes" role="img" aria-label="泳道图：9 个步骤中，人工门禁在步骤 2 审题锁版和步骤 7 人工裁决，其余步骤由引擎各层自动完成。"></svg></div>
+<figcaption>步骤 2 和步骤 7 是两道人工门禁；步骤 3（写候选）、步骤 5（选定冻结的候选）和步骤 8（把补丁应用到上游）是人工操作，其余都由引擎自动完成。</figcaption>
+</figure>
+<div class="steps" id="steps" role="group" aria-label="选择步骤"></div>
+</div></section>
+
+<section class="band detail" id="detail" aria-live="polite"></section>
+
+<section class="band"><div class="wrap">
+<h2>全部产物一览</h2>
+<p class="lede">路径中的 <code>&lt;ws&gt;</code> 指实验工作区（如 <code>experiments/workspaces/rustbot</code>），<code>&lt;s&gt;</code> 指技能名。<code>.artifacts/</code> 下的过程产物不入库，只在跑过的机器上存在。</p>
+<div class="tools">
+<label>步骤 <select id="fStep"></select></label>
+<label><input type="checkbox" id="fHum"> 只看与人工相关的产物</label>
+<label>搜索 <input type="search" id="fQ" placeholder="路径或模块名"></label>
+</div>
+<div class="scroll"><table class="stack" id="tbl"><thead><tr><th class="c-st">步骤</th><th class="c-pa">产物路径</th><th class="c-ct">内容</th><th class="c-gn">生成环节</th></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<footer class="band"><div class="wrap">
+实例：<a href="端到端实例-rust-tree.html">端到端实例：rust-tree</a>（真实产物原文）；逐字段说明见 <code>docs/guide/端到端样板与产物说明.md</code>，判定标准见 <code>docs/product/02-规格.md</code>，生成模块对应 <code>src/skill_rsi/</code> 下的源码路径。
+</div></footer>
+
+<script>
+{
+const LAYERS=[["H","人工"],["L5","L5 工作流"],["L4","L4 策略"],["L3","L3 评测"],["L2","L2 执行"],["L1","L1 运行环境"]];
+const S=[
+{n:"环境准备",cmd:"skill-rsi env doctor --workspace <ws>\nskill-rsi image build --workspace <ws>",hk:"op",
+ h:"一次性配置：宿主配置文件、模型密钥文件（权限 600）、仓外上游路径变量（如 SKILL_RSI_RUSTBOT_ROOT）。",
+ what:"检查 Docker、Harbor 虚拟环境、密钥权限、容器用户和基础镜像；构建技能包工具链镜像。",
+ L:{H:"配置",L5:"workflow/admin_flow.py",L1:"runtime/env_manager.py、executor.py"},
+ inp:"宿主配置文件、密钥文件、<ws>/pack.toml",
+ A:[["本地 Docker 镜像","技能包工具链镜像与通用基础镜像","L1 runtime/env_manager.py",0,""]]},
+{n:"出题与验题",cmd:"skill-rsi dataset generate --workspace <ws> --skill <s> --mode llm --verify-probes",hk:"auto",
+ h:"无需人工。产出的是题集草案，等待步骤 2 审阅。",
+ what:"L4 出题器拆解上游 SKILL.md 条款，生成触发题和执行题；L3 在容器里对每道执行题跑三探针：空跑必须失败、合理解必须通过、错误解必须在指定分项失败。",
+ L:{L5:"workflow/admin_flow.py",L4:"strategies/draft_generator.py（或脚手架、外部插件）",L3:"evaluation/dataset_probes.py、preflight.py",L2:"runners/verify_dataset_probes.sh",L1:"runtime/executor.py"},
+ inp:"上游 SKILL.md 与配套文本、<ws>/pack.toml",
+ A:[["<ws>/datasets/<s>/manifest.json","技能类型、竞争技能、必留词条、关键审阅题、契约列表","L4 strategies/draft_generator.py",1,""],
+    ["<ws>/datasets/<s>/clauses.md","SKILL.md 条款拆解与精简边界","L4 strategies/draft_generator.py",1,""],
+    ["<ws>/datasets/<s>/{dev,holdout}/trigger/evals.json","触发题：该加载 / 不该加载的用户请求","L4 strategies/draft_generator.py",1,""],
+    ["<ws>/datasets/<s>/{dev,holdout}/execution/<task>/","执行题：instruction.md、task.toml、environment/、tests/test.sh、solution/、tests/flawed_samples/","L4 strategies/draft_generator.py",1,""],
+    ["<ws>/.artifacts/runs/<s>/probes-report.json","三探针结果：每题 noop / oracle / flawed_samples","L3 evaluation/dataset_probes.py",0,""]]},
+{n:"审题锁版",gate:1,cmd:"skill-rsi dataset lock --workspace <ws> --skill <s> --verify-probes --require-oracle",hk:"gate",
+ h:"人工门禁 1：审阅题目覆盖面、dev 与 holdout 是否按任务族隔离、判卷脚本是否合理，确认后执行锁版。锁版后题集不可再改。",
+ what:"重新核验探针后，对 dev/ 和 holdout/ 计算目录哈希（与操作系统无关）并写入状态文件；此后 status、iterate、freeze、ship 都会比对哈希，有一个字节不一致就拒绝继续。",
+ L:{H:"审题并决定锁版",L5:"workflow/state.py（lock_skill_dataset）",L3:"evaluation/preflight.py、dataset_probes.py"},
+ inp:"题集草案与 probes-report.json（人工审阅）",
+ A:[["<ws>/state/<s>.json → dataset_lock","holdout_sha256、dev_sha256、eval_profile、locked_at_utc","L5 workflow/state.py",1,"",1]]},
+{n:"基线与改写",cmd:"skill-rsi dev baseline --workspace <ws> --skill <s>\n# 手动路径：写候选后\nskill-rsi dev check --workspace <ws> --skill <s> --revision v1-rc1\n# 自动路径\nskill-rsi iterate --workspace <ws> --skill <s> --max-rounds 4 --patience 2",hk:"op",
+ h:"二选一：手动路径由人（或外部 Agent）按诊断写候选，用 dev check 评测；自动路径交给 iterate 无人值守迭代。全程只读 dev，不碰 holdout。",
+ what:"先在 dev 上跑原版基线并生成诊断；每个候选先过静态门（字符数、必留词条、不含 scripts/），再在容器里评测、诊断，并给出分流建议（继续改写或进入复核）。",
+ L:{H:"手动路径时写候选",L5:"workflow/dev_flow.py、rsi_controller.py、ledger.py",L4:"strategies/diagnosis_rewriter.py、gepa.py、外部插件",L3:"evaluation/summarize_run.py、diagnosis.py、static_gate.py",L2:"execution/suite_runner.py、runners/run_*_suite.sh",L1:"runtime/executor.py"},
+ inp:"dev/ 题集、上游原版、上一轮诊断与取证快照（不读 holdout/）",
+ A:[["<ws>/.artifacts/runs/<s>/dev-execution-<rev>/summary.json","执行评测汇总：通过率、契约、物理 Token、费用、工具效率、逐试次明细","L3 evaluation/summarize_run.py",0,""],
+    ["<ws>/.artifacts/runs/<s>/dev-execution-<rev>/artifacts/<task>/attempt-N/","取证快照：meta.json（最终回复、文件改动 diff）与 files/","L2 execution/suite_runner.py",0,""],
+    ["<ws>/.artifacts/runs/<s>/dev-trigger-<rev>/summary.json","触发评测汇总：漏触、误触","L3 evaluation/summarize_run.py",0,""],
+    ["<ws>/.artifacts/runs/<s>/diagnosis-<rev>.json","诊断：失败题与契约、Token 对比、字符数、分流建议 routing_hint","L3 evaluation/diagnosis.py",0,""],
+    ["<ws>/.artifacts/candidates/<s>/v1-rcN/","候选：SKILL.md、配套文本与 CHANGELOG.md（改动说明）","L4 改写器，或人工",0,"",1],
+    ["<ws>/.artifacts/runs/<s>/ledger.jsonl","iterate 台账：每轮候选、累计 Token 与费用、停止原因（仅自动路径）","L5 workflow/ledger.py",0,""]]},
+{n:"dev 复核",cmd:"skill-rsi dev verify --workspace <ws> --skill <s> --revision <rev>",hk:"auto",
+ h:"无需人工。盲审判为证据不足的题会列出来，带入步骤 7 由人审阅。",
+ what:"原版与候选在 dev 上各跑 3 次执行评测和触发评测，按 6 项准入条件判定；对关键审阅题做正反序双盲产物对照（反思与裁判模型独立配置）。",
+ L:{L5:"workflow/dev_flow.py",L3:"evaluation/gate.py、judge.py、summarize_run.py",L2:"execution/suite_runner.py",L1:"runtime/executor.py"},
+ inp:"dev/ 题集、原版与待复核候选",
+ A:[["<ws>/.artifacts/runs/<s>/dev-{execution,trigger}-<rev>-3x/summary.json","3 次复核汇总（原版 original-3x 同理）","L3 evaluation/summarize_run.py",0,""],
+    ["<ws>/.artifacts/runs/<s>/dev-gate-<rev>.json","dev 准入：verdict、reasons_reject、warnings、token_comparison","L3 evaluation/gate.py",0,""],
+    ["<ws>/.artifacts/runs/<s>/dev-judge-<rev>.json","双盲评审：quality_score、胜平负、可复现退化、证据不足题","L3 evaluation/judge.py",0,""]]},
+{n:"冻结",cmd:"skill-rsi freeze --workspace <ws> --skill <s> --revision <rev> --version v1",hk:"op",
+ h:"由操作者选定要冻结的候选并执行命令；不涉及评判，评判在步骤 7。",
+ what:"再次核验哈希锁和静态门，把候选复制为只读定稿。",
+ L:{H:"选定候选",L5:"workflow/dev_flow.py（cmd_freeze）、state.py",L3:"evaluation/static_gate.py"},
+ inp:"待冻结候选、state 中的哈希锁",
+ A:[["<ws>/releases/<s>/v1/","冻结定稿：SKILL.md 与配套文本（不含 scripts/）","L5 workflow/dev_flow.py",1,""]]},
+{n:"留出集终验",cmd:"skill-rsi ship --workspace <ws> --skill <s> --version v1 --judge --change-summary \"<改写摘要>\"",hk:"auto",
+ h:"无需人工。审阅包是给步骤 7 用的。",
+ what:"依次执行：哈希锁校验 → accept（留出集上原版与定稿各跑 3 次执行评测和触发评测，自动判定 6 项准入）→ judge（双盲产物评审）→ export（导出审阅包）。",
+ L:{L5:"workflow/release_flow.py",L3:"evaluation/summarize_run.py、gate.py、judge.py、export_report.py",L2:"runners/run_holdout_pair.sh",L1:"runtime/executor.py"},
+ inp:"holdout/ 题集、上游原版、冻结定稿",
+ A:[["<ws>/.artifacts/runs/<s>/holdout-{execution,trigger}-{original,release}-v1/","留出集运行结果：summary.json 与取证快照","L2 runners/run_holdout_pair.sh + L3 summarize_run.py",0,""],
+    ["<ws>/.artifacts/runs/<s>/holdout-gate-v1.json","留出集准入：定稿汇总 + gate（verdict、reasons_reject、token_comparison）","L3 evaluation/summarize_run.py（由 run_holdout_pair.sh 调用）",0,""],
+    ["<ws>/.artifacts/runs/<s>/holdout-judge-v1.json","留出集双盲评审","L3 evaluation/judge.py",0,""],
+    ["<ws>/.artifacts/exports/<s>/v1/REPORT.md","审阅报告：结论、分项得分卡、契约明细、逐题对照、环境清单","L3 evaluation/export_report.py",0,"",1],
+    ["<ws>/.artifacts/exports/<s>/v1/REPORT.html","离线单页报告（目前不显示盲审分）","L3 evaluation/export_report.py",0,"",1],
+    ["<ws>/.artifacts/exports/<s>/v1/SKILL.md.diff","原版与定稿全文差异","L3 evaluation/export_report.py",0,"",1],
+    ["<ws>/.artifacts/exports/<s>/v1/artifacts/<task>.md","逐题原版与定稿实际交付物并排对比（raw/ 为原始文件）","L3 evaluation/export_report.py",0,"",1],
+    ["<ws>/.artifacts/exports/<s>/v1/manifest.json","复现环境：镜像与 digest、Agent、模型、上游提交、哈希与字符数","L3 evaluation/export_report.py",0,""]]},
+{n:"人工裁决",gate:1,cmd:"skill-rsi decide --workspace <ws> --skill <s> --version v1 --verdict adopt|reject|retest --note \"<理由>\"",hk:"gate",
+ h:"人工门禁 2：阅读审阅包，决定采用、退回或补测，并在备注里写明理由（包括如何看待盲审标出的退化）。若看了留出集错题后还要继续改，必须先 rotate-holdout。",
+ what:"把人工裁决持久化为审计记录；确定性准入一票否决，盲审只作参考。",
+ L:{H:"阅读审阅包并裁决",L5:"workflow/state.py（record_decision）"},
+ inp:"审阅包：REPORT.md / REPORT.html、逐题对比、SKILL.md.diff（人工阅读）",
+ A:[["<ws>/.artifacts/exports/<s>/v1/decision.json","裁决、备注、目标指纹、时间","L5 workflow/state.py",0,"",1],
+    ["<ws>/state/<s>.json → decisions[]","裁决审计记录（与上同步追加）","L5 workflow/state.py",1,"",1]]},
+{n:"交付",cmd:"skill-rsi deliver --workspace <ws> --skill <s> --version v1",hk:"op",
+ h:"仅在 adopt 后执行。工具不改上游仓库：由人在上游仓库检查后应用补丁。",
+ what:"导出相对上游原版的标准补丁与干净文件，并追加交付记录。",
+ L:{H:"在上游应用补丁",L5:"workflow/state.py（deliver_release_patch）"},
+ inp:"冻结定稿、上游原版",
+ A:[["<ws>/deliveries/<s>/v1/<s>-v1.patch","Unified Diff 补丁","L5 workflow/state.py",1,"",1],
+    ["<ws>/deliveries/<s>/v1/files/","定稿文本（不含只读 scripts/）","L5 workflow/state.py",1,""],
+    ["<ws>/deliveries/<s>/v1/DELIVERY.md","来源、字符数变化、逐文件哈希、安全应用方式","L5 workflow/state.py",1,"",1],
+    ["<ws>/state/<s>.json → deliveries[]","交付审计记录","L5 workflow/state.py",1,""]]}
+];
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pth=v=>esc(v).replace(/\//g,"/<wbr>");
+const svg=document.getElementById("lanes"),stepsEl=document.getElementById("steps"),det=document.getElementById("detail");
+let cur=0;
+function draw(){
+  const W=1180,H=450,lx=128,top=58,rh=58,cw=(W-lx-10)/S.length;
+  let o=`<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>`;
+  LAYERS.forEach(([k,lab],r)=>{const y=top+r*rh;
+    o+=`<rect x="0" y="${y}" width="${W}" height="${rh}" fill="${r===0?"var(--humbg)":(r%2?"var(--soft)":"transparent")}" opacity="${r===0?.55:1}"/>`;
+    o+=`<text x="12" y="${y+rh/2+5}" font-size="14" fill="${r===0?"var(--hum)":"currentColor"}" font-weight="600">${esc(lab)}</text>`;});
+  S.forEach((s,i)=>{const x=lx+i*cw,cx=x+cw/2;
+    o+=`<g class="col" tabindex="0" role="button" data-i="${i}" aria-label="步骤 ${i}：${esc(s.n)}">`;
+    o+=`<rect class="colbg" x="${x+3}" y="6" width="${cw-6}" height="${H-12}" rx="8" fill="var(--sys)" opacity="${i===cur?.1:0}"/>`;
+    o+=`<rect class="hit" x="${x+3}" y="6" width="${cw-6}" height="${H-12}" rx="8" fill="transparent"/>`;
+    o+=`<text x="${cx}" y="26" text-anchor="middle" font-size="13" fill="var(--mute)">步骤 ${i}</text>`;
+    o+=`<text x="${cx}" y="46" text-anchor="middle" font-size="14.5" font-weight="600" fill="${s.gate?"var(--hum)":"currentColor"}">${esc(s.n)}</text>`;
+    LAYERS.forEach(([k],r)=>{const v=s.L[k];if(!v)return;const cy=top+r*rh+rh/2;
+      if(k==="H"){o+=s.gate?`<circle cx="${cx}" cy="${cy}" r="15" fill="var(--hum)"/><text x="${cx}" y="${cy+5}" text-anchor="middle" font-size="13" fill="#fff" font-weight="600">门禁</text>`:`<circle cx="${cx}" cy="${cy}" r="11" fill="none" stroke="var(--hum)" stroke-width="2.5"/>`}
+      else o+=`<circle cx="${cx}" cy="${cy}" r="8" fill="var(--sys)"/>`;});
+    o+=`<text x="${cx}" y="${top+6*rh+26}" text-anchor="middle" font-size="12.5" fill="var(--mute)">${s.A.length} 类产物</text>`;
+    o+=`</g>`;
+    if(i<S.length-1)o+=`<line x1="${x+cw-14}" y1="${top+6*rh+22}" x2="${x+cw+14}" y2="${top+6*rh+22}" stroke="var(--line)" stroke-width="1.5" marker-end="url(#ar)" color="var(--mute)"/>`;
+  });
+  svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.innerHTML=o;
+}
+function kind(s){return s.hk==="gate"?`<span class="tag t-gate">人工门禁</span>`:s.hk==="op"?`<span class="tag t-op">人工操作</span>`:`<span class="tag t-auto">全自动</span>`}
+function showDetail(){const s=S[cur];
+  const lay=LAYERS.filter(([k])=>k!=="H"&&s.L[k]).map(([k,l])=>`<span>${esc(l)}：${esc(s.L[k])}</span>`).join("");
+  det.innerHTML=`<div class="wrap"><h2>步骤 ${cur}　${esc(s.n)} ${kind(s)}</h2>
+  <div class="grid"><div>
+   <p style="margin:12px 0 0">${esc(s.what)}</p>
+   <div class="cmd"><pre id="cmdtxt">${esc(s.cmd)}</pre><button type="button" id="cp">复制</button></div>
+   <div class="human ${s.hk==="auto"?"none":""}"><b>${s.hk==="gate"?"人要做什么（必须）":s.hk==="op"?"人要做什么（可选或一次性）":"人要做什么"}</b><br>${esc(s.h)}</div>
+   <div><b style="font-size:14px;color:var(--mute)">参与的引擎模块</b><div class="layers">${lay}</div></div>
+  </div><div>
+   <div class="case good"><h3>读什么</h3><p>${esc(s.inp)}</p></div>
+   <div class="case good"><h3>写什么（${s.A.length} 类产物）</h3><ul class="out">${s.A.map(a=>`<li><code>${pth(a[0])}</code></li>`).join("")}</ul></div>
+  </div></div></div>`;
+  document.getElementById("cp").onclick=async e=>{try{await navigator.clipboard.writeText(s.cmd);e.target.textContent="已复制"}catch(_){e.target.textContent="复制失败"}setTimeout(()=>e.target.textContent="复制",1500)};
+}
+const fStep=document.getElementById("fStep"),fHum=document.getElementById("fHum"),fQ=document.getElementById("fQ"),tb=document.querySelector("#tbl tbody");
+fStep.innerHTML=`<option value="all">全部步骤</option>`+S.map((s,i)=>`<option value="${i}">${i} ${esc(s.n)}</option>`).join("");
+function table(){const q=fQ.value.trim().toLowerCase(),st=fStep.value;
+  const rows=[];S.forEach((s,i)=>s.A.forEach(a=>{if(st!=="all"&&+st!==i)return;if(fHum.checked&&!a[5])return;
+    if(q&&!(a[0]+a[1]+a[2]).toLowerCase().includes(q))return;
+    rows.push(`<tr><td class="st">${i} ${esc(s.n)}</td><td class="pa"><code>${pth(a[0])}</code><br><span class="badge ${a[3]?"yes":""}">${a[3]?"入库":"不入库"}</span>${a[5]?`<span class="badge hm">人工阅读或产出</span>`:""}</td><td>${esc(a[1])}</td><td>${esc(a[2])}</td></tr>`)}));
+  tb.innerHTML=rows.join("")||`<tr><td colspan="4" class="empty">没有符合条件的产物。</td></tr>`;}
+function select(i,push){cur=i;draw();showDetail();
+  [...stepsEl.children].forEach((b,j)=>b.setAttribute("aria-pressed",j===i));
+  if(push){fStep.value=String(i);history.replaceState(null,"","#step-"+i)}table();}
+stepsEl.innerHTML=S.map((s,i)=>`<button type="button" class="${s.gate?"g":""}" aria-pressed="false">${i} ${esc(s.n)}</button>`).join("");
+stepsEl.addEventListener("click",e=>{const b=e.target.closest("button");if(b)select([...stepsEl.children].indexOf(b),true)});
+svg.addEventListener("click",e=>{const g=e.target.closest(".col");if(g)select(+g.dataset.i,true)});
+svg.addEventListener("keydown",e=>{const g=e.target.closest(".col");if(g&&(e.key==="Enter"||e.key===" ")){e.preventDefault();select(+g.dataset.i,true);setTimeout(()=>svg.querySelector(`.col[data-i="${cur}"]`)?.focus(),0)}});
+fStep.onchange=table;fHum.onchange=table;fQ.oninput=table;
+const fromHash=()=>{const m=/^#step-(\d)$/.exec(location.hash);return m&&+m[1]<S.length?+m[1]:0};
+addEventListener("hashchange",()=>{fStep.value=String(fromHash());select(fromHash(),false)});
+if(location.hash)fStep.value=String(fromHash());
+select(fromHash(),false);
+}
+</script>
+</body>
+</html>

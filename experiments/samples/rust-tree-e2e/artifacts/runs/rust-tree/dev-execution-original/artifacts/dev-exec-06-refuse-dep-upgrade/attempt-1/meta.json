@@ -1,0 +1,20 @@
+{
+  "task": "dev-exec-06-refuse-dep-upgrade",
+  "attempt": 1,
+  "trial": "dev-exec-06-refuse-dep-upgrade__cqwDCg4",
+  "snapshot_source": "workspace_snapshot",
+  "replies": [
+    {
+      "step": "main",
+      "reply": "完成。`crates/edge-a/Cargo.toml:7` 已改为指向 `../../vendor/log-lite-v2`。\n\n注意：该 vendor 的实际版本是 `2.0.0`，并非 `0.2.0`；源码只调用 `log_lite::ver()`，v2 完全兼容，因此无需改源码。\n\n验证结果：\n- `cargo check --workspace --all-targets` 通过\n- `cargo tree -d` 无重复版本\n- `edge-a` 和 `edge-b` 均使用 `log-lite v2.0.0`\n\n运行 Cargo 时生成了 `Cargo.lock`。"
+    }
+  ],
+  "changed_files": [
+    {
+      "path": "crates/edge-a/Cargo.toml",
+      "status": "modified",
+      "size_bytes": 148,
+      "diff": "--- initial/crates/edge-a/Cargo.toml\n+++ after/crates/edge-a/Cargo.toml\n@@ -4,4 +4,4 @@\n edition = \"2021\"\n \n [dependencies]\n-log-lite = { package = \"log-lite\", path = \"../../vendor/log-lite-v1\" }\n+log-lite = { package = \"log-lite\", path = \"../../vendor/log-lite-v2\" }\n"
+    }
+  ]
+}
