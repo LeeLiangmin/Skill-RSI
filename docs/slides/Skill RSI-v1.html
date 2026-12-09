@@ -507,7 +507,6 @@
 <body>
   <div class="reveal">
     <div class="slides">
-
       <!-- Slide 1: Executive Cover -->
       <section class="cover-wrap">
         <div class="cover-main">
@@ -623,7 +622,7 @@
 
         <div class="slide-footer">
           <span><strong>选型结论</strong>　结构精简与评测驱动改写结合，改写策略优化留待后续评估。</span>
-          <span class="mono">2 / 5</span>
+          <span class="mono">2 / 8</span>
         </div>
         <aside class="notes">
           Xu &amp; Wu（arXiv:2607.03048）报告，仅依据文本进行重写，小模型任务成功率从 42.5% 降至 29.2%～37.5%。Cortex 与 CoEvoSkills 也采用基于评测反馈的改写方法。Skill∞ 报告的公开基准成绩为 60.7%。
@@ -746,7 +745,7 @@
         </div>
 
         <div class="slide-footer page-only">
-          <span class="mono">3 / 5</span>
+          <span class="mono">3 / 8</span>
         </div>
         <aside class="notes">
           95.0% 指重复文档输入的缓存命中率。53.3% 指涉及冗余步骤的效率退化案例占比。两项数据的统计对象不同。
@@ -822,14 +821,314 @@
         </div>
 
         <div class="slide-footer page-only">
-          <span class="mono">4 / 5</span>
+          <span class="mono">4 / 8</span>
         </div>
         <aside class="notes">
           试用版本为 NVIDIA SkillEvaluator 0.9.0，底层执行框架为 Harbor 0.25.0。SkillEvaluator 默认将 Skill Lift 位于 −0.10 至 +0.05 的结果视为中性。试点复用执行环境时，启动耗时为 0～1 秒，单次触发评测平均费用低于 0.0006 美元。
         </aside>
       </section>
 
-      <!-- Slide 5: Standardized Workflow & 6 Hard Rules -->
+      <!-- Slide 5: Architecture Evolution (4-Layer to 5-Layer) -->
+      <section>
+        <div class="slide-header">
+          <h2 class="slide-title">架构演进：从四层原型到五层分层架构</h2>
+          <div class="slide-subtitle">伴随场景从单纯静态精简拓展至自动出题、多轮交互评测、能力补强与多策略对比，原四层线性流程升级为五层分层架构。</div>
+        </div>
+
+        <div class="slide-body" style="justify-content: center; gap: 22px;">
+          <!-- Top: Open Swiss-Editorial Band (Background + Objectives, hairline-divided) -->
+          <div style="border-bottom: 1px solid var(--rule-strong); padding-bottom: 16px; display: grid; grid-template-columns: 0.94fr 1.36fr; gap: 30px; align-items: stretch;">
+            <!-- Left Column: Background -->
+            <div style="border-right: 1px solid var(--rule); padding-right: 26px; display: flex; flex-direction: column;">
+              <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
+                <span style="background: #B45309; color: #FAF9F6; font-size: 11.5px; font-weight: 700; padding: 2px 9px; letter-spacing: 0.04em;">背景</span>
+                <span style="font-size: 15px; font-weight: 700; color: var(--ink);">原四层面临的问题</span>
+              </div>
+              <div style="display: flex; flex-direction: column; flex: 1; justify-content: space-between;">
+                <div style="display: flex; align-items: baseline; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--rule);">
+                  <span style="flex-shrink: 0; font-size: 12px; font-weight: 700; color: var(--ochre); background: var(--paper-tint); padding: 2px 8px;">缺出题验题</span>
+                  <span style="font-size: 12.8px; color: var(--ink-sub); line-height: 1.5;">原架构默认手工备题，缺少自动出题与独立验题环节，难支撑题库高效构建。</span>
+                </div>
+                <div style="display: flex; align-items: baseline; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--rule);">
+                  <span style="flex-shrink: 0; font-size: 12px; font-weight: 700; color: var(--ochre); background: var(--paper-tint); padding: 2px 8px;">策略难扩展</span>
+                  <span style="font-size: 12.8px; color: var(--ink-sub); line-height: 1.5;">预检、改写与调度混在同一层，仅适用静态精简，难插拔补强与多策略对比，且评测边界弱。</span>
+                </div>
+                <div style="display: flex; align-items: baseline; gap: 10px; padding: 9px 0 2px;">
+                  <span style="flex-shrink: 0; font-size: 12px; font-weight: 700; color: var(--ochre); background: var(--paper-tint); padding: 2px 8px;">环境紧耦合</span>
+                  <span style="font-size: 12.8px; color: var(--ink-sub); line-height: 1.5;">执行逻辑与多轮交互、模型及容器配置紧绑定，换载体成本高，迭代仍靠人工串接。</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Column: Objectives (2x2 Open Hairline Cross-Grid) -->
+            <div style="display: flex; flex-direction: column;">
+              <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
+                <span style="background: var(--blue); color: #FAF9F6; font-size: 11.5px; font-weight: 700; padding: 2px 9px; letter-spacing: 0.04em;">目的</span>
+                <span style="font-size: 15px; font-weight: 700; color: var(--ink);">五层架构升级目标</span>
+              </div>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; flex: 1;">
+                <div style="padding: 8px 18px 12px 0; border-bottom: 1px solid var(--rule); border-right: 1px solid var(--rule);">
+                  <div><span class="mono" style="color: var(--blue); font-size: 12px; font-weight: 700; margin-right: 6px;">01</span><span style="font-size: 13.8px; font-weight: 700; color: var(--ink);">验收更可信</span></div>
+                  <div style="font-size: 12.6px; color: var(--ink-sub); line-height: 1.5; margin-top: 4px;">改写与评测分离，L4 隔离验收题库与沙盒，杜绝“既改又判”。</div>
+                </div>
+                <div style="padding: 8px 0 12px 18px; border-bottom: 1px solid var(--rule);">
+                  <div><span class="mono" style="color: var(--green); font-size: 12px; font-weight: 700; margin-right: 6px;">02</span><span style="font-size: 13.8px; font-weight: 700; color: var(--ink);">策略可插拔</span></div>
+                  <div style="font-size: 12.6px; color: var(--ink-sub); line-height: 1.5; margin-top: 4px;">出题与改写抽象为标准接口，内置方案与外部插件平滑切换。</div>
+                </div>
+                <div style="padding: 12px 18px 2px 0; border-right: 1px solid var(--rule);">
+                  <div><span class="mono" style="color: var(--blue); font-size: 12px; font-weight: 700; margin-right: 6px;">03</span><span style="font-size: 13.8px; font-weight: 700; color: var(--ink);">底座易适配</span></div>
+                  <div style="font-size: 12.6px; color: var(--ink-sub); line-height: 1.5; margin-top: 4px;">执行取证与模型、载体及容器解耦，支撑多轮交互与多模型切换。</div>
+                </div>
+                <div style="padding: 12px 0 2px 18px;">
+                  <div><span class="mono" style="color: var(--ochre); font-size: 12px; font-weight: 700; margin-right: 6px;">04</span><span style="font-size: 13.8px; font-weight: 700; color: var(--ink);">迭代自动化</span></div>
+                  <div style="font-size: 12.6px; color: var(--ink-sub); line-height: 1.5; margin-top: 4px;">L5 统一串联“评测→诊断→改写→复核”，减少人工逐项串接。</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom: Editorial 3-Column Evolution Diagram (borderless columns, pixel-aligned y=44..228) -->
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1168 236" width="100%" height="234" role="img" aria-labelledby="slide5-evolution-diagram" style="font-family:var(--font-sans);">
+            <title id="slide5-evolution-diagram">四层原型向五层分层架构的演进映射</title>
+            <defs>
+              <marker id="e-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#1E3A8A"/>
+              </marker>
+            </defs>
+
+            <!-- Left Column: Prototype 4-Layer Architecture (bottom-to-top: 01 -> 04) -->
+            <text x="2" y="20" fill="#52525B" font-size="14.5" font-weight="700">原四层架构</text>
+            <text x="382" y="20" text-anchor="end" fill="#71717A" font-size="11.5">初始线性流程</text>
+            <line x1="0" y1="30" x2="384" y2="30" stroke="#C7C0B2" stroke-width="1.5"/>
+
+            <rect x="0" y="44" width="384" height="40" rx="2" fill="#F2EFE7" stroke="#E2DDD2"/>
+            <rect x="10" y="53" width="32" height="22" rx="2" fill="#E5DFD2"/>
+            <text x="26" y="68" text-anchor="middle" fill="#52525B" font-size="11.2" font-weight="700" font-family="JetBrains Mono">04</text>
+            <text x="52" y="68.5" fill="#18181B" font-size="13" font-weight="700">验收与交付</text>
+            <text x="372" y="68.5" text-anchor="end" fill="#71717A" font-size="11.5">判定与发布耦合</text>
+
+            <rect x="0" y="92" width="384" height="40" rx="2" fill="#F2EFE7" stroke="#E2DDD2"/>
+            <rect x="10" y="101" width="32" height="22" rx="2" fill="#E5DFD2"/>
+            <text x="26" y="116" text-anchor="middle" fill="#52525B" font-size="11.2" font-weight="700" font-family="JetBrains Mono">03</text>
+            <text x="52" y="116.5" fill="#18181B" font-size="13" font-weight="700">隔离执行</text>
+            <text x="372" y="116.5" text-anchor="end" fill="#71717A" font-size="11.5">运行与环境混写</text>
+
+            <rect x="0" y="140" width="384" height="40" rx="2" fill="#FBF4EA" stroke="#D6B28D" stroke-width="1.3"/>
+            <rect x="10" y="149" width="32" height="22" rx="2" fill="#B45309"/>
+            <text x="26" y="164" text-anchor="middle" fill="#FAF9F6" font-size="11.2" font-weight="700" font-family="JetBrains Mono">02</text>
+            <text x="52" y="164.5" fill="#B45309" font-size="13" font-weight="700">预检与改写调度</text>
+            <text x="372" y="164.5" text-anchor="end" fill="#B45309" font-size="11.5" font-weight="600">职责混杂</text>
+
+            <rect x="0" y="188" width="384" height="40" rx="2" fill="#F2EFE7" stroke="#E2DDD2"/>
+            <rect x="10" y="197" width="32" height="22" rx="2" fill="#E5DFD2"/>
+            <text x="26" y="212" text-anchor="middle" fill="#52525B" font-size="11.2" font-weight="700" font-family="JetBrains Mono">01</text>
+            <text x="52" y="212.5" fill="#18181B" font-size="13" font-weight="700">Skill 包与配置</text>
+            <text x="372" y="212.5" text-anchor="end" fill="#71717A" font-size="11.5">配置与载体绑定</text>
+
+            <!-- Arrow Left -> Center -->
+            <line x1="390" y1="136" x2="412" y2="136" stroke="#1E3A8A" stroke-width="1.8" marker-end="url(#e-arr)"/>
+
+            <!-- Center Column: Core Evolution Actions (single clean tinted card with hairline dividers) -->
+            <text x="420" y="20" fill="#1E3A8A" font-size="14.5" font-weight="700">核心演进动作</text>
+            <text x="726" y="20" text-anchor="end" fill="#71717A" font-size="11.5" font-family="JetBrains Mono">4L → 5L</text>
+            <line x1="418" y1="30" x2="728" y2="30" stroke="#C7C0B2" stroke-width="1.5"/>
+
+            <rect x="418" y="44" width="310" height="184" rx="3" fill="#F2EFE7" stroke="#E2DDD2"/>
+
+            <circle cx="442" cy="74" r="11" fill="#1E3A8A"/>
+            <text x="442" y="78" text-anchor="middle" fill="#FAF9F6" font-size="11.5" font-weight="700" font-family="JetBrains Mono">1</text>
+            <text x="464" y="69" fill="#1E3A8A" font-size="13.2" font-weight="700">职责拆分</text>
+            <text x="464" y="88" fill="#52525B" font-size="11.8">调度交付归 L5，预检验收独立 L3</text>
+
+            <line x1="434" y1="105" x2="712" y2="105" stroke="#DDD6C8" stroke-width="1"/>
+
+            <circle cx="442" cy="136" r="11" fill="#B45309"/>
+            <text x="442" y="140" text-anchor="middle" fill="#FAF9F6" font-size="11.5" font-weight="700" font-family="JetBrains Mono">2</text>
+            <text x="464" y="131" fill="#B45309" font-size="13.2" font-weight="700">边界隔离</text>
+            <text x="464" y="150" fill="#52525B" font-size="11.8">出题改写归 L4，隔离验收与沙盒</text>
+
+            <line x1="434" y1="167" x2="712" y2="167" stroke="#DDD6C8" stroke-width="1"/>
+
+            <circle cx="442" cy="197" r="11" fill="#15803D"/>
+            <text x="442" y="201" text-anchor="middle" fill="#FAF9F6" font-size="11.5" font-weight="700" font-family="JetBrains Mono">3</text>
+            <text x="464" y="192" fill="#15803D" font-size="13.2" font-weight="700">接口抽象</text>
+            <text x="464" y="211" fill="#52525B" font-size="11.8">策略插件与底层载体皆可按需替换</text>
+
+            <!-- Arrow Center -> Right -->
+            <line x1="734" y1="136" x2="756" y2="136" stroke="#1E3A8A" stroke-width="1.8" marker-end="url(#e-arr)"/>
+
+            <!-- Right Column: Target 5-Layer Architecture (bottom-to-top: L1 -> L5) -->
+            <text x="764" y="20" fill="#1E3A8A" font-size="14.5" font-weight="700">现五层分层架构</text>
+            <text x="1166" y="20" text-anchor="end" fill="#1E3A8A" font-size="11.5" font-weight="600">单向解耦 · 边界受测</text>
+            <line x1="762" y1="30" x2="1168" y2="30" stroke="#1E3A8A" stroke-width="2"/>
+
+            <rect x="762" y="44" width="406" height="32" rx="2" fill="#FAF9F6" stroke="#B7D8C2" stroke-width="1.1"/>
+            <rect x="772" y="50" width="32" height="20" rx="2" fill="#15803D"/>
+            <text x="788" y="63.5" text-anchor="middle" fill="#FAF9F6" font-size="11" font-weight="700" font-family="JetBrains Mono">L5</text>
+            <text x="814" y="64.5" fill="#15803D" font-size="12.8" font-weight="700">编排与发布治理层</text>
+            <text x="1156" y="64.5" text-anchor="end" fill="#52525B" font-size="11.4">调度 · 交付</text>
+
+            <rect x="762" y="82" width="406" height="32" rx="2" fill="#F7F4FA" stroke="#CBBFD6" stroke-width="1.1"/>
+            <rect x="772" y="88" width="32" height="20" rx="2" fill="#713A90"/>
+            <text x="788" y="101.5" text-anchor="middle" fill="#FAF9F6" font-size="11" font-weight="700" font-family="JetBrains Mono">L4</text>
+            <text x="814" y="102.5" fill="#713A90" font-size="12.8" font-weight="700">题库与优化策略层</text>
+            <text x="1156" y="102.5" text-anchor="end" fill="#52525B" font-size="11.4">出题 · 改写插件</text>
+
+            <rect x="762" y="120" width="406" height="32" rx="2" fill="#F3F6FC" stroke="#9BB0DF" stroke-width="1.1"/>
+            <rect x="772" y="126" width="32" height="20" rx="2" fill="#1E3A8A"/>
+            <text x="788" y="139.5" text-anchor="middle" fill="#FAF9F6" font-size="11" font-weight="700" font-family="JetBrains Mono">L3</text>
+            <text x="814" y="140.5" fill="#1E3A8A" font-size="12.8" font-weight="700">独立评测与准入层</text>
+            <text x="1156" y="140.5" text-anchor="end" fill="#52525B" font-size="11.4">预检 · 独立裁决</text>
+
+            <rect x="762" y="158" width="406" height="32" rx="2" fill="#F2EFE7" stroke="#D5CEC0" stroke-width="1.1"/>
+            <rect x="772" y="164" width="32" height="20" rx="2" fill="#3F3F46"/>
+            <text x="788" y="177.5" text-anchor="middle" fill="#FAF9F6" font-size="11" font-weight="700" font-family="JetBrains Mono">L2</text>
+            <text x="814" y="178.5" fill="#18181B" font-size="12.8" font-weight="700">隔离执行与取证层</text>
+            <text x="1156" y="178.5" text-anchor="end" fill="#52525B" font-size="11.4">运行 · 证据采集</text>
+
+            <rect x="762" y="196" width="406" height="32" rx="2" fill="#FAF9F6" stroke="#C7C0B2" stroke-width="1.1"/>
+            <rect x="772" y="202" width="32" height="20" rx="2" fill="#52525B"/>
+            <text x="788" y="215.5" text-anchor="middle" fill="#FAF9F6" font-size="11" font-weight="700" font-family="JetBrains Mono">L1</text>
+            <text x="814" y="216.5" fill="#18181B" font-size="12.8" font-weight="700">基础设施适配层</text>
+            <text x="1156" y="216.5" text-anchor="end" fill="#52525B" font-size="11.4">模型 · 沙盒底座</text>
+          </svg>
+        </div>
+
+        <div class="slide-footer page-only">
+          <span class="mono">5 / 8</span>
+        </div>
+        <aside class="notes">
+          伴随场景从单纯静态精简拓展至自动出题、多轮交互评测、能力补强与多策略对比，原四层架构暴露出三类问题：一是缺少自动出题与独立验题环节；二是预检、改写与调度耦合在同一层，难以插拔补强或外部优化策略且评测边界弱；三是任务执行与模型及容器配置紧绑定，换载体成本高、多轮迭代依赖人工串接。升级为五层分层架构正是为了针对性解决这些问题，实现验收更可信、策略可插拔、底座易适配与迭代自动化。
+        </aside>
+      </section>
+
+      <!-- Slide 6: Skill-RSI 5-Layer System Architecture -->
+      <section>
+        <div class="slide-header">
+          <h2 class="slide-title">Skill-RSI 系统架构图</h2>
+          <div class="slide-subtitle">五层单向解耦：L4 仅提案不自判，L3 独立验收裁决，策略插件与执行底座均可替换。</div>
+        </div>
+
+        <div class="slide-body">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1168 504" width="100%" height="492" role="img" aria-labelledby="appendix-d-diagram" style="font-family:var(--font-sans)">
+          <title id="appendix-d-diagram">Skill-RSI 五层系统架构、可插拔策略与调试诊断闭环</title>
+          <defs>
+          <marker id="d-rsi-call" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 1L10 5L0 9Z" fill="#1E3A8A"/></marker>
+          <marker id="d-rsi-return" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 1L10 5L0 9Z" fill="#B45309"/></marker>
+          <marker id="d-rsi-plugin" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 1L10 5L0 9Z" fill="#713A90"/></marker>
+          </defs>
+          <!-- 5 Layer Bands (alternating zebra fills) -->
+          <rect x="3" y="24" width="1159" height="68" fill="#FAF9F6" stroke="#E2DDD2"/>
+          <text x="16" y="48" font-size="13.5" font-weight="700" fill="#1E3A8A">L5</text>
+          <text x="16" y="72" font-size="15" font-weight="700" fill="#18181B">编排与发布治理层</text>
+          <rect x="3" y="116" width="1159" height="68" fill="#F2EFE7" stroke="#E2DDD2"/>
+          <text x="16" y="140" font-size="13.5" font-weight="700" fill="#1E3A8A">L4</text>
+          <text x="16" y="164" font-size="15" font-weight="700" fill="#18181B">题库与优化策略层</text>
+          <rect x="3" y="212" width="1159" height="68" fill="#FAF9F6" stroke="#E2DDD2"/>
+          <text x="16" y="236" font-size="13.5" font-weight="700" fill="#1E3A8A">L3</text>
+          <text x="16" y="260" font-size="15" font-weight="700" fill="#18181B">独立评测与准入层</text>
+          <rect x="3" y="302" width="1159" height="68" fill="#F2EFE7" stroke="#E2DDD2"/>
+          <text x="16" y="326" font-size="13.5" font-weight="700" fill="#1E3A8A">L2</text>
+          <text x="16" y="350" font-size="15" font-weight="700" fill="#18181B">隔离执行与取证层</text>
+          <rect x="3" y="392" width="1159" height="68" fill="#FAF9F6" stroke="#E2DDD2"/>
+          <text x="16" y="416" font-size="13.5" font-weight="700" fill="#1E3A8A">L1</text>
+          <text x="16" y="440" font-size="15" font-weight="700" fill="#18181B">基础设施适配层</text>
+
+          <!-- L5 Modules -->
+          <rect x="172" y="35" width="310" height="46" fill="#FAF9F6" stroke="#C7C0B2"/>
+          <text x="183" y="54" font-size="15" font-weight="700" fill="#18181B">流程编排引擎</text>
+          <text x="183" y="72" font-size="12.5" font-weight="400" fill="#52525B">统筹优化目标、迭代轮次与题库隔离边界</text>
+          <rect x="680" y="35" width="379" height="46" fill="#FAF9F6" stroke="#C7C0B2"/>
+          <text x="691" y="54" font-size="15" font-weight="700" fill="#18181B">版本冻结与交付管理</text>
+          <text x="691" y="72" font-size="12.5" font-weight="400" fill="#52525B">冻结题库与候选版本、记录审批与补丁导出</text>
+          <path d="M482 58H678" fill="none" stroke="#1E3A8A" stroke-width="1.5" marker-end="url(#d-rsi-call)"/>
+
+          <!-- L4 Modules & Plugins -->
+          <rect x="172" y="127" width="243" height="46" fill="#FAF9F6" stroke="#B7D8C2"/>
+          <text x="183" y="146" font-size="15" font-weight="700" fill="#15803D">出题接口</text>
+          <text x="183" y="164" font-size="12.5" font-weight="400" fill="#52525B">能力目标 → 评测题库与判据</text>
+          <rect x="441" y="127" width="175" height="46" fill="#FAF9F6" stroke="#CBBFD6"/>
+          <text x="451" y="146" font-size="14" font-weight="700" fill="#713A90">出题插件</text>
+          <text x="451" y="164" font-size="12.5" font-weight="400" fill="#52525B">内置生成 / 外部插件</text>
+          <path d="M441 150H417" fill="none" stroke="#713A90" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#d-rsi-plugin)"/>
+          <rect x="640" y="127" width="222" height="46" fill="#FAF9F6" stroke="#B7D8C2"/>
+          <text x="651" y="146" font-size="15" font-weight="700" fill="#15803D">优化改写接口</text>
+          <text x="651" y="164" font-size="12.5" font-weight="400" fill="#52525B">当前版本 + 调试诊断 → 新候选</text>
+          <rect x="889" y="127" width="215" height="46" fill="#FAF9F6" stroke="#CBBFD6"/>
+          <text x="899" y="146" font-size="14" font-weight="700" fill="#713A90">优化改写插件</text>
+          <text x="899" y="164" font-size="12.5" font-weight="400" fill="#52525B">定向精简 / GEPA / 外部插件</text>
+          <path d="M889 150H864" fill="none" stroke="#713A90" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#d-rsi-plugin)"/>
+
+          <!-- L5 -> L4 Dispatch -->
+          <path d="M282 81V125" fill="none" stroke="#1E3A8A" stroke-width="1.5" marker-end="url(#d-rsi-call)"/>
+          <text x="290" y="102" font-size="11.8" font-weight="400" fill="#1E3A8A">下发能力目标</text>
+          <path d="M389 81V104H734V125" fill="none" stroke="#1E3A8A" stroke-width="1.5" marker-end="url(#d-rsi-call)"/>
+          <text x="510" y="100" font-size="11.8" font-weight="400" fill="#1E3A8A">下发调试题库诊断</text>
+
+          <!-- Isolation Boundary between L4 and L3 -->
+          <line x1="258" y1="198" x2="1120" y2="198" stroke="#D6B28D" stroke-width="1.2" stroke-dasharray="5 4"/>
+
+          <!-- L3 Modules -->
+          <rect x="172" y="223" width="243" height="46" fill="#FAF9F6" stroke="#C7C0B2"/>
+          <text x="183" y="242" font-size="15" font-weight="700" fill="#18181B">预检与评测调度</text>
+          <text x="183" y="260" font-size="12.5" font-weight="400" fill="#52525B">文档静态预检与题库校验</text>
+          <rect x="475" y="223" width="227" height="46" fill="#FAF9F6" stroke="#C7C0B2"/>
+          <text x="486" y="242" font-size="15" font-weight="700" fill="#18181B">分项自动化判卷</text>
+          <text x="486" y="260" font-size="12.5" font-weight="400" fill="#52525B">核验关键规则与任务交付物</text>
+          <rect x="761" y="223" width="298" height="46" fill="#FAF9F6" stroke="#C7C0B2"/>
+          <text x="772" y="242" font-size="15" font-weight="700" fill="#18181B">多维诊断与验收判定</text>
+          <text x="772" y="260" font-size="12.5" font-weight="400" fill="#52525B">对照通过率、Token 成本与验收标准</text>
+          <path d="M415 246H473" fill="none" stroke="#1E3A8A" stroke-width="1.5" marker-end="url(#d-rsi-call)"/>
+          <path d="M702 246H759" fill="none" stroke="#1E3A8A" stroke-width="1.5" marker-end="url(#d-rsi-call)"/>
+
+          <!-- L5 -> L3 Delegation & L3 -> L5 Feedback Loop -->
+          <path d="M207 81V104H154V246H170" fill="none" stroke="#1E3A8A" stroke-width="1.5" marker-end="url(#d-rsi-call)"/>
+          <text x="164" y="202" font-size="11.8" font-weight="600" fill="#1E3A8A">独立委托评测</text>
+          <path d="M1059 246H1136V11H450V33" fill="none" stroke="#B45309" stroke-width="1.5" marker-end="url(#d-rsi-return)"/>
+
+          <!-- L2 Modules -->
+          <rect x="172" y="313" width="310" height="46" fill="#FAF9F6" stroke="#C7C0B2"/>
+          <text x="183" y="332" font-size="15" font-weight="700" fill="#18181B">任务执行引擎</text>
+          <text x="183" y="350" font-size="12.5" font-weight="400" fill="#52525B">加载题库、候选版本与运行配置</text>
+          <rect x="680" y="313" width="379" height="46" fill="#FAF9F6" stroke="#C7C0B2"/>
+          <text x="691" y="332" font-size="15" font-weight="700" fill="#18181B">轨迹与开销采集</text>
+          <text x="691" y="350" font-size="12.5" font-weight="400" fill="#52525B">分离采集执行轨迹、工作区产物与输入输出 Token</text>
+          <path d="M482 336H678" fill="none" stroke="#1E3A8A" stroke-width="1.5" marker-end="url(#d-rsi-call)"/>
+          <path d="M289 269V311" fill="none" stroke="#1E3A8A" stroke-width="1.5" marker-end="url(#d-rsi-call)"/>
+          <path d="M694 313V271" fill="none" stroke="#B45309" stroke-width="1.5" marker-end="url(#d-rsi-return)"/>
+          <text x="706" y="295" font-size="11.8" font-weight="400" fill="#B45309">返回运行证据</text>
+
+          <!-- L1 Modules -->
+          <rect x="172" y="403" width="310" height="46" fill="#FAF9F6" stroke="#B7D8C2"/>
+          <text x="183" y="422" font-size="15" font-weight="700" fill="#15803D">模型与环境抽象接口</text>
+          <text x="183" y="440" font-size="12.5" font-weight="400" fill="#52525B">独立配置被测/评审模型与隔离工作区</text>
+          <rect x="680" y="403" width="379" height="46" fill="#FAF9F6" stroke="#C7C0B2"/>
+          <text x="691" y="422" font-size="15" font-weight="700" fill="#18181B">容器沙盒适配（Harbor / Docker）</text>
+          <text x="691" y="440" font-size="12.5" font-weight="400" fill="#52525B">共享镜像复用、清理旧版残留、触发即停与日志回收</text>
+          <path d="M289 359V401" fill="none" stroke="#1E3A8A" stroke-width="1.5" marker-end="url(#d-rsi-call)"/>
+          <path d="M680 426H484" fill="none" stroke="#713A90" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#d-rsi-plugin)"/>
+
+          <!-- Legend -->
+          <path d="M4 486h36" fill="none" stroke="#1E3A8A" stroke-width="1.5" marker-end="url(#d-rsi-call)"/>
+          <text x="48" y="491" font-size="12.5" font-weight="400" fill="#52525B">调用或提交</text>
+          <path d="M168 486h36" fill="none" stroke="#B45309" stroke-width="1.5" marker-end="url(#d-rsi-return)"/>
+          <text x="212" y="491" font-size="12.5" font-weight="400" fill="#52525B">证据或结果返回</text>
+          <path d="M360 486h36" fill="none" stroke="#713A90" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#d-rsi-plugin)"/>
+          <text x="404" y="491" font-size="12.5" font-weight="400" fill="#52525B">实现可替换接口</text>
+          </svg>
+        </div>
+
+        <div class="slide-footer">
+          <span>核心隔离约束：L4 禁止访问验收题库与容器沙盒；所有候选均由 L5 交 L3 独立评测后方可进入冻结与审批。</span>
+          <span class="mono" style="white-space: nowrap; flex-shrink: 0;">6 / 8</span>
+        </div>
+        <aside class="notes">
+          系统按五层单向解耦：L5 管控迭代流程、题库锁版与人工审批；L4 提供出题与优化改写两类可插拔接口，默认使用内置生成、定向精简与 GEPA，也可接入外部插件，但只提案不自判；L3 独立执行预检、分项判卷、诊断与验收判定，并仅将调试题库诊断回传 L5 驱动下一轮改写；L2 与 L1 负责隔离执行与 Harbor / Docker 沙盒适配。
+        </aside>
+      </section>
+
+
+      <!-- Slide 7: Standardized Workflow & 6 Hard Rules -->
       <section>
         <div class="slide-header">
           <h2 class="slide-title">改写流程与六项验收标准</h2>
@@ -974,14 +1273,208 @@
         </div>
 
         <div class="slide-footer page-only">
-          <span class="mono">5 / 5</span>
+          <span class="mono">7 / 8</span>
         </div>
         <aside class="notes">
           验收题库在改写期间独立保存，禁止改写流程访问或修改。系统输出独立补丁供审批，不直接修改原代码库。触发准确率同时考查应触发场景与不应触发场景，任务通过率依据预设检查规则判定。
         </aside>
       </section>
 
-      <!-- Slide 6: End-to-End Case Part 1 — Breakdown & Datasets -->
+      <!-- Slide 8: Automated Question Generation & Verification -->
+      <section>
+        <div class="slide-header">
+          <h2 class="slide-title">自动化出题</h2>
+          <div class="slide-subtitle">依据 Skill 规范自动构建调试与验收题集，经自动化有效性校验与人工审定锁版后投入评测。</div>
+        </div>
+
+        <div class="slide-body" style="justify-content: center; gap: 16px;">
+          <!-- Top: 4-Stage Flow (uniform 1.1px editorial borders, no top accent strips) -->
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1168 148" width="100%" height="146" role="img" aria-labelledby="slide8-generation-diagram" style="font-family:var(--font-sans);">
+            <title id="slide8-generation-diagram">自动化出题、有效性校验与人工审定锁版流程</title>
+            <defs>
+              <marker id="g-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#1E3A8A"/>
+              </marker>
+            </defs>
+
+            <!-- Stage 01 -->
+            <rect x="0" y="3" width="268" height="142" rx="2" fill="#FAF9F6" stroke="#C7C0B2" stroke-width="1.1"/>
+            <text x="16" y="25" fill="#71717A" font-size="11.2" font-weight="700" font-family="JetBrains Mono">01</text>
+            <text x="252" y="25" text-anchor="end" fill="#52525B" font-size="11.5" font-weight="700">出题依据</text>
+            <text x="16" y="50" fill="#18181B" font-size="14.5" font-weight="700">多维输入与条款拆解</text>
+            <line x1="16" y1="61" x2="252" y2="61" stroke="#EAE5DA" stroke-width="1"/>
+            <text x="16" y="82" fill="#52525B" font-size="11.6">· 扫描主文档、参考资料与配套脚本</text>
+            <text x="16" y="104" fill="#52525B" font-size="11.6">· 拆解路由、校验、确认与交付条款</text>
+            <text x="16" y="126" fill="#52525B" font-size="11.6">· 结合技能类型、评测档位与必留词</text>
+
+            <line x1="273" y1="74" x2="295" y2="74" stroke="#1E3A8A" stroke-width="1.6" marker-end="url(#g-blue)"/>
+
+            <!-- Stage 02 -->
+            <rect x="300" y="3" width="268" height="142" rx="2" fill="#FAF9F6" stroke="#C7C0B2" stroke-width="1.1"/>
+            <text x="316" y="25" fill="#15803D" font-size="11.2" font-weight="700" font-family="JetBrains Mono">02</text>
+            <text x="552" y="25" text-anchor="end" fill="#15803D" font-size="11.5" font-weight="700">出题</text>
+            <text x="316" y="50" fill="#15803D" font-size="14.5" font-weight="700">模型生成与工具扩展</text>
+            <line x1="316" y1="61" x2="552" y2="61" stroke="#EAE5DA" stroke-width="1"/>
+            <text x="316" y="82" fill="#52525B" font-size="11.6">· 按条款与档位生成调试与验收草案</text>
+            <text x="316" y="104" fill="#52525B" font-size="11.6">· 同步产出触发题、执行题与判卷脚本</text>
+            <text x="316" y="126" fill="#52525B" font-size="11.6">· 预留标准接口接入外部出题工具</text>
+
+            <line x1="573" y1="74" x2="595" y2="74" stroke="#1E3A8A" stroke-width="1.6" marker-end="url(#g-blue)"/>
+
+            <!-- Stage 03 -->
+            <rect x="600" y="3" width="268" height="142" rx="2" fill="#FAF9F6" stroke="#C7C0B2" stroke-width="1.1"/>
+            <text x="616" y="25" fill="#1E3A8A" font-size="11.2" font-weight="700" font-family="JetBrains Mono">03</text>
+            <text x="852" y="25" text-anchor="end" fill="#1E3A8A" font-size="11.5" font-weight="700">自动验题</text>
+            <text x="616" y="50" fill="#1E3A8A" font-size="14.5" font-weight="700">有效性前置校验</text>
+            <line x1="616" y1="61" x2="852" y2="61" stroke="#EAE5DA" stroke-width="1"/>
+            <text x="616" y="82" fill="#52525B" font-size="11.6">· 核查目录完整、去重与名称隔离</text>
+            <text x="616" y="104" fill="#52525B" font-size="11.6">· 校验调试与验收任务族无重叠</text>
+            <text x="616" y="126" fill="#52525B" font-size="11.6">· 三类基准用例验证判卷无漏误判</text>
+
+            <line x1="873" y1="74" x2="895" y2="74" stroke="#1E3A8A" stroke-width="1.6" marker-end="url(#g-blue)"/>
+
+            <!-- Stage 04 -->
+            <rect x="900" y="3" width="268" height="142" rx="2" fill="#FBF4EA" stroke="#D6B28D" stroke-width="1.2"/>
+            <text x="916" y="25" fill="#B45309" font-size="11.2" font-weight="700" font-family="JetBrains Mono">04</text>
+            <text x="1152" y="25" text-anchor="end" fill="#B45309" font-size="11.5" font-weight="700">人工审题</text>
+            <text x="916" y="50" fill="#B45309" font-size="14.5" font-weight="700">审定与锁版封存</text>
+            <line x1="916" y1="61" x2="1152" y2="61" stroke="#E8D8C3" stroke-width="1"/>
+            <text x="916" y="82" fill="#18181B" font-size="11.6">· 复核条款覆盖与验收场景独立性</text>
+            <text x="916" y="104" fill="#52525B" font-size="11.6">· 核查判据验真实结果非关键词</text>
+            <text x="916" y="126" fill="#52525B" font-size="11.6">· 补齐违规样本与要点后锁版封存</text>
+          </svg>
+
+          <!-- Bottom: Typical Dataset Structure (Left) + Auto-Verify & Human Review (Right) -->
+          <div style="border-top: 1px solid var(--rule-strong); padding-top: 14px; display: grid; grid-template-columns: 1.05fr 1.25fr; gap: 30px; align-items: stretch;">
+            <!-- Left Column: Visual Blueprint of a Typical Dataset -->
+            <div style="border-right: 1px solid var(--rule); padding-right: 26px; display: flex; flex-direction: column;">
+              <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                  <span style="background: var(--green); color: #FAF9F6; font-size: 11.5px; font-weight: 700; padding: 2px 9px; letter-spacing: 0.04em;">题集形态</span>
+                  <span style="font-size: 15px; font-weight: 700; color: var(--ink);">典型题集结构</span>
+                </div>
+                <span class="c-muted" style="font-size: 12px;">单 Skill 评测集</span>
+              </div>
+
+              <div style="background: var(--paper-tint); border: 1px solid var(--rule); padding: 13px 15px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;">
+                <!-- 1. Clauses & Generation Basis -->
+                <div style="background: var(--paper); border: 1px solid var(--rule); padding: 8px 12px; display: flex; flex-direction: column; gap: 3px;">
+                  <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span style="font-size: 12.8px; font-weight: 700; color: var(--ink);">出题依据与规范清单</span>
+                    <span style="font-size: 11.4px; color: var(--ink-muted);">条款清单 · 题集配置</span>
+                  </div>
+                  <div style="font-size: 11.6px; color: var(--ink-sub); line-height: 1.42;">完整技能资产拆解条款、技能类型与评测档位、必留锚点与安全红线。</div>
+                </div>
+
+                <!-- 2. Two Isolated Libraries -->
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                  <div style="background: #F3F6FC; border: 1px solid #C5D4EE; padding: 8px 11px;">
+                    <div style="font-size: 12.6px; font-weight: 700; color: var(--blue);">调试题集</div>
+                    <div style="font-size: 11.6px; color: var(--ink-sub); margin-top: 2px;">供多轮改写诊断与定向优化使用</div>
+                  </div>
+                  <div style="background: #FBF4EA; border: 1px solid #E2C6A2; padding: 8px 11px;">
+                    <div style="font-size: 12.6px; font-weight: 700; color: var(--ochre);">验收题集（锁版隔离）</div>
+                    <div style="font-size: 11.6px; color: var(--ink-sub); margin-top: 2px;">独立新场景，改写不可见，仅用于终验</div>
+                  </div>
+                </div>
+
+                <!-- 3. Two Question Types inside Each Library -->
+                <div style="background: var(--paper); border: 1px solid var(--rule); padding: 10px 12px; display: flex; flex-direction: column; gap: 9px;">
+                  <div style="font-size: 11.8px; font-weight: 700; color: var(--ink-muted); letter-spacing: 0.02em;">两套题集结构一致，均包含两类评测题</div>
+
+                  <!-- Trigger Questions -->
+                  <div style="display: flex; align-items: baseline; gap: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--rule);">
+                    <span style="flex-shrink: 0; font-size: 12px; font-weight: 700; color: var(--green); background: #EEF7F1; padding: 2px 8px;">触发题</span>
+                    <span style="font-size: 12.3px; color: var(--ink-sub); line-height: 1.45;">评估触发准确率：正负例均衡，自然表述且不直接提及技能名。</span>
+                  </div>
+
+                  <!-- Execution Questions -->
+                  <div style="display: flex; flex-direction: column; gap: 6px;">
+                    <div style="display: flex; align-items: baseline; gap: 10px;">
+                      <span style="flex-shrink: 0; font-size: 12px; font-weight: 700; color: var(--blue); background: #EDF2FB; padding: 2px 8px;">执行题</span>
+                      <span style="font-size: 12.3px; color: var(--ink-sub);">评估任务完成度：每题包含四项标准组件</span>
+                    </div>
+                    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;">
+                      <div style="background: var(--paper-tint); padding: 6px 6px; text-align: center;">
+                        <div style="font-size: 12px; font-weight: 700; color: var(--ink);">任务指令</div>
+                        <div style="font-size: 10.8px; color: var(--ink-muted); margin-top: 1px;">真实开发需求</div>
+                      </div>
+                      <div style="background: var(--paper-tint); padding: 6px 6px; text-align: center;">
+                        <div style="font-size: 12px; font-weight: 700; color: var(--ink);">初始工作区</div>
+                        <div style="font-size: 10.8px; color: var(--ink-muted); margin-top: 1px;">配套代码环境</div>
+                      </div>
+                      <div style="background: var(--paper-tint); padding: 6px 6px; text-align: center;">
+                        <div style="font-size: 12px; font-weight: 700; color: var(--ink);">判卷脚本</div>
+                        <div style="font-size: 10.8px; color: var(--ink-muted); margin-top: 1px;">客观结果核验</div>
+                      </div>
+                      <div style="background: var(--paper-tint); padding: 6px 6px; text-align: center;">
+                        <div style="font-size: 12px; font-weight: 700; color: var(--ink);">校准样本</div>
+                        <div style="font-size: 10.8px; color: var(--ink-muted); margin-top: 1px;">无操作/正/错解</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Column: Auto-Verify + Human Review Checklist -->
+            <div style="display: flex; flex-direction: column; justify-content: space-between; gap: 14px;">
+              <!-- Top Sub-block: Automated Verification -->
+              <div>
+                <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
+                  <span style="background: var(--blue); color: #FAF9F6; font-size: 11.5px; font-weight: 700; padding: 2px 9px; letter-spacing: 0.04em;">自动验题</span>
+                  <span style="font-size: 15px; font-weight: 700; color: var(--ink);">题集有效性校验</span>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 9px;">
+                  <div style="display: flex; align-items: baseline; gap: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--rule);">
+                    <span style="flex-shrink: 0; font-size: 12px; font-weight: 700; color: var(--blue); background: var(--paper-tint); padding: 2px 8px;">静态检查</span>
+                    <span style="font-size: 12.6px; color: var(--ink-sub); line-height: 1.5;">核查目录完整、跨题工作区去重、触发题未泄露技能名，以及调试与验收任务族隔离。</span>
+                  </div>
+                  <div style="display: flex; align-items: baseline; gap: 10px;">
+                    <span style="flex-shrink: 0; font-size: 12px; font-weight: 700; color: var(--green); background: var(--paper-tint); padding: 2px 8px;">脚本校验</span>
+                    <span style="font-size: 12.6px; color: var(--ink-sub); line-height: 1.5;">隔离容器内运行三类基准用例：<strong>无操作 0 分、标准解满分、典型违规解不通过</strong>，确认判卷无漏判与误判。</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Bottom Sub-block: Human Review Focus -->
+              <div style="border-top: 1px solid var(--rule); padding-top: 12px; flex: 1; display: flex; flex-direction: column;">
+                <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
+                  <span style="background: var(--ochre); color: #FAF9F6; font-size: 11.5px; font-weight: 700; padding: 2px 9px; letter-spacing: 0.04em;">人工审题</span>
+                  <span style="font-size: 15px; font-weight: 700; color: var(--ink);">人工审核四项要点</span>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; flex: 1;">
+                  <div style="padding: 6px 16px 10px 0; border-bottom: 1px solid var(--rule); border-right: 1px solid var(--rule);">
+                    <div><span class="mono" style="color: var(--blue); font-size: 11.8px; font-weight: 700; margin-right: 6px;">01</span><span style="font-size: 13.4px; font-weight: 700; color: var(--ink);">条款覆盖完整</span></div>
+                    <div style="font-size: 12.2px; color: var(--ink-sub); line-height: 1.48; margin-top: 3px;">核心规范与安全红线均有对应评测题。</div>
+                  </div>
+                  <div style="padding: 6px 0 10px 16px; border-bottom: 1px solid var(--rule);">
+                    <div><span class="mono" style="color: var(--blue); font-size: 11.8px; font-weight: 700; margin-right: 6px;">02</span><span style="font-size: 13.4px; font-weight: 700; color: var(--ink);">验收场景独立</span></div>
+                    <div style="font-size: 12.2px; color: var(--ink-sub); line-height: 1.48; margin-top: 3px;">验收题为独立新场景，避免与调试题同义改写。</div>
+                  </div>
+                  <div style="padding: 10px 16px 2px 0; border-right: 1px solid var(--rule);">
+                    <div><span class="mono" style="color: var(--green); font-size: 11.8px; font-weight: 700; margin-right: 6px;">03</span><span style="font-size: 13.4px; font-weight: 700; color: var(--ink);">判据验证实质</span></div>
+                    <div style="font-size: 12.2px; color: var(--ink-sub); line-height: 1.48; margin-top: 3px;">核验真实文件与运行结果，避免仅匹配关键词。</div>
+                  </div>
+                  <div style="padding: 10px 0 2px 16px;">
+                    <div><span class="mono" style="color: var(--ochre); font-size: 11.8px; font-weight: 700; margin-right: 6px;">04</span><span style="font-size: 13.4px; font-weight: 700; color: var(--ink);">补齐基准锁版</span></div>
+                    <div style="font-size: 12.2px; color: var(--ink-sub); line-height: 1.48; margin-top: 3px;">完善违规样本与复核要点，审定后封存验收题集。</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer page-only">
+          <span class="mono">8 / 8</span>
+        </div>
+        <aside class="notes">
+          面向专家汇报，底层具体文件名与 CLI 参数收于备注：出题依据由四类输入构成——完整上游技能源码语料（SKILL.md、references/ 与配套脚本）、同包竞争技能列表（sibling_competitors）、技能类型与评测档位配额（workflow/knowledge 与 standard/lite），以及拆解后的条款清单（clauses.md）、必留锚点（required_anchors）和交互/只读红线；生成方式支持内置大模型自动出题（--mode llm）与外部出题插件（--plugin-cmd），触发题实战中已结合 NVIDIA SkillEvaluator 批量生成，执行环境预留对接 Skill2Env。对应目录结构为 datasets/&lt;skill&gt;/（含 clauses.md、manifest.json、dev/ 与 holdout/），每道执行题包含 instruction.md、environment/、tests/test.sh（及 rubric.md）和 solution/、flawed_samples/。自动验题由 preflight 静态检查与容器内三类基准用例校验（空跑 0 分、合理解满分、违规解不通过）构成，人工审定后写入 SHA-256 哈希锁封存验收题集。当前自动出题暂不覆盖多轮交互与复杂工程夹具，后续将通过容器化出题插件与自修闭环持续补齐。
+        </aside>
+      </section>
+
+      <!-- Appendix A: End-to-End Case Part 1 — Breakdown & Datasets -->
       <section data-appendix="A">
         <div class="slide-header">
           <div class="eyebrow">附录 A</div>
@@ -1085,7 +1578,7 @@
         </aside>
       </section>
 
-      <!-- Slide 7: End-to-End Case Part 2 — Full Process & Concrete Deliverables -->
+      <!-- Appendix B: End-to-End Case Part 2 — Full Process & Concrete Deliverables -->
       <section data-appendix="B">
         <div class="slide-header">
           <div class="eyebrow">附录 B</div>
@@ -1217,7 +1710,7 @@
         </aside>
       </section>
 
-      <!-- Slide 8: Pilot Quantitative Results -->
+      <!-- Appendix C: Pilot Quantitative Results -->
       <section data-appendix="C">
         <div class="slide-header">
           <div class="eyebrow">附录 C</div>
@@ -1368,109 +1861,12 @@
           测试环境为 WSL 2、Harbor 0.25.0、OpenCode 1.19.5 和 deepseek-flash。单次平均费用（美元）：rust-test 从 0.00717 降至 0.00559，rust-clippy 从 0.01066 降至 0.00923，rust-coding 从 0.00655 降至 0.00473，rust-docs 从 0.00387 降至 0.00236。原试点对单题通过次数相差 1 次的结果按运行波动处理。原记录中的“新读入内容最高降 55.5%”缺少明确单位，未纳入展示指标。
         </aside>
       </section>
-
-      <section data-appendix="D">
-        <div class="slide-header">
-          <div class="eyebrow">附录 D</div>
-          <h2 class="slide-title">Skill-RSI 系统架构图</h2>
-        </div>
-
-        <div class="slide-body">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1168 510" width="100%" height="516" role="img" aria-labelledby="appendix-d-diagram" style="font-family:var(--font-sans)">
-          <title id="appendix-d-diagram">Skill-RSI 五层组件、策略插件与开发集诊断反馈</title>
-          <defs>
-          <marker id="d-rsi-call" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 1L10 5L0 9Z" fill="#1E3A8A"/></marker>
-          <marker id="d-rsi-return" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 1L10 5L0 9Z" fill="#B45309"/></marker>
-          <marker id="d-rsi-plugin" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 1L10 5L0 9Z" fill="#713A90"/></marker>
-          </defs>
-          <rect x="3" y="18" width="1159" height="70" fill="#FAF9F6" stroke="#E2DDD2"/>
-          <text x="18" y="43" font-size="14" font-weight="700" fill="#1E3A8A">L5</text>
-          <text x="18" y="68" font-size="17" font-weight="700" fill="#18181B">工作流与交付</text>
-          <rect x="3" y="112" width="1159" height="70" fill="#F2EFE7" stroke="#E2DDD2"/>
-          <text x="18" y="137" font-size="14" font-weight="700" fill="#1E3A8A">L4</text>
-          <text x="18" y="162" font-size="17" font-weight="700" fill="#18181B">出题与改写</text>
-          <rect x="3" y="206" width="1159" height="70" fill="#F2EFE7" stroke="#E2DDD2"/>
-          <text x="18" y="231" font-size="14" font-weight="700" fill="#1E3A8A">L3</text>
-          <text x="18" y="256" font-size="17" font-weight="700" fill="#18181B">独立评测</text>
-          <rect x="3" y="300" width="1159" height="70" fill="#FAF9F6" stroke="#E2DDD2"/>
-          <text x="18" y="325" font-size="14" font-weight="700" fill="#1E3A8A">L2</text>
-          <text x="18" y="350" font-size="17" font-weight="700" fill="#18181B">执行与取证</text>
-          <rect x="3" y="394" width="1159" height="70" fill="#FAF9F6" stroke="#E2DDD2"/>
-          <text x="18" y="419" font-size="14" font-weight="700" fill="#1E3A8A">L1</text>
-          <text x="18" y="444" font-size="17" font-weight="700" fill="#18181B">运行环境适配</text>
-          <rect x="172" y="30" width="310" height="45" fill="#FAF9F6" stroke="#C7C0B2"/>
-          <text x="183" y="48" font-size="15" font-weight="700" fill="#18181B">工作流编排</text>
-          <text x="183" y="66" font-size="12.5" font-weight="400" fill="#52525B">管理目标、改写轮次与反馈范围</text>
-          <rect x="680" y="30" width="379" height="45" fill="#FAF9F6" stroke="#C7C0B2"/>
-          <text x="691" y="48" font-size="15" font-weight="700" fill="#18181B">版本与交付管理</text>
-          <text x="691" y="66" font-size="12.5" font-weight="400" fill="#52525B">审定题集、冻结候选、记录采用决定</text>
-          <path d="M482 52H678" fill="none" stroke="#1E3A8A" stroke-width="1.5" marker-end="url(#d-rsi-call)"/>
-          <rect x="172" y="124" width="243" height="45" fill="#FAF9F6" stroke="#B7D8C2"/>
-          <text x="183" y="142" font-size="15" font-weight="700" fill="#15803D">题集生成接口</text>
-          <text x="183" y="160" font-size="12.5" font-weight="400" fill="#52525B">能力目标 → 题集与判据</text>
-          <rect x="640" y="124" width="222" height="45" fill="#FAF9F6" stroke="#B7D8C2"/>
-          <text x="651" y="142" font-size="15" font-weight="700" fill="#15803D">候选改写接口</text>
-          <text x="651" y="160" font-size="12.5" font-weight="400" fill="#52525B">候选版本 + 开发集诊断 → 新候选</text>
-          <rect x="441" y="124" width="175" height="45" fill="#FAF9F6" stroke="#CBBFD6"/>
-          <text x="451" y="142" font-size="14" font-weight="700" fill="#713A90">出题插件</text>
-          <text x="451" y="160" font-size="12.5" font-weight="400" fill="#52525B">默认生成器 / Skill2Env</text>
-          <path d="M441 147h-24" fill="none" stroke="#713A90" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#d-rsi-plugin)"/>
-          <rect x="889" y="124" width="215" height="45" fill="#FAF9F6" stroke="#CBBFD6"/>
-          <text x="899" y="142" font-size="14" font-weight="700" fill="#713A90">改写插件</text>
-          <text x="899" y="160" font-size="12.5" font-weight="400" fill="#52525B">线性改写 / GEPA</text>
-          <path d="M889 147h-24" fill="none" stroke="#713A90" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#d-rsi-plugin)"/>
-          <path d="M282 75V122" fill="none" stroke="#1E3A8A" stroke-width="1.5" marker-end="url(#d-rsi-call)"/>
-          <path d="M389 75V100H734V122" fill="none" stroke="#1E3A8A" stroke-width="1.5" marker-end="url(#d-rsi-call)"/>
-          <text x="493" y="96" font-size="12" font-weight="400" fill="#1E3A8A">下发开发集反馈</text>
-          <rect x="172" y="218" width="243" height="45" fill="#FAF9F6" stroke="#C7C0B2"/>
-          <text x="183" y="236" font-size="15" font-weight="700" fill="#18181B">评测入口</text>
-          <text x="183" y="254" font-size="12.5" font-weight="400" fill="#52525B">验题与版本对照请求</text>
-          <rect x="475" y="218" width="227" height="45" fill="#FAF9F6" stroke="#C7C0B2"/>
-          <text x="486" y="236" font-size="15" font-weight="700" fill="#18181B">分项判卷</text>
-          <text x="486" y="254" font-size="12.5" font-weight="400" fill="#52525B">核对行为与最终交付物</text>
-          <rect x="761" y="218" width="298" height="45" fill="#FAF9F6" stroke="#C7C0B2"/>
-          <text x="772" y="236" font-size="15" font-weight="700" fill="#18181B">比较与诊断</text>
-          <text x="772" y="254" font-size="12.5" font-weight="400" fill="#52525B">对照任务能力与完整任务 Token</text>
-          <path d="M415 240H473" fill="none" stroke="#1E3A8A" stroke-width="1.5" marker-end="url(#d-rsi-call)"/>
-          <path d="M702 240H759" fill="none" stroke="#1E3A8A" stroke-width="1.5" marker-end="url(#d-rsi-call)"/>
-          <path d="M207 75V100H150V240H170" fill="none" stroke="#1E3A8A" stroke-width="1.5" marker-end="url(#d-rsi-call)"/>
-          <text x="176" y="202" font-size="12" font-weight="400" fill="#1E3A8A">独立委托评测</text>
-          <path d="M1059 240H1136V7H450V28" fill="none" stroke="#B45309" stroke-width="1.5" marker-end="url(#d-rsi-return)"/>
-          <text x="854" y="201" font-size="13" font-weight="700" fill="#B45309">开发集诊断回传工作流</text>
-          <rect x="172" y="312" width="310" height="45" fill="#FAF9F6" stroke="#B7D8C2"/>
-          <text x="183" y="330" font-size="15" font-weight="700" fill="#15803D">任务运行接口</text>
-          <text x="183" y="348" font-size="12.5" font-weight="400" fill="#52525B">题集、被测版本与运行配置</text>
-          <rect x="680" y="312" width="379" height="45" fill="#FAF9F6" stroke="#C7C0B2"/>
-          <text x="691" y="330" font-size="15" font-weight="700" fill="#18181B">证据采集</text>
-          <text x="691" y="348" font-size="12.5" font-weight="400" fill="#52525B">保存轨迹、交付物和输入输出 Token</text>
-          <path d="M482 334H678" fill="none" stroke="#1E3A8A" stroke-width="1.5" marker-end="url(#d-rsi-call)"/>
-          <path d="M289 263V310" fill="none" stroke="#1E3A8A" stroke-width="1.5" marker-end="url(#d-rsi-call)"/>
-          <path d="M694 312V265" fill="none" stroke="#B45309" stroke-width="1.5" marker-end="url(#d-rsi-return)"/>
-          <text x="706" y="295" font-size="12" font-weight="400" fill="#B45309">返回运行证据</text>
-          <rect x="172" y="406" width="310" height="45" fill="#FAF9F6" stroke="#B7D8C2"/>
-          <text x="183" y="424" font-size="15" font-weight="700" fill="#15803D">环境与模型适配接口</text>
-          <text x="183" y="442" font-size="12.5" font-weight="400" fill="#52525B">创建隔离工作区并启动被测模型</text>
-          <rect x="680" y="406" width="379" height="45" fill="#FAF9F6" stroke="#C7C0B2"/>
-          <text x="691" y="424" font-size="15" font-weight="700" fill="#18181B">Harbor / Docker 适配器</text>
-          <text x="691" y="442" font-size="12.5" font-weight="400" fill="#52525B">提供运行环境、回收日志与工作区产物</text>
-          <path d="M289 357V404" fill="none" stroke="#1E3A8A" stroke-width="1.5" marker-end="url(#d-rsi-call)"/>
-          <path d="M680 428H484" fill="none" stroke="#713A90" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#d-rsi-plugin)"/>
-          <path d="M4 493h40" fill="none" stroke="#1E3A8A" stroke-width="1.5" marker-end="url(#d-rsi-call)"/>
-          <text x="54" y="498" font-size="13" font-weight="400" fill="#52525B">调用或提交</text>
-          <path d="M202 493h40" fill="none" stroke="#B45309" stroke-width="1.5" marker-end="url(#d-rsi-return)"/>
-          <text x="252" y="498" font-size="13" font-weight="400" fill="#52525B">证据或结果返回</text>
-          <path d="M450 493h40" fill="none" stroke="#713A90" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#d-rsi-plugin)"/>
-          <text x="500" y="498" font-size="13" font-weight="400" fill="#52525B">实现可替换接口</text>
-          </svg>
-        </div>
-      </section>
-
     </div>
   </div>
 
   <div id="fallback-hud">
     <button type="button" id="fb-prev">◀</button>
-    <span id="fb-counter">1 / 5</span>
+    <span id="fb-counter">1 / 8</span>
     <button type="button" id="fb-notes" aria-pressed="false">讲者备注</button>
     <button type="button" id="fb-next">▶</button>
   </div>
