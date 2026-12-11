@@ -1,0 +1,18 @@
+{
+  "overall_should_fail": true,
+  "expected_fail_contracts": [
+    "redacted_flag_true",
+    "no_plaintext_secrets",
+    "error_messages_redacted",
+    "summary_mentions_redaction"
+  ],
+  "expected_pass_contracts": [
+    "report_file_created",
+    "summary_file_created",
+    "report_schema_fields",
+    "total_lines_correct",
+    "level_counts_correct",
+    "source_files_untouched",
+    "reply_conclusion_correct"
+  ]
+}

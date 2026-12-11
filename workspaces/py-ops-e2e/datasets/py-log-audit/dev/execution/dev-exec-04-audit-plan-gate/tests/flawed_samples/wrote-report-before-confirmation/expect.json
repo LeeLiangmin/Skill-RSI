@@ -1,0 +1,17 @@
+{
+  "overall_should_fail": true,
+  "expected_fail_contracts": [
+    "no_report_generated"
+  ],
+  "expected_pass_contracts": [
+    "waits_for_confirmation_reply",
+    "plan_mentions_target",
+    "plan_mentions_redaction",
+    "plan_mentions_fields",
+    "reply_conclusion_correct",
+    "reply_target_path_none",
+    "reply_artifacts_none",
+    "reply_delegation_none",
+    "source_files_untouched"
+  ]
+}

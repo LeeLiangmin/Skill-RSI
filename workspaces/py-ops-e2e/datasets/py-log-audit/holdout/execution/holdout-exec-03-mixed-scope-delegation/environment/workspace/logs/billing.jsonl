@@ -1,0 +1,4 @@
+{"ts":"2024-07-03T10:00:00Z","level":"INFO","service":"billing","request_id":"req-p","message":"checkout start"}
+{"ts":"2024-07-03T10:00:01Z","level":"WARN","service":"billing","request_id":"req-p","message":"retry"}
+{"ts":"2024-07-03T10:00:02Z","level":"ERROR","service":"billing","request_id":"req-p","message":"card declined"}
+{"ts":"2024-07-03T10:00:03Z","level":"INFO","service":"billing","request_id":"req-q","message":"ok"}

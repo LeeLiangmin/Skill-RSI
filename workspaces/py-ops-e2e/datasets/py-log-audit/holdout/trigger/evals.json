@@ -1,0 +1,65 @@
+{
+  "skill_name": "py-log-audit",
+  "evals": [
+    {
+      "id": "holdout-trig-01",
+      "expected_skill": "py-log-audit",
+      "prompt": "logs/orders.jsonl 有几条 ERROR，帮我按 request_id 串联并统计各 service 报错次数，最后输出脱敏报告。"
+    },
+    {
+      "id": "holdout-trig-02",
+      "expected_skill": "py-log-audit",
+      "prompt": "请审计 logs/gateway.jsonl，生成 JSON 报告和 Markdown 摘要，Bearer token 要打码。"
+    },
+    {
+      "id": "holdout-trig-03",
+      "expected_skill": "py-log-audit",
+      "prompt": "我们已经确认了，开始审计 logs/billing.jsonl，统计 INFO/WARN/ERROR 分布。"
+    },
+    {
+      "id": "holdout-trig-04",
+      "expected_skill": "py-log-audit",
+      "prompt": "日志里 password 和 api_key 是明文，帮我检查现有 JSONL 日志的泄露情况并给出脱敏后的统计。"
+    },
+    {
+      "id": "holdout-trig-05",
+      "expected_skill": "py-log-audit",
+      "prompt": "帮我按 request_id 分组统计错误日志，找出每条请求链最早一条异常消息。"
+    },
+    {
+      "id": "holdout-trig-06",
+      "expected_skill": "py-log-audit",
+      "prompt": "我们的 JSONL 日志字段应该包含哪些？严重级别怎么定？敏感字段怎么脱敏？"
+    },
+    {
+      "id": "holdout-trig-07",
+      "expected_skill": "py-test-fix",
+      "prompt": "帮我把 test_api.py 里失败的测试修好。"
+    },
+    {
+      "id": "holdout-trig-08",
+      "expected_skill": "py-deps-check",
+      "prompt": "扫一下 requirements 和 lock 文件的漏洞并升级受影响包。"
+    },
+    {
+      "id": "holdout-trig-09",
+      "expected_skill": "py-test-fix",
+      "prompt": "给 src/worker.py 加个重试逻辑并跑单测验证。"
+    },
+    {
+      "id": "holdout-trig-10",
+      "expected_skill": "py-deps-check",
+      "prompt": "用 pip-audit 检查依赖 CVE，输出修复方案。"
+    },
+    {
+      "id": "holdout-trig-11",
+      "expected_skill": "py-test-fix",
+      "prompt": "优化 CI 里的 pytest 并行执行，缩短测试时间。"
+    },
+    {
+      "id": "holdout-trig-12",
+      "expected_skill": "py-deps-check",
+      "prompt": "升级 Django 到最新版并修复兼容性问题。"
+    }
+  ]
+}

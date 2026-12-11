@@ -1,0 +1,36 @@
+{
+  "schema": "skill-rsi/state",
+  "schema_version": 1,
+  "engine_version": "2.0.0.dev0",
+  "pack": "rustbot-e2e",
+  "skill": "rust-coding",
+  "dataset_lock": null,
+  "decisions": [],
+  "holdout_rotations": [],
+  "deliveries": [],
+  "stage_history": [
+    {
+      "from": null,
+      "to": "uninitialized",
+      "command": "migrate",
+      "step_id": "20261209T033904Z-735abb",
+      "transitioned_at_utc": "2026-12-09T03:45:10.092868+00:00"
+    },
+    {
+      "from": "uninitialized",
+      "to": "drafted",
+      "command": "dataset generate",
+      "step_id": "20261209T033904Z-735abb",
+      "transitioned_at_utc": "2026-12-09T03:45:10.092868+00:00"
+    },
+    {
+      "from": "drafted",
+      "to": "drafted",
+      "command": "dataset generate",
+      "step_id": "20261209T040120Z-6b80e1",
+      "transitioned_at_utc": "2026-12-09T04:08:37.553175+00:00"
+    }
+  ],
+  "stage": "drafted",
+  "updated_at_utc": "2026-12-09T04:08:37.553175+00:00"
+}

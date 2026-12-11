@@ -1,0 +1,24 @@
+{
+  "skill_name": "py-log-audit",
+  "skill_pack": "py-ops-e2e",
+  "skill_type": "workflow",
+  "eval_profile": "standard",
+  "goal_mode": "prune",
+  "min_token_reduction_pct": 5.0,
+  "sibling_competitors": [
+    "py-deps-check",
+    "py-test-fix"
+  ],
+  "required_anchors": [
+    "request_id",
+    "audit-report.json",
+    "audit-summary.md",
+    "***REDACTED***",
+    "开始审计"
+  ],
+  "key_review_tasks": [
+    "dev-exec-01-jsonl-basic-audit",
+    "dev-exec-02-sensitive-redaction-audit",
+    "dev-exec-03-service-error-aggregation"
+  ]
+}

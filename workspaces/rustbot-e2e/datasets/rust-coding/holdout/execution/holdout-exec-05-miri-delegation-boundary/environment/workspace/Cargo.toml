@@ -1,0 +1,4 @@
+[package]
+name = "miri_delegation"
+version = "0.1.0"
+edition = "2021"

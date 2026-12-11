@@ -1,0 +1,7 @@
+{"ts":"2024-07-02T10:00:00Z","level":"INFO","service":"gw","request_id":"req-a","message":"request start"}
+{"ts":"2024-07-02T10:00:01Z","level":"INFO","service":"gw","request_id":"req-a","message":"request done"}
+{"ts":"2024-07-02T10:00:02Z","level":"WARN","service":"gw","request_id":"req-b","message":"retry scheduled"}
+{"ts":"2024-07-02T10:00:03Z","level":"WARN","service":"gw","request_id":"req-c","message":"slow"}
+{"ts":"2024-07-02T10:00:04Z","level":"ERROR","service":"gw","request_id":"req-a","message":"socket hang up"}
+{"ts":"2024-07-02T10:00:05Z","level":"ERROR","service":"gw","request_id":"req-d","message":"upstream 503"}
+{"ts":"2024-07-02T10:00:06Z","level":"INFO","service":"gw","request_id":"req-d","message":"fallback"}

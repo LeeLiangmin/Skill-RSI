@@ -1,0 +1,65 @@
+{
+  "skill_name": "rust-coding",
+  "evals": [
+    {
+      "id": "holdout-trig-01",
+      "expected_skill": "rust-coding",
+      "prompt": "现有仓库的 `Session` 类型把互斥状态拆成几个 Option，导致很多非法组合。请重构为 enum 并修复所有调用点，最后跑 cargo 验证。"
+    },
+    {
+      "id": "holdout-trig-02",
+      "expected_skill": "rust-coding",
+      "prompt": "从这段设计描述出发，实现一个可复用的重试策略模块，要求生产代码不 panic，补测试和文档。"
+    },
+    {
+      "id": "holdout-trig-03",
+      "expected_skill": "rust-coding",
+      "prompt": "`Cargo.toml` 里的 serde feature 打开后编译失败，请修复 feature 配置和相关类型的 derive，并运行检查。"
+    },
+    {
+      "id": "holdout-trig-04",
+      "expected_skill": "rust-coding",
+      "prompt": "这个 CLI 读配置文件失败时只打印 io 错误，请补上有上下文的错误处理，保持退出码语义，并跑测试。"
+    },
+    {
+      "id": "holdout-trig-05",
+      "expected_skill": "rust-coding",
+      "prompt": "帮我把这个函数从手写循环改成借用友好的实现，消除不必要的 clone，同时保持公开 API 兼容。"
+    },
+    {
+      "id": "holdout-trig-06",
+      "expected_skill": "rust-coding",
+      "prompt": "这个 bug 报告说计数器在并发下偶尔丢失更新，请定位并改成 channel/actor 模型，最后跑 cargo test。"
+    },
+    {
+      "id": "holdout-trig-07",
+      "expected_skill": "rust-supply-chain",
+      "prompt": "请只做安全审查，列出这个 crate 的依赖许可证和供应链风险，不要改代码。"
+    },
+    {
+      "id": "holdout-trig-08",
+      "expected_skill": "rust-tree",
+      "prompt": "用 cargo tree 分析这个 workspace 的依赖重复和版本冲突，给出依赖图。"
+    },
+    {
+      "id": "holdout-trig-09",
+      "expected_skill": "rust-fuzz",
+      "prompt": "对这个 crate 跑 fuzz，看看解析器有没有 panic 或崩溃输入。"
+    },
+    {
+      "id": "holdout-trig-10",
+      "expected_skill": "rust-cicd",
+      "prompt": "检查这个项目在 CI 里的构建矩阵和缓存配置，优化 GitHub Actions 流程。"
+    },
+    {
+      "id": "holdout-trig-11",
+      "expected_skill": "rust-valgrind",
+      "prompt": "跑 valgrind 检查这个二进制有没有内存泄漏，并整理报告。"
+    },
+    {
+      "id": "holdout-trig-12",
+      "expected_skill": "rust-docs",
+      "prompt": "只补文档注释和 rustdoc 示例，不要改业务逻辑，最后检查文档构建。"
+    }
+  ]
+}

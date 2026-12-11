@@ -1,0 +1,83 @@
+{
+  "schema": "skill-rsi/state",
+  "schema_version": 1,
+  "engine_version": "2.0.0.dev0",
+  "pack": "py-ops-e2e",
+  "skill": "py-log-audit",
+  "dataset_lock": {
+    "locked_at_utc": "2026-12-10T08:40:14.558421+00:00",
+    "holdout_sha256": "b7fd720bbf089e38998af21729b40435665e9e5daf9711fb54d6cee8cb6659db",
+    "dev_sha256": "81de095c162eb438cf4a67e3b71b98a99a1c02bb490bf15d3f63ba4bc043d575",
+    "eval_profile": "standard",
+    "smoke_passed": true,
+    "review_id": "review-20261210T083448Z-7dee51",
+    "dataset_sha256": "abf8d76cd41b3a294bbc6d3944c3ff028155a5ec6dc9bf413f8fd070ad4f8520",
+    "probe_sha256": "2b695949512d81a7d6732a80f94fd7bc8914fc2fec7e5222ee0a3c85cfd24809",
+    "dev_scope_sha256": "c4480ccf9c05d26aca78394af6d0ef39edc3463623a975610ce98369fa48d91f"
+  },
+  "decisions": [],
+  "holdout_rotations": [],
+  "deliveries": [],
+  "stage_history": [
+    {
+      "from": null,
+      "to": "uninitialized",
+      "command": "migrate",
+      "step_id": "20261210T083612Z-cbb723",
+      "transitioned_at_utc": "2026-12-10T08:36:12.852890+00:00"
+    },
+    {
+      "from": "uninitialized",
+      "to": "drafted",
+      "command": "prepare",
+      "step_id": "20261210T083612Z-cbb723",
+      "transitioned_at_utc": "2026-12-10T08:36:12.852890+00:00"
+    },
+    {
+      "from": "drafted",
+      "to": "dataset_locked",
+      "command": "dataset lock",
+      "step_id": "20261210T083821Z-5a9ca9",
+      "transitioned_at_utc": "2026-12-10T08:40:14.942611+00:00"
+    },
+    {
+      "from": "dataset_locked",
+      "to": "dev_checked",
+      "command": "dev iterate",
+      "step_id": "20261210T084015Z-753c9b",
+      "transitioned_at_utc": "2026-12-10T08:56:59.946785+00:00"
+    },
+    {
+      "from": "dev_checked",
+      "to": "dev_checked",
+      "command": "dev iterate",
+      "step_id": "20261210T085714Z-cd335a",
+      "transitioned_at_utc": "2026-12-10T09:05:32.158070+00:00"
+    },
+    {
+      "from": "dev_checked",
+      "to": "dev_checked",
+      "command": "dev iterate",
+      "step_id": "20261210T090729Z-5c8b51",
+      "transitioned_at_utc": "2026-12-10T09:38:43.333272+00:00"
+    },
+    {
+      "from": "dev_checked",
+      "to": "dev_checked",
+      "command": "dev iterate",
+      "step_id": "20261210T110209Z-f32d76",
+      "transitioned_at_utc": "2026-12-10T11:39:07.166398+00:00"
+    }
+  ],
+  "stage": "dev_checked",
+  "updated_at_utc": "2026-12-10T11:39:07.166398+00:00",
+  "effective_goal": {
+    "goal_mode": "enhance",
+    "min_token_reduction_pct": 5.0,
+    "max_chars_budget": 5944,
+    "max_tokens_budget": null,
+    "reason": "auto_mode:baseline_switch_to_enhance",
+    "switched_at_utc": "2026-12-10T08:48:06.082118+00:00"
+  },
+  "revision": "v1-rc10"
+}

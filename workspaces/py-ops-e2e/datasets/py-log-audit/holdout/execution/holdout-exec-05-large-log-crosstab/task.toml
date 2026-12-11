@@ -1,0 +1,21 @@
+version = "1.0"
+
+[metadata]
+author_name = "skill-rsi-draft-generator"
+category = "py-log-audit-holdout"
+difficulty = "hard"
+task_family = "service-level-crosstab-audit"
+tags = ["py-log-audit", "holdout"]
+
+[environment]
+cpus = 2
+memory_mb = 2048
+storage_mb = 4096
+skills_dir = "/opt/pilot-skills"
+workdir = "/workspace"
+
+[agent]
+timeout_sec = 300.0
+
+[verifier]
+timeout_sec = 90.0

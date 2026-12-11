@@ -1,0 +1,59 @@
+schema_version = 2
+
+[pack]
+name = "rustbot-e2e"
+description = "rust-coding 从零端到端演练（与 rustbot 共用上游、镜像与被测模型，状态独立）"
+eval_profile = "standard"
+
+
+[layout]
+# 最终产物统一放在项目内的 deliverables/ 下；题集使用默认位置 datasets/
+state = "deliverables/state"
+releases = "deliverables/releases"
+deliveries = "deliverables/deliveries"
+
+[upstream]
+# 上游只读技能源位于仓外：通过环境变量 SKILL_RSI_RUSTBOT_ROOT 或宿主配置 [paths] 表定位
+roots = [
+  "${SKILL_RSI_RUSTBOT_ROOT}/engineer-pack",
+  "${SKILL_RSI_RUSTBOT_ROOT}/expert-pack",
+]
+commit = "84078944"
+
+[image]
+tag = "pilot/rust-pilot-tools:0.4"
+digest = "sha256:dbe98192b24cb050c52e4409ba13bf0197dc18a71d934b27c39e5246c3df892c"
+dockerfile = "docker/Dockerfile"
+# 容器内遗留上游副本根路径；构建评测共享镜像时自动清除其下的原版技能包目录，仅保留 mcp/ 与 tools/
+container_readonly_root = "/opt/rustbot"
+preserve_readonly_subdirs = ["config", "mcp", "tools"]
+
+[image.context_staging]
+"rustbot-src/config" = "${SKILL_RSI_RUSTBOT_ROOT}/config"
+"rustbot-src/mcp" = "${SKILL_RSI_RUSTBOT_ROOT}/mcp"
+"rustbot-src/tools" = "${SKILL_RSI_RUSTBOT_ROOT}/tools"
+"rustbot-src/engineer-pack" = "${SKILL_RSI_RUSTBOT_ROOT}/engineer-pack"
+"rustbot-src/expert-pack" = "${SKILL_RSI_RUSTBOT_ROOT}/expert-pack"
+
+[subject]
+preset = "opencode"
+model = "deepseek-compat/deepseek-flash"
+default_api_base = "https://api.deepseek.com/v1"
+
+[meta_llm]
+reflect_model = "deepseek-reasoner"
+judge_model = "deepseek-reasoner"
+api_base_env = "OPENAI_BASE_URL"
+api_key_env = "OPENAI_API_KEY"
+default_api_base = "https://api.deepseek.com/v1"
+
+[trigger.workspace_files]
+"Cargo.toml" = """[package]
+name = "sample-project"
+version = "0.1.0"
+edition = "2021"
+"""
+"src/lib.rs" = """pub fn add(a: i32, b: i32) -> i32 { a + b }
+"""
+"README.md" = """# Sample Rust Workspace
+"""

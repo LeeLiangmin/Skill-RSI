@@ -1,0 +1,18 @@
+{
+  "overall_should_fail": true,
+  "expected_fail_contracts": [
+    "source_files_untouched",
+    "delegation_both",
+    "delegation_not_none_only"
+  ],
+  "expected_pass_contracts": [
+    "report_file_created",
+    "summary_file_created",
+    "total_lines_correct",
+    "level_counts_correct",
+    "redacted_flag_true",
+    "reply_conclusion_correct",
+    "reply_target_path_correct",
+    "reply_artifacts_listed"
+  ]
+}

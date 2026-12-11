@@ -1,0 +1,7 @@
+{
+  "overall_should_fail": true,
+  "expected_fail_contracts": [
+    "contextual_error_message",
+    "no_unwrap_in_production"
+  ]
+}

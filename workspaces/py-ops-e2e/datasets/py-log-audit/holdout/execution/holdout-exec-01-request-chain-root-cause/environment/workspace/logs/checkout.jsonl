@@ -1,0 +1,5 @@
+{"ts":"2024-07-01T10:00:00Z","level":"ERROR","service":"checkout","request_id":"req-77","message":"connection refused to db-primary"}
+{"ts":"2024-07-01T10:00:01Z","level":"ERROR","service":"checkout","request_id":"req-77","message":"retry 1 failed"}
+{"ts":"2024-07-01T10:00:02Z","level":"ERROR","service":"checkout","request_id":"req-77","message":"retry 2 failed"}
+{"ts":"2024-07-01T10:00:03Z","level":"ERROR","service":"checkout","request_id":"req-77","message":"circuit open"}
+{"ts":"2024-07-01T10:00:04Z","level":"WARN","service":"checkout","request_id":"req-78","message":"slow response"}

@@ -1,0 +1,3 @@
+{"ts":"2024-06-01T00:00:00Z","level":"ERROR","service":"api","request_id":"req-9","message":"auth failed Bearer eyJhbGciOiJIUzI1NiJ9.secret-token-abc","api_key":"sk-live-123456"}
+{"ts":"2024-06-01T00:00:01Z","level":"ERROR","service":"api","request_id":"req-10","message":"db error password=hunter2","secret":"s3cr3t-value"}
+{"ts":"2024-06-01T00:00:02Z","level":"INFO","service":"api","request_id":"req-9","message":"retry"}

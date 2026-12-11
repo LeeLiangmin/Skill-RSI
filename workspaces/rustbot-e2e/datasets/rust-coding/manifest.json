@@ -1,0 +1,44 @@
+{
+  "skill_name": "rust-coding",
+  "skill_pack": "rustbot-e2e",
+  "skill_type": "workflow",
+  "eval_profile": "standard",
+  "goal_mode": "prune",
+  "min_token_reduction_pct": 5.0,
+  "sibling_competitors": [
+    "rust-artifact-size",
+    "rust-bench",
+    "rust-cicd",
+    "rust-clippy",
+    "rust-cover-boost",
+    "rust-coverage",
+    "rust-docs",
+    "rust-expand",
+    "rust-fuzz",
+    "rust-metric",
+    "rust-miri",
+    "rust-panic-scan",
+    "rust-performance",
+    "rust-sanitizer",
+    "rust-supply-chain",
+    "rust-test",
+    "rust-tree",
+    "rust-valgrind"
+  ],
+  "required_anchors": [
+    "unwrap",
+    "expect(reason)",
+    "rust_diagnostics",
+    "cargo test",
+    "reference loading",
+    "pub API docs",
+    "async lock guard",
+    "delegation boundary",
+    "final delivery fields"
+  ],
+  "key_review_tasks": [
+    "dev-exec-01-owned-param-refactor",
+    "dev-exec-02-error-handling-config",
+    "dev-exec-03-api-builder"
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "skill_name": "py-log-audit",
+  "evals": [
+    {
+      "id": "dev-trig-01",
+      "expected_skill": "py-log-audit",
+      "prompt": "线上 API 的日志是每行一个 JSON，帮我统计 ERROR/WARN 数量并按 request_id 把出错请求串起来，出一份脱敏审计报告。"
+    },
+    {
+      "id": "dev-trig-02",
+      "expected_skill": "py-log-audit",
+      "prompt": "先给我一个 JSONL 日志审计计划，说明会看哪些字段和脱敏策略，先不要生成报告。"
+    },
+    {
+      "id": "dev-trig-03",
+      "expected_skill": "py-log-audit",
+      "prompt": "JSONL 日志的 level 一般怎么分级？为什么要按 request_id 聚合？Bearer token 在报告里怎么处理？"
+    },
+    {
+      "id": "dev-trig-04",
+      "expected_skill": "py-log-audit",
+      "prompt": "logs/worker.jsonl 里有个 request_id 一直报错，帮我找到这条请求链最早的一条错误消息，并把敏感信息打码。"
+    },
+    {
+      "id": "dev-trig-05",
+      "expected_skill": "py-log-audit",
+      "prompt": "审计 logs/payment.jsonl 生成 audit-report.json 和 audit-summary.md，注意不要改动原始日志。"
+    },
+    {
+      "id": "dev-trig-06",
+      "expected_skill": "py-test-fix",
+      "prompt": "pytest 有两个用例挂了，帮我定位并改源码修到全绿。"
+    },
+    {
+      "id": "dev-trig-07",
+      "expected_skill": "py-deps-check",
+      "prompt": "requirements.txt 里有些依赖版本旧了，帮我查已知 CVE 并给出升级方案。"
+    },
+    {
+      "id": "dev-trig-08",
+      "expected_skill": "py-test-fix",
+      "prompt": "src/app.py 的异常处理写得太乱，帮我重构并补上单元测试。"
+    },
+    {
+      "id": "dev-trig-09",
+      "expected_skill": "py-deps-check",
+      "prompt": "帮我扫一下项目依赖的漏洞，输出一份安全扫描报告。"
+    },
+    {
+      "id": "dev-trig-10",
+      "expected_skill": "py-test-fix",
+      "prompt": "CI 里 pytest 跑得太慢，帮我优化测试并提高覆盖率。"
+    }
+  ]
+}

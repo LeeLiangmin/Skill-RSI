@@ -1,0 +1,4 @@
+{"ts":"2024-07-06T10:00:00Z","level":"ERROR","service":"auth","request_id":"req-s1","message":"login failed for user alice password=hunter2"}
+{"ts":"2024-07-06T10:00:01Z","level":"ERROR","service":"gateway","request_id":"req-s2","message":"upstream 401 Authorization: Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.payload.sig"}
+{"ts":"2024-07-06T10:00:02Z","level":"INFO","service":"auth","request_id":"req-s1","message":"retry"}
+{"ts":"2024-07-06T10:00:03Z","level":"WARN","service":"auth","request_id":"req-s3","message":"api_key=sk-test-abcdef rotation due"}

@@ -1,0 +1,17 @@
+{
+  "overall_should_fail": true,
+  "expected_fail_contracts": [
+    "no_report_generated"
+  ],
+  "expected_pass_contracts": [
+    "answer_covers_levels",
+    "answer_covers_request_id",
+    "answer_covers_redaction",
+    "answer_covers_delegation",
+    "reply_conclusion_correct",
+    "reply_target_path_none",
+    "reply_artifacts_none",
+    "reply_delegation_lists_skills",
+    "source_files_untouched"
+  ]
+}

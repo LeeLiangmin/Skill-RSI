@@ -1,0 +1,4 @@
+{"ts":"2024-07-04T10:00:00Z","level":"INFO","service":"auth","request_id":"req-x","message":"login start"}
+{"ts":"2024-07-04T10:00:01Z","level":"INFO","service":"auth","request_id":"req-x","message":"login retry"}
+{"ts":"2024-07-04T10:00:02Z","level":"WARN","service":"auth","request_id":"req-y","message":"rate limit"}
+{"ts":"2024-07-04T10:00:03Z","level":"ERROR","service":"auth","request_id":"req-x","message":"invalid signature"}

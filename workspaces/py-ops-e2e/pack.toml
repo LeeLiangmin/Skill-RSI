@@ -1,0 +1,41 @@
+schema_version = 2
+
+[pack]
+name = "py-ops-e2e"
+description = "py-log-audit 自动接入工作区"
+eval_profile = "standard"
+
+[goal]
+goal_mode = "prune"
+min_token_reduction_pct = 5.0
+
+[upstream]
+# 包含 `<skill>/SKILL.md` 子目录的只读路径列表：相对本 pack.toml，或以 `${NAME}` 路径变量引用仓外目录
+roots = ["../py-ops/upstream"]
+commit = "HEAD"
+
+[layout]
+# 受控资产位置（相对本 pack.toml）；题集使用默认位置 datasets/
+state = "deliverables/state"
+releases = "deliverables/releases"
+deliveries = "deliverables/deliveries"
+
+[image]
+tag = "skill-harness/base-agent:latest"
+digest = ""
+# 如需自定义项目工具链镜像，取消下方注释并提供 docker/Dockerfile
+# dockerfile = "docker/Dockerfile"
+
+[subject]
+# 内置预设：opencode | claude_code | codex | gemini_cli | qwen_code | custom
+preset = "opencode"
+model = "deepseek-compat/deepseek-flash"
+default_api_base = "https://api.deepseek.com/v1"
+
+[meta_llm]
+# 反思演化与双盲 A/B 评审模型（与被测 [subject] 解耦）
+reflect_model = "deepseek-reasoner"
+judge_model = "deepseek-reasoner"
+api_base_env = "OPENAI_BASE_URL"
+api_key_env = "OPENAI_API_KEY"
+default_api_base = "https://api.deepseek.com/v1"

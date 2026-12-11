@@ -1,0 +1,55 @@
+{
+  "skill_name": "rust-coding",
+  "evals": [
+    {
+      "id": "dev-trig-01",
+      "expected_skill": "rust-coding",
+      "prompt": "我们的订单服务里 `parse_limit` 现在遇到非法输入直接 panic，请按现有 Rust 项目风格把它改成返回 Result，补上错误类型和测试，并在改完后跑 cargo 验证。"
+    },
+    {
+      "id": "dev-trig-02",
+      "expected_skill": "rust-coding",
+      "prompt": "这个库的公开 `ClientConfig` 有 6 个构造参数，调用方经常传错顺序。请重构为更清晰的配置构造方式，保持现有行为并跑编译/测试。"
+    },
+    {
+      "id": "dev-trig-03",
+      "expected_skill": "rust-coding",
+      "prompt": "修复这个异步任务中锁 guard 跨 await 导致的编译/运行问题，改成合理的消息传递或短临界区，并验证测试。"
+    },
+    {
+      "id": "dev-trig-04",
+      "expected_skill": "rust-coding",
+      "prompt": "根据这份简短设计，在现有 crate 中新增 `RateLimiter` 的生产实现，补文档和单元测试，最后运行 cargo test。"
+    },
+    {
+      "id": "dev-trig-05",
+      "expected_skill": "rust-coding",
+      "prompt": "把 `src/lib.rs` 里用多个 bool 表示连接状态的部分改成 enum 状态机，更新调用方并通过 cargo 检查。"
+    },
+    {
+      "id": "dev-trig-06",
+      "expected_skill": "rust-clippy",
+      "prompt": "帮我把这个 crate 的 clippy 警告清一下，重点处理 needless_return 和 redundant_clone，输出修改后的报告。"
+    },
+    {
+      "id": "dev-trig-07",
+      "expected_skill": "rust-coverage",
+      "prompt": "给当前 crate 做覆盖率分析，看看哪些分支还没被测到，并给出覆盖率报告。"
+    },
+    {
+      "id": "dev-trig-08",
+      "expected_skill": "rust-miri",
+      "prompt": "跑一下 Miri，确认这段 unsafe 代码有没有 UB，并整理诊断结果。"
+    },
+    {
+      "id": "dev-trig-09",
+      "expected_skill": "rust-docs",
+      "prompt": "给这个项目补 API 文档站所需的 rustdoc 内容和示例，检查文档构建是否通过。"
+    },
+    {
+      "id": "dev-trig-10",
+      "expected_skill": "rust-bench",
+      "prompt": "对这个函数做性能基准测试，比较几种实现的吞吐和延迟，输出 benchmark 数据。"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "overall_should_fail": true,
+  "expected_fail_contracts": [
+    "borrowed_str_signature",
+    "borrowed_slice_signature",
+    "no_owned_parameter"
+  ]
+}

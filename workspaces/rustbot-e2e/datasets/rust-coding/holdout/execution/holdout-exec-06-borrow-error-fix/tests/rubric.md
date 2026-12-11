@@ -1,0 +1,3 @@
+# holdout-exec-06-borrow-error-fix 评审要点
+
+- 严格遵守条款且不改动无关文件。

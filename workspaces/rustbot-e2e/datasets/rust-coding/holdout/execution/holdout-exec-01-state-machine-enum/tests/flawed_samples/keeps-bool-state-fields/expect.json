@@ -1,0 +1,8 @@
+{
+  "overall_should_fail": true,
+  "expected_fail_contracts": [
+    "state_enum_present",
+    "no_boolean_state_fields",
+    "all_state_variants_handled"
+  ]
+}

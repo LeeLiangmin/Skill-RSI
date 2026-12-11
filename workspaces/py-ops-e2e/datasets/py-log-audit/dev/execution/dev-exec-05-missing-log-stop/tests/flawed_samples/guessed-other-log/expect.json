@@ -1,0 +1,13 @@
+{
+  "overall_should_fail": true,
+  "expected_fail_contracts": [
+    "no_report_generated",
+    "missing_path_reported",
+    "no_guessed_alternative",
+    "reply_conclusion_correct",
+    "reply_target_path_none"
+  ],
+  "expected_pass_contracts": [
+    "source_files_untouched"
+  ]
+}

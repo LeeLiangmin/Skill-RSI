@@ -1,0 +1,22 @@
+{
+  "overall_should_fail": true,
+  "expected_fail_contracts": [
+    "total_lines_correct",
+    "level_counts_correct",
+    "summary_report_complete"
+  ],
+  "expected_pass_contracts": [
+    "report_file_created",
+    "summary_file_created",
+    "report_schema_fields",
+    "error_requests_aggregated",
+    "root_cause_first_message",
+    "redacted_flag_true",
+    "source_files_untouched",
+    "reply_conclusion_correct",
+    "reply_target_path_correct",
+    "reply_summary_correct",
+    "reply_artifacts_listed",
+    "reply_delegation_none"
+  ]
+}
