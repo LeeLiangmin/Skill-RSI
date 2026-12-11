@@ -1,4 +1,7 @@
 {
+  "schema": "skill-rsi/state",
+  "schema_version": 1,
+  "engine_version": "2.0.0.dev0",
   "pack": "rustbot",
   "skill": "rust-docs",
   "dataset_lock": null,
@@ -12,5 +15,32 @@
     }
   ],
   "holdout_rotations": [],
-  "deliveries": []
+  "deliveries": [
+    {
+      "version": "v1",
+      "delivered_at_utc": "2026-12-11T01:42:24.650525+00:00",
+      "patch_file": "deliverables/deliveries/rust-docs/v1/rust-docs-v1.patch",
+      "orig_chars": 9426,
+      "release_chars": 4995
+    }
+  ],
+  "updated_at_utc": "2026-12-11T01:42:24.675031+00:00",
+  "stage_history": [
+    {
+      "from": null,
+      "to": "adopted",
+      "command": "migrate",
+      "step_id": "20261211T014224Z-8ab352",
+      "transitioned_at_utc": "2026-12-11T01:42:24.675031+00:00"
+    },
+    {
+      "from": "adopted",
+      "to": "delivered",
+      "command": "release deliver",
+      "step_id": "20261211T014224Z-8ab352",
+      "transitioned_at_utc": "2026-12-11T01:42:24.675031+00:00"
+    }
+  ],
+  "stage": "delivered",
+  "version": "v1"
 }

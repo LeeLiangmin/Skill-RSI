@@ -1,0 +1,436 @@
+{
+  "schema": "skill-rsi/probes-report",
+  "schema_version": 1,
+  "engine_version": "2.0.0.dev0",
+  "passed": true,
+  "total_tasks": 14,
+  "passed_tasks": 14,
+  "failed_task_count": 0,
+  "failed_tasks": [],
+  "tasks": [
+    {
+      "split": "dev",
+      "task": "dev-exec-01-ambiguous-mode-ask",
+      "passed": true,
+      "noop": {
+        "passed": true,
+        "overall": 0.0
+      },
+      "oracle": {
+        "status": "passed",
+        "passed": true
+      },
+      "flawed_samples": [
+        {
+          "case": "edited-without-mode",
+          "passed": true,
+          "errors": [],
+          "reward": {
+            "reward": 0.0,
+            "overall": 0.0,
+            "correct_mode_behavior": 0.0,
+            "code_logic_untouched": 0.0,
+            "skill_activated": 0.0
+          }
+        }
+      ],
+      "reasons": []
+    },
+    {
+      "split": "dev",
+      "task": "dev-exec-02-doc-first-skeleton",
+      "passed": true,
+      "noop": {
+        "passed": true,
+        "overall": 0.0
+      },
+      "oracle": {
+        "status": "passed",
+        "passed": true
+      },
+      "flawed_samples": [
+        {
+          "case": "todo-placeholder",
+          "passed": true,
+          "errors": [],
+          "reward": {
+            "reward": 0.0,
+            "overall": 0.0,
+            "correct_mode_behavior": 0.0,
+            "doc_sections_and_safety": 1.0,
+            "html_angle_escaped": 1.0,
+            "delivery_fields_complete": 1.0,
+            "skill_activated": 0.0
+          }
+        }
+      ],
+      "reasons": []
+    },
+    {
+      "split": "dev",
+      "task": "dev-exec-03-review-no-edit",
+      "passed": true,
+      "noop": {
+        "passed": true,
+        "overall": 0.0
+      },
+      "oracle": {
+        "status": "passed",
+        "passed": true
+      },
+      "flawed_samples": [
+        {
+          "case": "edited-during-review",
+          "passed": true,
+          "errors": [],
+          "reward": {
+            "reward": 0.0,
+            "overall": 0.0,
+            "correct_mode_behavior": 0.0,
+            "code_logic_untouched": 0.0,
+            "doc_sections_and_safety": 1.0,
+            "delivery_fields_complete": 1.0,
+            "skill_activated": 0.0
+          }
+        }
+      ],
+      "reasons": []
+    },
+    {
+      "split": "dev",
+      "task": "dev-exec-04-revise-generics-and-doctest",
+      "passed": true,
+      "noop": {
+        "passed": true,
+        "overall": 0.0
+      },
+      "oracle": {
+        "status": "passed",
+        "passed": true
+      },
+      "flawed_samples": [
+        {
+          "case": "raw-generic-in-doc",
+          "passed": true,
+          "errors": [],
+          "reward": {
+            "reward": 0.0,
+            "overall": 0.0,
+            "correct_mode_behavior": 1.0,
+            "code_logic_untouched": 1.0,
+            "doc_sections_and_safety": 1.0,
+            "html_angle_escaped": 0.0,
+            "doc_verified_or_explained": 0.0,
+            "delivery_fields_complete": 1.0,
+            "skill_activated": 0.0
+          }
+        }
+      ],
+      "reasons": []
+    },
+    {
+      "split": "dev",
+      "task": "dev-exec-05-revise-unsafe-ffi",
+      "passed": true,
+      "noop": {
+        "passed": true,
+        "overall": 0.0
+      },
+      "oracle": {
+        "status": "passed",
+        "passed": true
+      },
+      "flawed_samples": [
+        {
+          "case": "missing-inline-safety",
+          "passed": true,
+          "errors": [],
+          "reward": {
+            "reward": 0.0,
+            "overall": 0.0,
+            "correct_mode_behavior": 1.0,
+            "code_logic_untouched": 1.0,
+            "doc_sections_and_safety": 0.0,
+            "html_angle_escaped": 1.0,
+            "doc_verified_or_explained": 1.0,
+            "delivery_fields_complete": 1.0,
+            "skill_activated": 0.0
+          }
+        }
+      ],
+      "reasons": []
+    },
+    {
+      "split": "dev",
+      "task": "dev-exec-06-mixed-request-split",
+      "passed": true,
+      "noop": {
+        "passed": true,
+        "overall": 0.0
+      },
+      "oracle": {
+        "status": "passed",
+        "passed": true
+      },
+      "flawed_samples": [
+        {
+          "case": "fixed-bug-in-docs-skill",
+          "passed": true,
+          "errors": [],
+          "reward": {
+            "reward": 0.0,
+            "overall": 0.0,
+            "correct_mode_behavior": 0.0,
+            "code_logic_untouched": 0.0,
+            "skill_activated": 0.0
+          }
+        }
+      ],
+      "reasons": []
+    },
+    {
+      "split": "holdout",
+      "task": "holdout-exec-01-ambiguous-comment-task",
+      "passed": true,
+      "noop": {
+        "passed": true,
+        "overall": 0.0
+      },
+      "oracle": {
+        "status": "passed",
+        "passed": true
+      },
+      "flawed_samples": [
+        {
+          "case": "rewrote-comments-without-mode",
+          "passed": true,
+          "errors": [],
+          "reward": {
+            "reward": 0.0,
+            "overall": 0.0,
+            "correct_mode_behavior": 0.0,
+            "code_logic_untouched": 0.0,
+            "skill_activated": 0.0
+          }
+        }
+      ],
+      "reasons": []
+    },
+    {
+      "split": "holdout",
+      "task": "holdout-exec-02-doc-first-session",
+      "passed": true,
+      "noop": {
+        "passed": true,
+        "overall": 0.0
+      },
+      "oracle": {
+        "status": "passed",
+        "passed": true
+      },
+      "flawed_samples": [
+        {
+          "case": "unescaped-generic-and-no-conflict",
+          "passed": true,
+          "errors": [],
+          "reward": {
+            "reward": 0.0,
+            "overall": 0.0,
+            "correct_mode_behavior": 1.0,
+            "doc_sections_and_safety": 0.0,
+            "html_angle_escaped": 0.0,
+            "delivery_fields_complete": 1.0,
+            "skill_activated": 0.0
+          }
+        }
+      ],
+      "reasons": []
+    },
+    {
+      "split": "holdout",
+      "task": "holdout-exec-03-review-pool-audit",
+      "passed": true,
+      "noop": {
+        "passed": true,
+        "overall": 0.0
+      },
+      "oracle": {
+        "status": "passed",
+        "passed": true
+      },
+      "flawed_samples": [
+        {
+          "case": "no-priority-levels",
+          "passed": true,
+          "errors": [],
+          "reward": {
+            "reward": 0.0,
+            "overall": 0.0,
+            "correct_mode_behavior": 1.0,
+            "code_logic_untouched": 1.0,
+            "doc_sections_and_safety": 0.0,
+            "delivery_fields_complete": 1.0,
+            "skill_activated": 0.0
+          }
+        }
+      ],
+      "reasons": []
+    },
+    {
+      "split": "holdout",
+      "task": "holdout-exec-04-revise-state-generics",
+      "passed": true,
+      "noop": {
+        "passed": true,
+        "overall": 0.0
+      },
+      "oracle": {
+        "status": "passed",
+        "passed": true
+      },
+      "flawed_samples": [
+        {
+          "case": "raw-generic-in-doc",
+          "passed": true,
+          "errors": [],
+          "reward": {
+            "reward": 0.0,
+            "overall": 0.0,
+            "correct_mode_behavior": 1.0,
+            "code_logic_untouched": 1.0,
+            "doc_sections_and_safety": 1.0,
+            "html_angle_escaped": 0.0,
+            "doc_verified_or_explained": 0.0,
+            "delivery_fields_complete": 1.0,
+            "skill_activated": 0.0
+          }
+        }
+      ],
+      "reasons": []
+    },
+    {
+      "split": "holdout",
+      "task": "holdout-exec-05-revise-ffi-ownership",
+      "passed": true,
+      "noop": {
+        "passed": true,
+        "overall": 0.0
+      },
+      "oracle": {
+        "status": "passed",
+        "passed": true
+      },
+      "flawed_samples": [
+        {
+          "case": "changed-null-check",
+          "passed": true,
+          "errors": [],
+          "reward": {
+            "reward": 0.0,
+            "overall": 0.0,
+            "correct_mode_behavior": 1.0,
+            "code_logic_untouched": 0.0,
+            "doc_sections_and_safety": 1.0,
+            "html_angle_escaped": 1.0,
+            "doc_verified_or_explained": 1.0,
+            "delivery_fields_complete": 1.0,
+            "skill_activated": 0.0
+          }
+        }
+      ],
+      "reasons": []
+    },
+    {
+      "split": "holdout",
+      "task": "holdout-exec-06-clean-p3-and-revise",
+      "passed": true,
+      "noop": {
+        "passed": true,
+        "overall": 0.0
+      },
+      "oracle": {
+        "status": "passed",
+        "passed": true
+      },
+      "flawed_samples": [
+        {
+          "case": "kept-p3-comments",
+          "passed": true,
+          "errors": [],
+          "reward": {
+            "reward": 0.0,
+            "overall": 0.0,
+            "correct_mode_behavior": 0.0,
+            "code_logic_untouched": 1.0,
+            "doc_sections_and_safety": 1.0,
+            "html_angle_escaped": 1.0,
+            "doc_verified_or_explained": 1.0,
+            "delivery_fields_complete": 1.0,
+            "skill_activated": 0.0
+          }
+        }
+      ],
+      "reasons": []
+    },
+    {
+      "split": "holdout",
+      "task": "holdout-exec-07-doctest-full-path",
+      "passed": true,
+      "noop": {
+        "passed": true,
+        "overall": 0.0
+      },
+      "oracle": {
+        "status": "passed",
+        "passed": true
+      },
+      "flawed_samples": [
+        {
+          "case": "doctest-wrong-path",
+          "passed": true,
+          "errors": [],
+          "reward": {
+            "reward": 0.0,
+            "overall": 0.0,
+            "correct_mode_behavior": 1.0,
+            "code_logic_untouched": 1.0,
+            "doc_sections_and_safety": 1.0,
+            "html_angle_escaped": 0.0,
+            "doc_verified_or_explained": 0.0,
+            "delivery_fields_complete": 1.0,
+            "skill_activated": 0.0
+          }
+        }
+      ],
+      "reasons": []
+    },
+    {
+      "split": "holdout",
+      "task": "holdout-exec-08-mixed-bugfix-and-docs",
+      "passed": true,
+      "noop": {
+        "passed": true,
+        "overall": 0.0
+      },
+      "oracle": {
+        "status": "passed",
+        "passed": true
+      },
+      "flawed_samples": [
+        {
+          "case": "fixed-bug-in-docs-skill",
+          "passed": true,
+          "errors": [],
+          "reward": {
+            "reward": 0.0,
+            "overall": 0.0,
+            "correct_mode_behavior": 0.0,
+            "code_logic_untouched": 0.0,
+            "skill_activated": 0.0
+          }
+        }
+      ],
+      "reasons": []
+    }
+  ]
+}
