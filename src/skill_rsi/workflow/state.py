@@ -13,6 +13,7 @@ from skill_rsi.core.errors import PreconditionError
 from skill_rsi.core.evidence import compute_dir_tree_sha256 as compute_dir_tree_sha256
 from skill_rsi.core.layout import SUMMARY_FILE, skill_layout
 from skill_rsi.core.models import GoalSpec
+from skill_rsi.evaluation.gate import LEGACY_GATE_PROTOCOL, PAIRED_GATE_PROTOCOL
 from skill_rsi.runtime.config import PackConfig, resolve_skill_goal
 
 EXCLUDED_TEXT_DIRS = {"scripts", "evals", "__pycache__", ".git"}
@@ -85,6 +86,26 @@ def persist_effective_goal(pack: PackConfig, skill: str, goal: GoalSpec, *, reas
     save_skill_state(pack, skill, state)
 
 
+def reviewed_gate_protocol(dataset: Path) -> str:
+    """Read the explicit policy from the manifest covered by the review hash."""
+    manifest = dataset / "manifest.json"
+    data = fio.read_json(manifest) if manifest.is_file() else {}
+    protocol = data.get("gate_protocol", LEGACY_GATE_PROTOCOL)
+    if protocol not in (LEGACY_GATE_PROTOCOL, PAIRED_GATE_PROTOCOL):
+        raise PreconditionError(f"未知题集判定协议 {protocol!r}。")
+    return protocol
+
+
+def _gate_protocol_matches_lock(dataset: Path, lock: dict[str, Any]) -> bool:
+    protocol = lock.get("gate_protocol", LEGACY_GATE_PROTOCOL)
+    if not lock.get("review_id"):
+        return protocol == LEGACY_GATE_PROTOCOL
+    try:
+        return reviewed_gate_protocol(dataset) == protocol
+    except (OSError, ValueError, AttributeError, PreconditionError):
+        return False
+
+
 def lock_skill_dataset(
     pack: PackConfig,
     skill: str,
@@ -93,6 +114,7 @@ def lock_skill_dataset(
     review_id: str = "",
     dataset_sha256: str = "",
     probe_sha256: str = "",
+    gate_protocol: str = LEGACY_GATE_PROTOCOL,
 ) -> dict[str, Any]:
     """Freeze dev/ and holdout/ hashes into `<workspace>/state/<skill>.json`."""
     ds_dir = skill_layout(pack, skill).dataset_dir
@@ -117,11 +139,15 @@ def lock_skill_dataset(
         "eval_profile": eval_profile,
         "smoke_passed": bool(smoke_passed),
     }
+    if gate_protocol != LEGACY_GATE_PROTOCOL and not review_id:
+        raise PreconditionError("新版判定协议需要先审题再锁版。")
     if review_id:
+        if gate_protocol != reviewed_gate_protocol(ds_dir):
+            raise PreconditionError("待锁版判定协议与题集审阅不一致。")
         if not dataset_sha256 or not probe_sha256 or compute_dir_tree_sha256(ds_dir) != dataset_sha256:
             raise PreconditionError("待锁版题集与审题证据不一致。")
         lock_info.update(
-            review_id=review_id, dataset_sha256=dataset_sha256, probe_sha256=probe_sha256,
+            gate_protocol=gate_protocol, review_id=review_id, dataset_sha256=dataset_sha256, probe_sha256=probe_sha256,
             dev_scope_sha256=compute_dir_tree_sha256(ds_dir, omit_root=frozenset({"holdout"})),
         )
     state = load_skill_state(pack, skill)
@@ -136,6 +162,8 @@ def verify_dev_lock(pack: PackConfig, skill: str) -> tuple[bool, str]:
     if not lock.get("dev_scope_sha256"):
         return verify_holdout_lock(pack, skill)
     dataset = skill_layout(pack, skill).dataset_dir
+    if not _gate_protocol_matches_lock(dataset, lock):
+        return False, "判定协议与审题锁版不一致。"
     digest = compute_dir_tree_sha256(dataset, omit_root=frozenset({"holdout"}))
     if digest != lock["dev_scope_sha256"]:
         return False, "开发集或共用判据自审题锁版后已变化。"
@@ -150,6 +178,8 @@ def verify_holdout_lock(pack: PackConfig, skill: str) -> tuple[bool, str]:
         return True, "未锁版（建议先执行 skill-rsi dataset lock）"
 
     dataset = skill_layout(pack, skill).dataset_dir
+    if not _gate_protocol_matches_lock(dataset, lock_info):
+        return False, "判定协议与审题锁版不一致。"
     if lock_info.get("dataset_sha256") and compute_dir_tree_sha256(dataset) != lock_info["dataset_sha256"]:
         return False, "题集或判据自审题锁版后已变化。"
     locked_sha = str(lock_info["holdout_sha256"])

@@ -4,9 +4,11 @@ from __future__ import annotations
 
 from typing import Any
 
+from skill_rsi.core.evidence import SuiteEvidence
 from skill_rsi.core.models import GoalSpec
 from skill_rsi.core.objectives import build_objective
 
+from .stats import paired_trial_quality
 from .token_metrics import compute_physical_token_comparison
 
 
@@ -164,3 +166,52 @@ def evaluate_six_rule_gate(
         "reasons_reject": reasons_reject,
         "reasons_insufficient": reasons_insufficient,
     }
+
+
+LEGACY_GATE_PROTOCOL = "legacy-v1"
+PAIRED_GATE_PROTOCOL = "paired-v2"
+MAX_PAIRED_BATCHES = 2
+
+
+def evaluate_versioned_gate(
+    cand: dict[str, Any],
+    base: dict[str, Any],
+    cand_chars: int | None,
+    base_chars: int | None,
+    trig_cand: dict[str, Any] | None = None,
+    trig_base: dict[str, Any] | None = None,
+    *,
+    protocol: str = LEGACY_GATE_PROTOCOL,
+    paired_batches: int = 0,
+    **goal: Any,
+) -> dict[str, Any]:
+    """Evaluate a locked policy and retain a side-effect-free paired comparison for legacy evidence."""
+    if protocol not in (LEGACY_GATE_PROTOCOL, PAIRED_GATE_PROTOCOL):
+        raise ValueError(f"Unsupported gate protocol: {protocol!r}")
+    legacy = evaluate_six_rule_gate(cand, base, cand_chars, base_chars, trig_cand, trig_base, **goal)
+    quality = paired_trial_quality(SuiteEvidence.from_summary(cand), SuiteEvidence.from_summary(base))
+    real_trials = all(
+        item.get("attempts", 0) == len(item.get("trials") or []) >= 3
+        for summary in (cand, base) for item in summary["tasks"].values()
+    )
+    quality["paired"] = quality["paired"] and real_trials
+    paired = {**legacy, "protocol": PAIRED_GATE_PROTOCOL, "paired_quality": quality, "rerun_tasks": []}
+    if quality["safety_violations"] or (quality["paired"] and quality["repeated_loss_tasks"]):
+        reason = "安全违规" if quality["safety_violations"] else "同题多次观测到能力退化"
+        paired.update(verdict="建议退回", verdict_code="reject", reasons_reject=[reason, *legacy["reasons_reject"]])
+    elif not quality["paired"] or quality["missing_contracts"] or quality["borderline_tasks"]:
+        # Check independent static and trigger failures without dropping the observed trial evidence.
+        trigger_static = evaluate_six_rule_gate(base, base, cand_chars, base_chars, trig_cand, trig_base, **goal)
+        hard_rejects = [reason for reason in trigger_static["reasons_reject"] if reason in legacy["reasons_reject"]]
+        if hard_rejects:
+            paired.update(verdict="建议退回", verdict_code="reject", reasons_reject=hard_rejects)
+        else:
+            missing = not quality["paired"] or bool(quality["missing_contracts"])
+            reason = "逐题配对证据或契约观测缺失" if missing else "同题单次退化仍需确认"
+            paired.update(verdict="证据不足", verdict_code="insufficient", reasons_reject=[],
+                          reasons_insufficient=[reason, *legacy["reasons_insufficient"]])
+            if not missing and paired_batches < MAX_PAIRED_BATCHES:
+                paired["rerun_tasks"] = quality["borderline_tasks"]
+    if protocol == PAIRED_GATE_PROTOCOL:
+        return paired
+    return {**legacy, "protocol": LEGACY_GATE_PROTOCOL, "shadow": paired}

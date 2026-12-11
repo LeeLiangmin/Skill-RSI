@@ -15,7 +15,7 @@ from skill_rsi.core import io as fio
 from skill_rsi.core.defaults import DEFAULT_SUBJECT_MODEL
 from skill_rsi.core.objectives import SUPPORTED_GOAL_MODES
 
-from .gate import evaluate_six_rule_gate
+from .gate import LEGACY_GATE_PROTOCOL, MAX_PAIRED_BATCHES, PAIRED_GATE_PROTOCOL, evaluate_versioned_gate
 from .token_metrics import (
     analyze_trial_tool_efficiency,
     collect_trial_tokens,
@@ -536,6 +536,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--cand-chars", type=int, help="Candidate total text chars.")
     parser.add_argument("--base-chars", type=int, help="Original total text chars.")
     parser.add_argument("--goal-mode", choices=list(SUPPORTED_GOAL_MODES), default="prune")
+    parser.add_argument("--gate-protocol", choices=(LEGACY_GATE_PROTOCOL, PAIRED_GATE_PROTOCOL),
+                        default=LEGACY_GATE_PROTOCOL)
     parser.add_argument("--min-token-reduction-pct", type=float, default=5.0)
     parser.add_argument("--max-chars-budget", type=int, default=None)
     parser.add_argument("--max-tokens-budget", type=int, default=None)
@@ -568,13 +570,15 @@ def main(argv: list[str] | None = None) -> int:
     if base is not None:
         trig_c = json.loads(args.trigger_cand.read_text(encoding="utf-8-sig")) if args.trigger_cand else None
         trig_b = json.loads(args.trigger_base.read_text(encoding="utf-8-sig")) if args.trigger_base else None
-        summary["gate"] = evaluate_six_rule_gate(
+        summary["gate"] = evaluate_versioned_gate(
             summary,
             base,
             args.cand_chars,
             args.base_chars,
             trig_c,
             trig_b,
+            protocol=args.gate_protocol,
+            paired_batches=MAX_PAIRED_BATCHES,
             goal_mode=args.goal_mode,
             min_token_reduction_pct=args.min_token_reduction_pct,
             max_chars_budget=args.max_chars_budget,

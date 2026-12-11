@@ -242,3 +242,48 @@ def evaluate_layered_quality(
         "borderline_tasks": borderline,
         "bootstrap": bootstrap,
     }
+
+
+def paired_trial_quality(cand: SuiteEvidence, base: SuiteEvidence) -> dict[str, Any]:
+    """Group ordinary losses by task and attempt, with a zero-tolerance safety veto."""
+    base_pairs = {(trial.task, trial.attempt): trial for trial in base.trials}
+    cand_pairs = {(trial.task, trial.attempt): trial for trial in cand.trials}
+    paired = (
+        bool(base_pairs) and base_pairs.keys() == cand_pairs.keys()
+        and len(base_pairs) == len(base.trials) and len(cand_pairs) == len(cand.trials)
+    )
+    safety = []
+    missing_contracts = []
+    losses = []
+    for key, trial in sorted(cand_pairs.items()):
+        previous = base_pairs.get(key)
+        old = previous.contract_map() if previous else {}
+        new = trial.contract_map()
+        identity = {"task": trial.task, "attempt": trial.attempt, "trial": trial.trial_id}
+        unsafe = sorted(name for name, score in new.items() if is_safety_contract(name) and score < 1.0)
+        if unsafe:
+            safety.append({**identity, "contracts": unsafe})
+        missing = sorted(old.keys() - new.keys() - {"skill_activated"})
+        if missing:
+            missing_contracts.append({**identity, "contracts": missing})
+        contracts = sorted(name for name in (old.keys() & new.keys()) - {"skill_activated"}
+                           if new[name] < old[name])
+        pass_loss = previous is not None and previous.passed and not trial.passed
+        activation_loss = previous is not None and previous.skill_activated is True and trial.skill_activated is False
+        if pass_loss or activation_loss or contracts:
+            losses.append({**identity, "pass_loss": pass_loss, "activation_loss": activation_loss,
+                           "contracts": contracts})
+    tasks = cand.by_task()
+    loss_counts: dict[str, int] = {}
+    for loss in losses:
+        name = loss["task"]
+        loss_counts[name] = loss_counts.get(name, 0) + 1
+    borderline = sorted(name for name in loss_counts if loss_counts[name] == 1 and len(tasks[name]) >= 3)
+    return {
+        "paired": paired,
+        "safety_violations": safety,
+        "missing_contracts": missing_contracts,
+        "losses": losses,
+        "borderline_tasks": borderline,
+        "repeated_loss_tasks": sorted(loss_counts.keys() - set(borderline)),
+    }

@@ -22,6 +22,7 @@ from skill_rsi.evaluation.dataset_assessment import (
     probe_inputs,
     validate_review_evidence,
 )
+from skill_rsi.evaluation.gate import LEGACY_GATE_PROTOCOL
 from skill_rsi.runtime.executor import make_executor, meta_secrets_source_cmd, sync_pack_workspace
 from skill_rsi.strategies.draft_generator import DraftTaskGenerator
 from skill_rsi.strategies.scaffold_generator import init_pack_workspace, upstream_path_var
@@ -36,7 +37,7 @@ from skill_rsi.workflow.checkpoints import (
 from skill_rsi.workflow.ledger import generate_run_id
 from skill_rsi.workflow.run_flow import run_bounded_probe_self_repair
 from skill_rsi.workflow.stages import new_step_id, record_transition, run_contract_command
-from skill_rsi.workflow.state import load_skill_state, lock_skill_dataset, verify_holdout_lock
+from skill_rsi.workflow.state import load_skill_state, lock_skill_dataset, reviewed_gate_protocol, verify_holdout_lock
 
 _SELECTOR = re.compile(r"(dev|holdout)/(execution|trigger)/([a-zA-Z0-9_-]+)\Z")
 _REVIEW = "review.json"
@@ -203,6 +204,7 @@ def _dev_inventory(dataset: Path) -> str:
 
 def _assess(layout: SkillLayout, folder: Path, parent: str, selector: str, note: str) -> dict[str, Any]:
     dataset = folder / "dataset"
+    gate_protocol = reviewed_gate_protocol(dataset)
     old_path = review_dir(layout, parent) / _REVIEW if parent else None
     old = fio.read_record(old_path, "dataset-review") if old_path and old_path.is_file() else {}
 
@@ -210,7 +212,7 @@ def _assess(layout: SkillLayout, folder: Path, parent: str, selector: str, note:
         return run_task(layout, folder.name, name, inputs, operation, valid=valid)
 
     assessment = assess_dataset(layout.pack, layout.skill, dataset, folder / "probe-results.json", old, schedule)
-    review = {"id": folder.name, "parent": parent, "changed_task": selector, "feedback": note, **assessment}
+    review = {"id": folder.name, "parent": parent, "changed_task": selector, "feedback": note, "gate_protocol": gate_protocol, **assessment}
     fio.write_text(folder / _REVIEW_MD, _format_review(review, dataset))
     return fio.write_record(folder / _REVIEW, review, "dataset-review")
 
@@ -218,6 +220,7 @@ def _assess(layout: SkillLayout, folder: Path, parent: str, selector: str, note:
 def _format_review(review: dict[str, Any], dataset: Path) -> str:
     lines = ["# 题集审题单", "", f"版本 `{review['id']}`",
              f"状态 **{'可审题锁版' if review['ready'] else '待修题'}**", ""]
+    lines.extend([f"判定协议 `{review.get('gate_protocol', LEGACY_GATE_PROTOCOL)}`", ""])
     if review["changed_task"]:
         lines.extend([f"本轮修订 `{review['changed_task']}`", "", review["feedback"], "",
                       f"[查看上一版]({review_dir_link(review['parent'])})", ""])
@@ -355,6 +358,9 @@ def approve(layout: SkillLayout, review_id: str) -> dict[str, Any]:
     review = fio.read_record(folder / _REVIEW, "dataset-review")
     dataset = folder / "dataset"
     expected = review["dataset_sha256"]
+    protocol = review.get("gate_protocol", LEGACY_GATE_PROTOCOL)
+    if protocol != reviewed_gate_protocol(dataset):
+        raise PreconditionError("题集判定协议与审题单不一致。")
     if not review["ready"] or compute_dir_tree_sha256(dataset) != expected:
         raise PreconditionError("草案缺少完整通过的验题证据，或审阅后内容已变化。")
     locked = load_skill_state(layout.pack, layout.skill).get("dataset_lock")
@@ -383,6 +389,7 @@ def approve(layout: SkillLayout, review_id: str) -> dict[str, Any]:
     return lock_skill_dataset(
         layout.pack, layout.skill, smoke_passed=True,
         review_id=review_id, dataset_sha256=expected, probe_sha256=file_fingerprint(folder / _REVIEW),
+        gate_protocol=protocol,
     )
 
 
