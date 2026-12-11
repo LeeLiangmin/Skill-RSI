@@ -36,6 +36,7 @@ SKIP_TRIG_ORIG=0
 SKIP_EXEC_ORIG=0
 DATASETS_DIR=""
 JOBS_DIR=""
+STEP="all"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -71,10 +72,16 @@ while [[ $# -gt 0 ]]; do
     --skip-trigger-original) SKIP_TRIG_ORIG=1; shift 1 ;;
     --skip-exec-original) SKIP_EXEC_ORIG=1; shift 1 ;;
     --datasets-dir) DATASETS_DIR="$2"; shift 2 ;;
+    --step) STEP="$2"; shift 2 ;;
     --jobs-dir) JOBS_DIR="$2"; shift 2 ;;
     *) echo "Unknown arg: $1" >&2; exit 2 ;;
   esac
 done
+
+case "$STEP" in
+  all|preflight|trigger-original|trigger-release|execution-original|execution-release) ;;
+  *) echo "Unknown holdout step: $STEP" >&2; exit 2 ;;
+esac
 
 if [[ -z "$MODEL_NAME" ]]; then
   echo "必须通过 --model 指定被测模型（由 skill-rsi 按 pack.toml [subject] 传入）" >&2
@@ -122,20 +129,22 @@ done
 
 T_ALL_START="$(date +%s)"
 
-echo "=== [0/5] 零成本 Preflight 自检 ==="
-PREFLIGHT_BUDGET_ARGS=()
-if [ -n "$MAX_CHARS_BUDGET" ]; then
-  PREFLIGHT_BUDGET_ARGS=(--max-chars-budget "$MAX_CHARS_BUDGET")
+if [[ "$STEP" == all || "$STEP" == preflight ]]; then
+  echo "=== [0/5] 零成本 Preflight 自检 ==="
+  PREFLIGHT_BUDGET_ARGS=()
+  if [ -n "$MAX_CHARS_BUDGET" ]; then
+    PREFLIGHT_BUDGET_ARGS=(--max-chars-budget "$MAX_CHARS_BUDGET")
+  fi
+  PYTHONPATH="${REPO_ROOT}${PYTHONPATH:+:$PYTHONPATH}" "$VENV_DIR/bin/python" -m skill_rsi.evaluation.preflight \
+    --skill "$SKILL_NAME" \
+    --datasets-dir "$DATASETS_DIR" \
+    --candidate "$SKILL_DIR" \
+    --baseline "$UPSTREAM_SKILL_DIR" \
+    --goal-mode "$GOAL_MODE" \
+    "${PREFLIGHT_BUDGET_ARGS[@]}"
 fi
-PYTHONPATH="${REPO_ROOT}${PYTHONPATH:+:$PYTHONPATH}" "$VENV_DIR/bin/python" -m skill_rsi.evaluation.preflight \
-  --skill "$SKILL_NAME" \
-  --datasets-dir "$DATASETS_DIR" \
-  --candidate "$SKILL_DIR" \
-  --baseline "$UPSTREAM_SKILL_DIR" \
-  --goal-mode "$GOAL_MODE" \
-  "${PREFLIGHT_BUDGET_ARGS[@]}"
 
-if [ "$SKIP_TRIG_ORIG" -eq 0 ]; then
+if [[ "$STEP" == trigger-original || ( "$STEP" == all && "$SKIP_TRIG_ORIG" -eq 0 ) ]]; then
   echo "=== [1/5] holdout/trigger 原版基线 (${JOB_TRIG_ORIG}) ==="
   "$RUNNERS_ROOT/run_trigger_suite.sh" \
     --evals "$EVALS_FILE" \
@@ -149,20 +158,23 @@ if [ "$SKIP_TRIG_ORIG" -eq 0 ]; then
     "${TRIG_PACK_ARGS[@]}"
 fi
 
-echo "=== [2/5] holdout/trigger 冻结版本 (${JOB_TRIG_REL}) ==="
-"$RUNNERS_ROOT/run_trigger_suite.sh" \
-  --evals "$EVALS_FILE" \
-  --job-name "$JOB_TRIG_REL" \
-  --upstream-skills-root "$UPSTREAM_SKILLS_ROOT" \
-  --skill-dir "$SKILL_DIR" \
-  --agent-spec "$TRIG_AGENT_SPEC" \
-  --attempts "$ATTEMPTS" \
-  --concurrent "$TRIG_CONCURRENT" \
-  --max-steps "$TRIG_MAX_STEPS" \
-  "${COMMON_ARGS[@]}" \
-  "${TRIG_PACK_ARGS[@]}"
+if [[ "$STEP" == all || "$STEP" == trigger-release ]]; then
+  echo "=== [2/5] holdout/trigger 冻结版本 (${JOB_TRIG_REL}) ==="
+  "$RUNNERS_ROOT/run_trigger_suite.sh" \
+    --evals "$EVALS_FILE" \
+    --job-name "$JOB_TRIG_REL" \
+    --upstream-skills-root "$UPSTREAM_SKILLS_ROOT" \
+    --skill-dir "$SKILL_DIR" \
+    --agent-spec "$TRIG_AGENT_SPEC" \
+    --attempts "$ATTEMPTS" \
+    --concurrent "$TRIG_CONCURRENT" \
+    --max-steps "$TRIG_MAX_STEPS" \
+    "${COMMON_ARGS[@]}" \
+    "${TRIG_PACK_ARGS[@]}"
 
-if [ "$SKIP_EXEC_ORIG" -eq 0 ]; then
+fi
+
+if [[ "$STEP" == execution-original || ( "$STEP" == all && "$SKIP_EXEC_ORIG" -eq 0 ) ]]; then
   echo "=== [3/5] holdout/execution 原版基线 (${JOB_EXEC_ORIG}) ==="
   "$RUNNERS_ROOT/run_execution_suite.sh" \
     --suite "$EXEC_SUITE" \
@@ -175,17 +187,24 @@ if [ "$SKIP_EXEC_ORIG" -eq 0 ]; then
     "${COMMON_ARGS[@]}"
 fi
 
-echo "=== [4/5] holdout/execution 冻结版本 (${JOB_EXEC_REL}) ==="
-"$RUNNERS_ROOT/run_execution_suite.sh" \
-  --suite "$EXEC_SUITE" \
-  --job-name "$JOB_EXEC_REL" \
-  --skill-name "$SKILL_NAME" \
-  --upstream-skill-dir "$UPSTREAM_SKILL_DIR" \
-  --skill-dir "$SKILL_DIR" \
-  --agent-spec "$EXEC_AGENT_SPEC" \
-  --attempts "$ATTEMPTS" \
-  --concurrent "$EXEC_CONCURRENT" \
-  "${COMMON_ARGS[@]}"
+if [[ "$STEP" == all || "$STEP" == execution-release ]]; then
+  echo "=== [4/5] holdout/execution 冻结版本 (${JOB_EXEC_REL}) ==="
+  "$RUNNERS_ROOT/run_execution_suite.sh" \
+    --suite "$EXEC_SUITE" \
+    --job-name "$JOB_EXEC_REL" \
+    --skill-name "$SKILL_NAME" \
+    --upstream-skill-dir "$UPSTREAM_SKILL_DIR" \
+    --skill-dir "$SKILL_DIR" \
+    --agent-spec "$EXEC_AGENT_SPEC" \
+    --attempts "$ATTEMPTS" \
+    --concurrent "$EXEC_CONCURRENT" \
+    "${COMMON_ARGS[@]}"
+
+fi
+
+if [[ "$STEP" != all ]]; then
+  exit 0
+fi
 
 CHAR_ARGS=(--goal-mode "$GOAL_MODE" --min-token-reduction-pct "$MIN_TOKEN_REDUCTION_PCT")
 if [ -n "$CAND_CHARS" ] && [ -n "$BASE_CHARS" ]; then
