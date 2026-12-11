@@ -133,11 +133,17 @@ class DiagnosisGuidedRewriter:
         tokens = diag_doc.get("tokens") or {}
         te = diag_doc.get("tool_efficiency") or {}
         routing_hint = str(diag_doc.get("routing_hint") or "linear_fix")
-        failed_tasks = list(ability.get("failed_tasks") or [])
-        failure_evidence = [
-            ev
-            for ev in (ability.get("failure_evidence") or [])
-            if isinstance(ev, dict) and not str(ev.get("task") or "").lower().startswith("holdout")
+        # Forward only known diagnostic fields; raw file/reply previews remain local.
+        failed_tasks = [
+            {
+                **{key: row[key] for key in ("task", "passed", "attempts", "failed_contracts") if key in row},
+                "contract_observations": [
+                    {key: item[key] for key in ("attempt", "contract", "actual_score", "expected_score") if key in item}
+                    for item in (row.get("contract_observations") or []) if isinstance(item, dict)
+                ],
+            }
+            for row in (ability.get("failed_tasks") or [])
+            if isinstance(row, dict) and not str(row.get("task") or "").lower().startswith("holdout")
         ]
         spike_warnings = list(tokens.get("spike_warnings") or [])
 
@@ -180,13 +186,6 @@ class DiagnosisGuidedRewriter:
             )
         rejected_prompt = str(opts.get("rejected_edits_prompt") or "").strip()
         rejected_block = f"\n{rejected_prompt}\n" if rejected_prompt else ""
-        evidence_block = ""
-        if failure_evidence:
-            evidence_block = (
-                "\n=== 开发集失败试次真实产物与回复片段（仅 dev，用于精确定位字段/格式偏差） ===\n"
-                + json.dumps(failure_evidence, ensure_ascii=False, indent=2)
-                + "\n"
-            )
         failure_layer = str(opts.get("failure_layer") or "").strip()
         layer_line = f" | 优先失效层：{failure_layer}" if failure_layer else ""
 
@@ -204,7 +203,7 @@ class DiagnosisGuidedRewriter:
             f"delta_task_avg_pct={tokens.get('delta_task_avg_pct')}\n"
             f"- 高开销告警：{json.dumps(spike_warnings, ensure_ascii=False)}\n"
             f"- 低效工具调用：{json.dumps(te.get('wasted_by_rule') or {}, ensure_ascii=False)}\n"
-            f"{judge_block}{evidence_block}{rejected_block}\n"
+            f"{judge_block}{rejected_block}\n"
             f"=== 当前 SKILL.md ===\n{read_skill_md(src_dir)}\n"
             f"{refs_block}"
         )

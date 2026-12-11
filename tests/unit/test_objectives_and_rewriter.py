@@ -128,6 +128,25 @@ class ObjectivesAndRewriterTest(unittest.TestCase):
                 json.dumps({"split": "dev", "goal": {"goal_mode": "prune"}, "ability": {"overall_pass_rate": 1.0, "failed_tasks": []}, "tokens": {"delta_total_pct": 1.0}, "routing_hint": "linear_fix"}),
                 encoding="utf-8",
             )
+            doc = json.loads(dev_diag.read_text(encoding="utf-8"))
+            doc["ability"].update(
+                failed_tasks=[{"task": "dev-1", "contract_observations": [
+                    {"attempt": 2, "contract": "report_fields", "actual_score": 0.0,
+                     "expected_score": 1.0, "raw": "SECRET-NESTED"}
+                ]}],
+                failure_evidence=[{"task": "dev-1", "reply_preview": "SECRET-REPLY",
+                                   "files": {"report.txt": "SECRET-FILE"}}],
+            )
+            dev_diag.write_text(json.dumps(doc), encoding="utf-8")
+            original_reflect = rw.reflect_fn
+
+            def check_prompt(*args):
+                prompt = args[-1]
+                self.assertNotIn("SECRET-", prompt)
+                self.assertIn('"contract": "report_fields"', prompt)
+                return original_reflect(*args)
+
+            rw.reflect_fn = check_prompt
             res = rw.optimize(
                 skill="rw-skill",
                 orig_dir=orig,
