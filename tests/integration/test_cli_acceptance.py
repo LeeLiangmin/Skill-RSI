@@ -13,7 +13,6 @@ from skill_rsi.core import io as fio
 from skill_rsi.core.errors import ExecutionEnvironmentError
 from skill_rsi.core.evidence import compute_dir_tree_sha256
 from skill_rsi.core.layout import job_name, skill_layout
-from skill_rsi.evaluation.gate import evaluate_six_rule_gate
 from skill_rsi.strategies.diagnosis_rewriter import DiagnosisGuidedRewriter
 from skill_rsi.strategies.scaffold_generator import upstream_path_var
 from skill_rsi.workflow import dev_flow, orchestrator, rsi_controller
@@ -58,9 +57,8 @@ class _HoldoutExecutor:
 
     def __init__(self, verdict):
         self.verdict = verdict
-        self.accept_calls = 0
+        self.accept_calls = []
         self.judge_calls = 0
-        self.gate = None
 
     def summary(self, track, arm):
         failed_task = "holdout-archive" if (track, arm, self.verdict) == ("execution", "release", "reject") else None
@@ -68,16 +66,9 @@ class _HoldoutExecutor:
 
     def run_bash(self, command):
         if "run_holdout_pair.sh" in command:
-            self.accept_calls += 1
             argv = shlex.split(command)
             assert argv[argv.index("--attempts") + 1] == "3"
-            self.gate = evaluate_six_rule_gate(
-                self.summary("execution", "release"),
-                self.summary("execution", "original"),
-                int(argv[argv.index("--cand-chars") + 1]), int(argv[argv.index("--base-chars") + 1]),
-                self.summary("trigger", "release"),
-                self.summary("trigger", "original"),
-            )
+            self.accept_calls.append(argv[argv.index("--step") + 1])
         else:
             assert "skill_rsi.evaluation.judge" in command
             self.judge_calls += 1
@@ -90,9 +81,8 @@ class _HoldoutExecutor:
             split, track, arm, _version = Path(remote).parent.name.split("-")
             assert split == "holdout"
             fio.write_record(local, {**self.summary(track, arm),
-                                     "job_dir": str(Path(remote).parent)}, "run-summary")
-        elif filename == "holdout-gate-v1.json":
-            fio.write_record(local, {"gate": self.gate}, "gate")
+                                     "job_dir": str(Path(remote).parent), "avg_cost_usd": None,
+                                     "priced": False}, "run-summary")
         else:
             assert filename == "holdout-judge-v1.json"
             fio.write_record(local, {"total_pairs": 3, "quality_score": 100, "delta_vs_baseline": 50,
@@ -179,10 +169,13 @@ def test_cli_onboards_recovers_holdout_and_awaits_human_decision(request, monkey
     report = layout.export_dir("v1") / "REPORT.html"
     assert not report.exists()
     assert status()["stage"] in {"frozen", "holdout_done"}
-    assert (holdout.accept_calls, holdout.judge_calls) == (1, 1)
+    accept_steps = ["preflight", "trigger-original", "trigger-release", "execution-original", "execution-release"]
+    assert holdout.accept_calls == accept_steps
+    assert holdout.judge_calls == 1
 
     assert cli("run") == 0
-    assert (holdout.accept_calls, holdout.judge_calls) == (1, 2)
+    assert holdout.accept_calls == accept_steps
+    assert holdout.judge_calls == 2
     html = fio.read_text(report)
     assert all(text in html for text in (LOCKED_SKILL, "产物质量分", "holdout-archive", "35.0"))
     report_md = fio.read_text(report.with_suffix(".md"))
