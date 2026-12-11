@@ -1,0 +1,2 @@
+requests==2.19.0
+cryptography==3.3.1

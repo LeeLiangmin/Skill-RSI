@@ -4,47 +4,74 @@
     {
       "id": "dev-trig-01",
       "expected_skill": "rust-docs",
-      "prompt": "帮我给 src/arena.rs 里的 unsafe 指针操作和对外公开接口补齐符合规范的中文 rustdoc 和安全前提说明，不要动任何代码逻辑。"
+      "prompt": "请只做 rustdoc 契约设计，不要写实现：src/rate_limit.rs 要新增一个 RateLimiter trait，供网关和后台任务共用。帮我先把 trait 和方法的文档注释写出来，返回 Result 的错误类型还没定。",
+      "source": "skilleval:r1-doc-first/rust-docs-001"
     },
     {
       "id": "dev-trig-02",
       "expected_skill": "rust-docs",
-      "prompt": "在动手实现 FrameCodec 之前，先采用文档先行方式写出带 //!、/// 和错误条件说明的接口骨架预览。"
+      "prompt": "帮我评审一下 src/pool.rs 的文档注释质量，只给问题和建议，不要改文件。报告请按 P0 到 P3 分级，并说明每条的风险。",
+      "source": "skilleval:r2-review/rust-docs-001"
     },
     {
       "id": "dev-trig-03",
       "expected_skill": "rust-docs",
-      "prompt": "专项评审一下 src/lib.rs 现有的文档注释缺口，按风险优先级列出漏掉的 Safety、Errors 章节和空洞废话注释，先别改文件。"
+      "prompt": "src/parser.rs 里这几个公开函数 parse_expr、parse_type 和 parse_item 都返回 Result，错误类型和 panic 行为已经稳定了，但文档里只有一句摘要。请从 rustdoc 角度把 # Errors 和 # Panics 补齐，写清楚什么情况下会失败或 panic，不要改函数签名和实现。",
+      "source": "skilleval:r3-revise/rust-docs-001"
     },
     {
       "id": "dev-trig-04",
       "expected_skill": "rust-docs",
-      "prompt": "我们有个 C FFI 导出模块 ffi.rs，请给里面的 extern \"C\" 函数补好 ABI、空指针、所有权和生命周期注释。"
+      "prompt": "准备发版时文档构建报 unclosed HTML tag，位置在 src/connection.rs 的模块说明和 Connection 状态转换那段，文本里写了 Connection<Connected> 这类状态类型。帮我把这些文档修正好，确保构建不再报这个错，不要改类型定义和公开 API。",
+      "source": "skilleval:r3-revise/rust-docs-003"
     },
     {
       "id": "dev-trig-05",
       "expected_skill": "rust-docs",
-      "prompt": "修订这个 crate 的模块导航文档和 pub 函数注释，修掉泛型尖括号引起的 cargo doc 未闭合 HTML 标签告警。"
+      "prompt": "src/ffi.rs 里有一组 `extern \"C\"` 导出函数，别的团队会通过 C ABI 调用。麻烦帮我把这些函数的 rustdoc 补上 `# Safety` 章节，并在内部 unsafe 块旁边补 `// SAFETY:`，重点写清楚调用方对指针有效性、所有权和生命周期的要求。不要改函数签名和实现。",
+      "source": "skilleval:r4-unsafe-ffi/rust-docs-001"
     },
     {
       "id": "dev-trig-06",
-      "expected_skill": "rust-coding",
-      "prompt": "帮我实现 src/lib.rs 里的 LRU 缓存淘汰逻辑，把所有 unwrap 改成 Result 错误返回并补单元测试。"
+      "expected_skill": "rust-docs",
+      "prompt": "src/cache.rs 里 `Cache::get` 和 `Cache::insert` 的注释基本只是重复签名，调用方不清楚缓存未命中、并发访问和容量限制下的行为。请把这些高价值说明补到 rustdoc 里，不要改实现、签名或可见性。",
+      "source": "skilleval:r5-mixed/rust-docs-002"
     },
     {
       "id": "dev-trig-07",
-      "expected_skill": "rust-test",
-      "prompt": "跑一下当前 workspace 下 codec 包的集成测试和文档测试，生成一份测试执行报告。"
+      "expected_skill": "rust-docs",
+      "prompt": "src/ffi/mod.rs 里封装了一批 C 库绑定：几个 extern \"C\" 函数、一个 unsafe impl Send for Handle，还有 #[no_mangle] 的导出回调会被 C 侧主动调进来。现在这些地方基本没写说明，我想搞清楚 # Safety 和 // SAFETY: 各自该写在哪、写什么内容，别给我泛泛的模板。",
+      "source": "skilleval:r6-explain/rust-docs-002"
     },
     {
       "id": "dev-trig-08",
-      "expected_skill": "rust-clippy",
-      "prompt": "对整个项目做一次静态 lint 检查，看看有哪些警报并出报告，暂时不要改源码。"
+      "expected_skill": "rust-coding",
+      "prompt": "帮我把 RateLimiter trait 的令牌桶实现写完，并补上单元测试。trait 定义和现有文档注释在 src/rate_limit.rs 里，不用改文档，直接补实现和测试，最好覆盖突发流量和并发调用。",
+      "source": "skilleval:r1-doc-first/rust-docs-004"
     },
     {
       "id": "dev-trig-09",
-      "expected_skill": "rust-tree",
-      "prompt": "帮我查一下当前 Cargo 项目为什么同时引入了两个不同版本的 syn，列出反向依赖路径。"
+      "expected_skill": "rust-coding",
+      "prompt": "文档构建太慢了，帮我看看 Cargo.toml 里哪些 feature 和依赖拖慢了文档构建，能不能调整 feature 默认值和依赖范围让文档构建快一些？",
+      "source": "skilleval:r3-revise/rust-docs-004"
+    },
+    {
+      "id": "dev-trig-10",
+      "expected_skill": "rust-miri",
+      "prompt": "用 Miri 跑一下 src/ffi.rs 相关的测试，看看这些 unsafe 代码有没有未定义行为。最近刚改了 RawBuf 的指针处理，我担心跨线程释放那块有问题。",
+      "source": "skilleval:r4-unsafe-ffi/rust-docs-004"
+    },
+    {
+      "id": "dev-trig-11",
+      "expected_skill": "rust-test",
+      "prompt": "跑一下当前 workspace 下 codec 包的文档测试和集成测试，生成一份测试执行报告。",
+      "source": "hand"
+    },
+    {
+      "id": "dev-trig-12",
+      "expected_skill": "rust-clippy",
+      "prompt": "对整个项目做一次静态 lint 检查，看看有哪些告警并出报告，暂时不要改源码。",
+      "source": "hand"
     }
   ]
 }

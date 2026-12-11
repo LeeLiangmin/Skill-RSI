@@ -4,52 +4,74 @@
     {
       "id": "holdout-trig-01",
       "expected_skill": "rust-docs",
-      "prompt": "请给 src/ring.rs 的公开 API 和内部 unsafe 块修订中文文档与安全注释，严禁改动函数签名、可见性或实现代码。"
+      "prompt": "网关要加一个 Connection 状态机，用类型状态区分 Disconnected、Connecting、Connected，公开 connect、send、close。先输出 src/connection.rs 的 .rs 骨架和文档注释给评审，不写网络实现。",
+      "source": "skilleval:r1-doc-first/rust-docs-003"
     },
     {
       "id": "holdout-trig-02",
       "expected_skill": "rust-docs",
-      "prompt": "我想先定义一套分布式锁 trait 的接口契约，请按文档先行模式输出带完整中文 rustdoc 的 .rs 骨架，不要写具体实现。"
+      "prompt": "这个 crate 下个月就要对外发布了，lib.rs 和 net 模块是主要入口。能帮我看看目前 pub API 的 rustdoc 还缺什么吗？重点是有没有漏掉错误、panic 和 unsafe 边界的说明，按优先级列出来就行，先不要动代码。",
+      "source": "skilleval:r2-review/rust-docs-002"
     },
     {
       "id": "holdout-trig-03",
       "expected_skill": "rust-docs",
-      "prompt": "帮我审核当前 crate 的注释质量，挑出缺失的模块级文档、未说明的 panic 条件和重复翻译代码的低价值注释，只给评审报告不改文件。"
+      "prompt": "我们 src/config.rs 的 config 模块文档太单薄，Config::load 和 Config::merge 的示例也不完整，现在示例里的类型路径还不对。能不能把模块和公开 API 的 rustdoc 完善一下，让示例作为文档测试能跑通？只改文档和注释，别动代码行为。",
+      "source": "skilleval:r3-revise/rust-docs-002"
     },
     {
       "id": "holdout-trig-04",
       "expected_skill": "rust-docs",
-      "prompt": "给这组 #[repr(C)] 结构体和 C 回调接口补上跨边界内存释放、线程安全和生命周期方面的文档说明。"
+      "prompt": "我们的 `RawBuf` 给 `unsafe impl Send` 了，但注释只有一句“线程安全”。这块以后维护者容易误判，请帮我补一段不变量说明，讲清楚为什么可以跨线程转移、内部指针和长度字段分别由谁维护，以及调用方不能做什么。只改注释，不要动实现。",
+      "source": "skilleval:r4-unsafe-ffi/rust-docs-002"
     },
     {
       "id": "holdout-trig-05",
       "expected_skill": "rust-docs",
-      "prompt": "把状态机模块里公开接口的 rustdoc 完善一下，顺便解决 Connection<Ready> 在生成文档时报 HTML tag 未闭合的问题。"
+      "prompt": "我们准备把 `src/ffi.rs` 的 C API 暴露给外部合作方，需要做一轮文档审查。几个 `unsafe fn` 的调用前提写得很含糊，比如指针是否可空、长度单位、所有权转移和释放责任都不清楚。请按评审方式给我一份缺口清单和建议，不要直接改文件；无法从代码和测试确认的前提请单独列出来。",
+      "source": "skilleval:r4-unsafe-ffi/rust-docs-003"
     },
     {
       "id": "holdout-trig-06",
-      "expected_skill": "rust-coding",
-      "prompt": "重构 src/parser.rs，消除多余的 String 克隆，把状态布尔标志改成枚举并用诊断工具验证通过。"
+      "expected_skill": "rust-docs",
+      "prompt": "我们 crate 的 src/ffi.rs 要给 C 侧调用，最近安全评审要求把 `extern \"C\"` 接口和内部 unsafe 块的 ABI 约定、所有权和安全前提写清楚。请检查并补齐缺失的 SAFETY/安全说明；如果某个前提必须改实现才能确认，先列出来，不要动代码。",
+      "source": "skilleval:r5-mixed/rust-docs-003"
     },
     {
       "id": "holdout-trig-07",
-      "expected_skill": "rust-test",
-      "prompt": "只针对 workspace 里的 auth-core 包运行单元测试，把失败用例和退出码汇总成标准测试报告。"
+      "expected_skill": "rust-docs",
+      "prompt": "我们准备在 crates/ingest 里新增一个 Source trait，给 file、kafka、s3 三个内置实现共用。想先把文档和接口契约定下来再动手写实现：错误怎么往上传播、poll 有没有调用时序要求、close 是不是必须调用、以及实现方需要保证哪些不变量。方法体先留空就行。",
+      "source": "skilleval:r6-explain/rust-docs-003"
     },
     {
       "id": "holdout-trig-08",
-      "expected_skill": "rust-clippy",
-      "prompt": "帮我扫描当前仓库的 Clippy 警告并按规范准备检查配置，等我确认后再开始检查。"
+      "expected_skill": "rust-coding",
+      "prompt": "帮我审一下 src/pool.rs 的连接池实现，看看有没有死锁和数据竞争的风险，锁的获取顺序和共享状态是否有问题。",
+      "source": "skilleval:r2-review/rust-docs-004"
     },
     {
       "id": "holdout-trig-09",
-      "expected_skill": "rust-supply-chain",
-      "prompt": "检查一下项目的 Cargo.lock 有没有已知安全漏洞公告和不合规的开源许可证。"
+      "expected_skill": "rust-coding",
+      "prompt": "retry 模块超时不生效，帮我定位并修复，再补一个回归测试；相关注释先不用管。",
+      "source": "skilleval:r5-mixed/rust-docs-004"
     },
     {
       "id": "holdout-trig-10",
       "expected_skill": "rust-expand",
-      "prompt": "把宏展开后的代码导出来分析一下为什么派生宏生成的实现编译不过。"
+      "prompt": "帮我看看 cargo expand 展开之后，Order 结构体上的 #[derive(Serialize, Deserialize)] 到底生成了哪些代码，我想确认 #[serde(rename_all = \"camelCase\")] 有没有真的作用到字段上。",
+      "source": "skilleval:r6-explain/rust-docs-004"
+    },
+    {
+      "id": "holdout-trig-11",
+      "expected_skill": "rust-test",
+      "prompt": "只针对 workspace 里的 auth-core 包运行 doc-test 和单元测试，把失败用例和退出码汇总成测试报告。",
+      "source": "hand"
+    },
+    {
+      "id": "holdout-trig-12",
+      "expected_skill": "rust-clippy",
+      "prompt": "打开 missing_docs 和 clippy::missing_safety_doc 这类 lint 扫一遍，只出告警清单，不改代码。",
+      "source": "hand"
     }
   ]
 }

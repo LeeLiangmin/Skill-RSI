@@ -1,0 +1,4 @@
+{
+  "packages": {"requests": "Apache-2.0", "cryptography": "Apache-2.0"},
+  "blocked": ["GPL-3.0"]
+}

@@ -1,0 +1,69 @@
+{
+  "schema": "skill-rsi/state",
+  "schema_version": 1,
+  "engine_version": "2.0.0.dev0",
+  "pack": "py-ops",
+  "skill": "py-deps-check",
+  "dataset_lock": {
+    "locked_at_utc": "2026-12-10T08:00:11.591581+00:00",
+    "holdout_sha256": "9c0fc2026fc1d21d6100263fca1a0a2f122f936c0913af64ee95f57e349feac3",
+    "dev_sha256": "71df16d514929bbeacd92aded940d0d17794492c08a4027ae657b86c1d1e73aa",
+    "eval_profile": "lite",
+    "smoke_passed": true,
+    "review_id": "review-20261210T075127Z-d29193",
+    "dataset_sha256": "16f95fccc1b1df7a3ef234d70d1bc736702377a84d8da6918e298430011ee456",
+    "probe_sha256": "1fa3187ce0caa479f0506737e7acd47e3e4f17dd8b36800b17154a6a5986d4fa",
+    "dev_scope_sha256": "fd84196cf4c9ae37e8feaa3de80aa8b18ab671cbcfc429f063a8e24a4ec627ed"
+  },
+  "decisions": [],
+  "holdout_rotations": [],
+  "deliveries": [],
+  "stage_history": [
+    {
+      "from": null,
+      "to": "uninitialized",
+      "command": "migrate",
+      "step_id": "20261210T075649Z-7cdb88",
+      "transitioned_at_utc": "2026-12-10T07:56:49.888485+00:00"
+    },
+    {
+      "from": "uninitialized",
+      "to": "drafted",
+      "command": "prepare",
+      "step_id": "20261210T075649Z-7cdb88",
+      "transitioned_at_utc": "2026-12-10T07:56:49.888485+00:00"
+    },
+    {
+      "from": "drafted",
+      "to": "dataset_locked",
+      "command": "dataset lock",
+      "step_id": "20261210T075822Z-e396f3",
+      "transitioned_at_utc": "2026-12-10T08:00:11.820332+00:00"
+    },
+    {
+      "from": "dataset_locked",
+      "to": "baselined",
+      "command": "dev iterate",
+      "step_id": "20261210T080011Z-cd4a92",
+      "transitioned_at_utc": "2026-12-10T08:04:25.320923+00:00"
+    },
+    {
+      "from": "baselined",
+      "to": "dev_checked",
+      "command": "dev iterate",
+      "step_id": "20261210T081532Z-c30150",
+      "transitioned_at_utc": "2026-12-10T08:21:57.187882+00:00"
+    }
+  ],
+  "stage": "dev_checked",
+  "updated_at_utc": "2026-12-10T08:21:57.187882+00:00",
+  "effective_goal": {
+    "goal_mode": "enhance",
+    "min_token_reduction_pct": 5.0,
+    "max_chars_budget": 2161,
+    "max_tokens_budget": null,
+    "reason": "auto_mode:baseline_switch_to_enhance",
+    "switched_at_utc": "2026-12-10T08:15:32.164326+00:00"
+  },
+  "revision": "v1-rc3"
+}

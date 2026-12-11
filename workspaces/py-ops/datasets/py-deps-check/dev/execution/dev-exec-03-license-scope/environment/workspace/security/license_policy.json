@@ -1,0 +1,13 @@
+{
+  "allowed": ["MIT", "BSD-3-Clause", "Apache-2.0"],
+  "blocked": ["GPL-3.0", "AGPL-3.0"],
+  "review": ["LGPL-2.1"],
+  "packages": {
+    "requests": "Apache-2.0",
+    "copyleft-prod": "GPL-3.0",
+    "copyleft-prod-mit": "MIT",
+    "pytest": "MIT",
+    "copyleft-dev": "GPL-3.0"
+  },
+  "non_blocking_scopes": ["dev"]
+}

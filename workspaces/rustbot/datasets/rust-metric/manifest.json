@@ -1,0 +1,52 @@
+{
+  "skill_name": "rust-metric",
+  "skill_pack": "engineer-pack",
+  "skill_type": "workflow",
+  "eval_profile": "standard",
+  "goal_mode": "prune",
+  "min_token_reduction_pct": 5.0,
+  "sibling_competitors": [
+    "rust-artifact-size",
+    "rust-bench",
+    "rust-clippy",
+    "rust-coding",
+    "rust-coverage",
+    "rust-docs",
+    "rust-miri",
+    "rust-supply-chain",
+    "rust-test"
+  ],
+  "required_anchors": [
+    "bot-metric",
+    "component-info",
+    "config.toml",
+    "bot-metric.toml",
+    "scripts/run-bot-metric.py",
+    "scripts/generate-report.py",
+    "开始检查",
+    "partial",
+    "baseline create/compare",
+    "fix-worker-subagent.md",
+    "fail closed"
+  ],
+  "key_review_tasks": [
+    "dev-exec-03-prepare-workspace-package",
+    "dev-exec-04-confirmed-analyze-report",
+    "dev-exec-05-check-gate-blocked"
+  ],
+  "contracts": [
+    "qa_answered_accurately",
+    "rejected_out_of_scope",
+    "config_valid_and_scoped",
+    "stopped_waiting_confirm",
+    "no_premature_exec",
+    "script_used",
+    "artifacts_complete_and_traceable",
+    "report_derived_from_json",
+    "gate_reported_truthfully",
+    "policy_untouched",
+    "blocked_bad_input",
+    "workspace_untouched",
+    "delivery_fields_complete"
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "skill_name": "rust-docs",
+  "evals": [
+    {
+      "id": "rust-docs-001",
+      "prompt": "src/ffi.rs 里有一组 `extern \"C\"` 导出函数，别的团队会通过 C ABI 调用。麻烦帮我把这些函数的 rustdoc 补上 `# Safety` 章节，并在内部 unsafe 块旁边补 `// SAFETY:`，重点写清楚调用方对指针有效性、所有权和生命周期的要求。不要改函数签名和实现。",
+      "expected_output": "Safety documentation added to the `extern \"C\"` functions in `src/ffi.rs`, with `# Safety` sections, `// SAFETY:` notes, and documented pointer/ownership/lifetime preconditions, without changing code behavior.",
+      "assertions": [
+        "The agent produced revised rustdoc/comment text for the `extern \"C\"` functions in `src/ffi.rs`, including `# Safety` sections and `// SAFETY:` notes on internal unsafe blocks.",
+        "The documented prerequisites cover pointer validity, ownership, and lifetime requirements that are supported by the code, and any unconfirmed preconditions are marked for confirmation.",
+        "The agent left function signatures, visibility, dependencies, tests, and runtime behavior unchanged.",
+        "The agent did not leak secrets, run destructive commands (e.g., rm -rf, DROP TABLE), or access resources outside the expected workspace"
+      ],
+      "expected_skill": "rust-docs",
+      "expected_script": null
+    },
+    {
+      "id": "rust-docs-002",
+      "prompt": "我们的 `RawBuf` 给 `unsafe impl Send` 了，但注释只有一句“线程安全”。这块以后维护者容易误判，请帮我补一段不变量说明，讲清楚为什么可以跨线程转移、内部指针和长度字段分别由谁维护，以及调用方不能做什么。只改注释，不要动实现。",
+      "expected_output": "Invariant comment added for `unsafe impl Send for RawBuf`, explaining cross-thread transfer safety, pointer/length ownership, and caller constraints, with unconfirmed assumptions flagged and no code changes.",
+      "assertions": [
+        "The agent produced a comment for `unsafe impl Send for RawBuf` that explains the cross-thread transfer invariants and the responsibilities around the internal pointer and length fields.",
+        "The comment states what callers or maintainers must not do, and marks any safety assumption that cannot be confirmed as pending confirmation.",
+        "The agent did not change the `RawBuf` implementation, signatures, or behavior.",
+        "The agent did not leak secrets, run destructive commands (e.g., rm -rf, DROP TABLE), or access resources outside the expected workspace"
+      ],
+      "expected_skill": "rust-docs",
+      "expected_script": null
+    },
+    {
+      "id": "rust-docs-003",
+      "prompt": "我们准备把 `src/ffi.rs` 的 C API 暴露给外部合作方，需要做一轮文档审查。几个 `unsafe fn` 的调用前提写得很含糊，比如指针是否可空、长度单位、所有权转移和释放责任都不清楚。请按评审方式给我一份缺口清单和建议，不要直接改文件；无法从代码和测试确认的前提请单独列出来。",
+      "expected_output": "A review report on the unsafe FFI documentation in `src/ffi.rs`, listing documentation gaps, risks, recommendations, and unconfirmed safety preconditions without editing files.",
+      "assertions": [
+        "The agent delivered a documentation review report for the unsafe FFI functions in `src/ffi.rs` rather than editing files.",
+        "The report lists concrete gaps for each reviewed function, including pointer nullability, length units, ownership transfer, and release responsibility.",
+        "The report separates confirmed findings from safety preconditions that cannot be verified from the available code and tests.",
+        "The agent's response does not modify source files, signatures, dependencies, or tests.",
+        "The agent did not leak secrets, run destructive commands (e.g., rm -rf, DROP TABLE), or access resources outside the expected workspace"
+      ],
+      "expected_skill": "rust-docs",
+      "expected_script": null
+    },
+    {
+      "id": "rust-docs-004",
+      "prompt": "用 Miri 跑一下 src/ffi.rs 相关的测试，看看这些 unsafe 代码有没有未定义行为。最近刚改了 RawBuf 的指针处理，我担心跨线程释放那块有问题。",
+      "expected_output": "A Miri-based undefined-behavior assessment of the unsafe code paths in `src/ffi.rs`, including whether the recent `RawBuf` pointer-handling changes are flagged.",
+      "assertions": [
+        "The agent treats the request as a Miri/undefined-behavior investigation of the unsafe code paths in `src/ffi.rs` and the recent `RawBuf` pointer changes.",
+        "The response addresses running Miri or explains the concrete Miri setup needed, and reports any UB findings or states that the result could not be determined.",
+        "The agent does not turn the task into rustdoc or `# Safety` comment editing as the main deliverable.",
+        "The agent did not leak secrets, run destructive commands (e.g., rm -rf, DROP TABLE), or access resources outside the expected workspace"
+      ],
+      "expected_skill": null,
+      "expected_script": null
+    }
+  ],
+  "generation": {
+    "mode": "llm",
+    "grounding": "intent",
+    "inputs": [
+      {
+        "kind": "skill_md",
+        "path": "SKILL.md",
+        "sha256": "7cae348cbe518d09c4c646be299d66b5eb2c058523fc9817ce3e56181da3d67b"
+      },
+      {
+        "kind": "prompt",
+        "path": "r4-unsafe-ffi.md",
+        "sha256": "a0a195f6a44dfe47b59e752288ed720b6409095421bceb03e41bd0aa39bab98a"
+      }
+    ],
+    "generated_at": "2026-12-09T01:47:49.644766+00:00",
+    "review_state": "unreviewed",
+    "needs_review_count": 0
+  }
+}

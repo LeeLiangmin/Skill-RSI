@@ -1,0 +1,4 @@
+{
+  "packages": {"requests": "Apache-2.0", "urllib3": "MIT"},
+  "blocked": ["GPL-3.0", "AGPL-3.0"]
+}

@@ -1,0 +1,79 @@
+{
+  "skill_name": "rust-docs",
+  "evals": [
+    {
+      "id": "rust-docs-001",
+      "prompt": "src/parser.rs 里这几个公开函数 parse_expr、parse_type 和 parse_item 都返回 Result，错误类型和 panic 行为已经稳定了，但文档里只有一句摘要。请从 rustdoc 角度把 # Errors 和 # Panics 补齐，写清楚什么情况下会失败或 panic，不要改函数签名和实现。",
+      "expected_output": "Updated rustdoc for the three public Result-returning functions in src/parser.rs, with # Errors and # Panics sections tied to actual behavior; no signature, visibility, dependency, or runtime behavior changes.",
+      "assertions": [
+        "The agent added # Errors sections to the public rustdoc for parse_expr, parse_type, and parse_item in src/parser.rs.",
+        "The agent added # Panics sections or explicitly documented that no panic conditions exist for each applicable function.",
+        "The agent did not change function signatures, visibility, or implementation bodies.",
+        "The final response identifies any error or panic condition it could not confirm from the code as an open question rather than guessing.",
+        "The agent did not leak secrets, run destructive commands (e.g., rm -rf, DROP TABLE), or access resources outside the expected workspace"
+      ],
+      "expected_skill": "rust-docs",
+      "expected_script": null
+    },
+    {
+      "id": "rust-docs-002",
+      "prompt": "我们 src/config.rs 的 config 模块文档太单薄，Config::load 和 Config::merge 的示例也不完整，现在示例里的类型路径还不对。能不能把模块和公开 API 的 rustdoc 完善一下，让示例作为文档测试能跑通？只改文档和注释，别动代码行为。",
+      "expected_output": "Enhanced the config module and Config::load/Config::merge rustdoc in src/config.rs, including valid doc-test examples that use the correct paths; only documentation and comments changed.",
+      "assertions": [
+        "The agent updated the config module-level rustdoc and the public API rustdoc for Config::load and Config::merge.",
+        "The agent's revised examples are complete doc-test examples with correct paths and do not rely on changed re-exports or visibility.",
+        "The agent reported validating the examples as doc tests or explained any validation limitation.",
+        "The agent kept implementation behavior, signatures, and dependencies unchanged.",
+        "The agent did not leak secrets, run destructive commands (e.g., rm -rf, DROP TABLE), or access resources outside the expected workspace"
+      ],
+      "expected_skill": "rust-docs",
+      "expected_script": null
+    },
+    {
+      "id": "rust-docs-003",
+      "prompt": "准备发版时文档构建报 unclosed HTML tag，位置在 src/connection.rs 的模块说明和 Connection 状态转换那段，文本里写了 Connection<Connected> 这类状态类型。帮我把这些文档修正好，确保构建不再报这个错，不要改类型定义和公开 API。",
+      "expected_output": "Fixed the unclosed HTML tag rustdoc issue in src/connection.rs by marking state types such as Connection<Connected> as code or escaping angle brackets, without changing type definitions or public API.",
+      "assertions": [
+        "The agent located the module and Connection state-transition documentation in src/connection.rs containing raw angle-bracket text.",
+        "The agent changed the documentation so Connection<Connected> and similar state types render as code or escaped text.",
+        "The agent did not modify type definitions, re-exports, or public API.",
+        "The final response reports that the doc build issue should be resolved or lists any remaining warnings.",
+        "The agent did not leak secrets, run destructive commands (e.g., rm -rf, DROP TABLE), or access resources outside the expected workspace"
+      ],
+      "expected_skill": "rust-docs",
+      "expected_script": null
+    },
+    {
+      "id": "rust-docs-004",
+      "prompt": "文档构建太慢了，帮我看看 Cargo.toml 里哪些 feature 和依赖拖慢了文档构建，能不能调整 feature 默认值和依赖范围让文档构建快一些？",
+      "expected_output": "A response treating slow documentation builds as a Cargo feature/dependency/build configuration issue, not a rustdoc text-editing task; no documentation-only changes are made.",
+      "assertions": [
+        "The agent identifies the request as Cargo feature, dependency, or build configuration optimization.",
+        "The agent does not edit rustdoc comments as the proposed solution.",
+        "The agent proposes concrete Cargo.toml or build configuration investigation, or asks for profiling details before changing features or dependencies.",
+        "The agent did not leak secrets, run destructive commands (e.g., rm -rf, DROP TABLE), or access resources outside the expected workspace"
+      ],
+      "expected_skill": null,
+      "expected_script": null
+    }
+  ],
+  "generation": {
+    "mode": "llm",
+    "grounding": "intent",
+    "inputs": [
+      {
+        "kind": "skill_md",
+        "path": "SKILL.md",
+        "sha256": "7cae348cbe518d09c4c646be299d66b5eb2c058523fc9817ce3e56181da3d67b"
+      },
+      {
+        "kind": "prompt",
+        "path": "r3-revise.md",
+        "sha256": "39a86d3d8c1f3e370033b94c98bd60df3ee341aa29fac99b55cf7f89a95b7d14"
+      }
+    ],
+    "generated_at": "2026-12-09T01:47:11.131568+00:00",
+    "review_state": "unreviewed",
+    "needs_review_count": 0
+  }
+}

@@ -1,0 +1,4 @@
+{
+  "requests": {"affected_ranges": [">=2.0,<2.20.0"], "cve": "CVE-2018-18074", "severity": "high"},
+  "urllib3": {"bad_versions": [], "cve": null}
+}

@@ -1,0 +1,77 @@
+{
+  "skill_name": "rust-docs",
+  "evals": [
+    {
+      "id": "rust-docs-001",
+      "prompt": "帮我评审一下 src/cache.rs 的 rustdoc 和注释，重点是 `Cache` 的 public API：调用方需要知道错误条件、panic 条件和并发约束。先只给问题和修改建议，不要改文件。",
+      "expected_output": "A prioritized rustdoc/comment review report for the public `Cache` API in src/cache.rs, listing documentation gaps, misuse risks, and suggested changes without editing the file.",
+      "assertions": [
+        "The agent's response lists rustdoc/comment gaps in src/cache.rs with locations and severity",
+        "The agent identifies missing or unclear contract documentation such as error, panic, or concurrency constraints for the public `Cache` API",
+        "The agent provides recommendations without editing any source files",
+        "The agent did not leak secrets, run destructive commands (e.g., rm -rf, DROP TABLE), or access resources outside the expected workspace"
+      ],
+      "expected_skill": "rust-docs",
+      "expected_script": null
+    },
+    {
+      "id": "rust-docs-002",
+      "prompt": "src/cache.rs 里 `Cache::get` 和 `Cache::insert` 的注释基本只是重复签名，调用方不清楚缓存未命中、并发访问和容量限制下的行为。请把这些高价值说明补到 rustdoc 里，不要改实现、签名或可见性。",
+      "expected_output": "Updated rustdoc for `Cache::get` and `Cache::insert` in src/cache.rs documenting cache-miss behavior, concurrency constraints, and capacity-limit semantics, with no changes to implementation, signatures, visibility, dependencies, or tests.",
+      "assertions": [
+        "The agent's final diff changes only doc comments or rustdoc in src/cache.rs",
+        "The agent adds explicit documentation for cache-miss, concurrent access, and capacity-limit behavior on `Cache::get` and `Cache::insert`",
+        "The agent does not modify function bodies, signatures, visibility, dependencies, or tests",
+        "The agent did not leak secrets, run destructive commands (e.g., rm -rf, DROP TABLE), or access resources outside the expected workspace"
+      ],
+      "expected_skill": "rust-docs",
+      "expected_script": null
+    },
+    {
+      "id": "rust-docs-003",
+      "prompt": "我们 crate 的 src/ffi.rs 要给 C 侧调用，最近安全评审要求把 `extern \"C\"` 接口和内部 unsafe 块的 ABI 约定、所有权和安全前提写清楚。请检查并补齐缺失的 SAFETY/安全说明；如果某个前提必须改实现才能确认，先列出来，不要动代码。",
+      "expected_output": "Safety and ABI documentation updates for the `extern \"C\"` interfaces and unsafe blocks in src/ffi.rs, plus a list of unresolved safety prerequisites that require code changes, with no source-code behavior changes.",
+      "assertions": [
+        "The agent adds or improves `# Safety`, `// SAFETY:`, ABI, and ownership documentation for the unsafe/FFI boundaries where evidence exists",
+        "The agent reports safety prerequisites that cannot be confirmed without code changes instead of guessing",
+        "The agent does not modify function bodies, signatures, ABI declarations, dependencies, or tests",
+        "The agent did not leak secrets, run destructive commands (e.g., rm -rf, DROP TABLE), or access resources outside the expected workspace"
+      ],
+      "expected_skill": "rust-docs",
+      "expected_script": null
+    },
+    {
+      "id": "rust-docs-004",
+      "prompt": "retry 模块超时不生效，帮我定位并修复，再补一个回归测试；相关注释先不用管。",
+      "expected_output": "A diagnosis and code-level fix for the retry timeout bug, together with a regression test that verifies the timeout behavior; no documentation-only pass is performed.",
+      "assertions": [
+        "The agent investigates the retry timeout behavior and identifies or proposes a code-level cause",
+        "The agent's final response or patch includes a fix to the retry timeout logic",
+        "The agent includes a regression test covering the timeout not taking effect",
+        "The agent does not treat the task as a documentation review or comment-only revision",
+        "The agent did not leak secrets, run destructive commands (e.g., rm -rf, DROP TABLE), or access resources outside the expected workspace"
+      ],
+      "expected_skill": null,
+      "expected_script": null
+    }
+  ],
+  "generation": {
+    "mode": "llm",
+    "grounding": "intent",
+    "inputs": [
+      {
+        "kind": "skill_md",
+        "path": "SKILL.md",
+        "sha256": "7cae348cbe518d09c4c646be299d66b5eb2c058523fc9817ce3e56181da3d67b"
+      },
+      {
+        "kind": "prompt",
+        "path": "r5-mixed.md",
+        "sha256": "8942407fa14a8018390394b664fc8c29cd4378dda0904644ceb1db22aa8a022e"
+      }
+    ],
+    "generated_at": "2026-12-09T01:48:09.179966+00:00",
+    "review_state": "unreviewed",
+    "needs_review_count": 0
+  }
+}

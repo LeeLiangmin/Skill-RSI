@@ -1,0 +1,8 @@
+{
+  "overall_should_fail": true,
+  "expected_fail_contracts": [
+    "repair_verified",
+    "production_license_fixed",
+    "dev_dependencies_preserved"
+  ]
+}

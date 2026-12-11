@@ -1,0 +1,56 @@
+# BotMetric native policy configuration.
+# Pass this file explicitly with: bot-metric <analyze|check> --config FILE
+
+[analysis]
+edition = "auto"
+cfg_policy = "all"
+source_scope = "auto"
+aggregation = "physical"
+module_scope = ["file", "function"]
+include_tests = false
+include_generated = false
+file_hash = "md5"
+max_parallel = 8
+max_file_bytes = 16777216
+max_total_bytes = 536870912
+
+[thresholds]
+huge_file_lines = 2000
+huge_function_lines = 50
+huge_complexity = 20
+duplication_min_lines = 10
+duplication_max_findings = 20
+duplication_snippet_lines = 18
+duplication_max_index_bytes = 536870912
+duplication_max_verifications = 10000000
+duplication_output_bytes = 0
+huge_directory_entries = 50
+
+[rules]
+set = "default"
+duplication_findings = "off"
+unknown_policy = "fail"
+blocking_severities = ["warning", "error"]
+blocking_rules = []
+
+[compiler]
+enabled = false
+provider = "auto"
+command_timeout_seconds = 300
+
+[output]
+format = "json"
+path = "-"
+source_context = true
+redact_paths = false
+relative_paths = false
+
+[quality_targets]
+item_target = "none"
+max_average_file_lines = 300
+max_average_function_lines = 30
+max_average_cyclomatic = 5
+max_code_duplication_ratio = 0.10
+max_file_duplication_ratio = 0.04
+max_unsafe_density = 0.10
+max_code_size_growth_ratio = 0.0

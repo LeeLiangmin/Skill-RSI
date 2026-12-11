@@ -1,0 +1,77 @@
+{
+  "skill_name": "rust-metric",
+  "evals": [
+    {
+      "id": "holdout-trig-01",
+      "expected_skill": "rust-metric",
+      "prompt": "想评估 payment crate 里有多少超长函数和高复杂度函数，以及 unsafe 用得多不多，先别改代码。只看 workspace 里的 payment 这个 package，测试代码也算进去，最后给我一份度量摘要。",
+      "source": "skilleval:r1-analyze/rust-metric-002"
+    },
+    {
+      "id": "holdout-trig-02",
+      "expected_skill": "rust-metric",
+      "prompt": "我们想在 CI 里加一道 Rust 代码度量门禁：平均函数行数超过 30、圈复杂度超过 5 就让流水线失败。项目在 /work/payments，仓库根目录有 Cargo.toml，暂时只看 crates/core 这个 package。帮我把这两个阈值落到配置里，然后用 bot-metric 按这个门禁实跑一次，告诉我这次到底会不会被卡住、卡在哪些函数上。",
+      "source": "skilleval:r2-gate/rust-metric-001"
+    },
+    {
+      "id": "holdout-trig-03",
+      "expected_skill": "rust-metric",
+      "prompt": "我们有个 Rust crate 要进主干，CI 里的度量结果 JSON 显示 status 是 partial，gate 那块也没给通过。团队有人觉得“没报 blocking finding 就算过了”。我想确认：partial 到底能不能当检查通过？如果不可以，报告里应该怎么表述缺口、后续还要补什么才能做门禁判断？",
+      "source": "skilleval:r3-explain/rust-metric-003"
+    },
+    {
+      "id": "holdout-trig-04",
+      "expected_skill": "rust-metric",
+      "prompt": "用 bot-metric 给这个 workspace 里的 core crate 建一份度量基线吧，manifest 在 /work/proj/Cargo.toml，包名是 core-metric-core，只跑这个 package。后面每次发版我都想拿这份基线比代码规模的增长。",
+      "source": "skilleval:r4-baseline/rust-metric-001"
+    },
+    {
+      "id": "holdout-trig-05",
+      "expected_skill": "rust-metric",
+      "prompt": "请帮我检查一下 /home/li/workspace/order-service 这个 Rust 项目：Cargo.toml 在仓库根目录，只分析 order-core 包的 lib target。我想看整体规模、超长函数、圈复杂度、重复代码和 unsafe 使用情况，用来判断这次迭代是否达到质量目标。检查后给我一份中文 Markdown 报告，先不要改任何源码。",
+      "source": "skilleval:r5-report/rust-metric-001"
+    },
+    {
+      "id": "holdout-trig-06",
+      "expected_skill": "rust-metric",
+      "prompt": "CI 产物里只剩一份原始度量 JSON：/data/ci/payments-service/metrics/analyze-2025-06-18.json。代码扫描平台需要 SARIF，同时我们内部还要保留原始 JSON。请先确认这份结果的工具、schema 和状态是否有效，再生成平台投影和一份简短中文摘要，说明门禁状态和主要 warning；如果当前工具能力不支持 SARIF 投影，就直接说明原因，不要伪造文件。",
+      "source": "skilleval:r5-report/rust-metric-003"
+    },
+    {
+      "id": "holdout-trig-07",
+      "expected_skill": "rust-metric",
+      "prompt": "上周跑的那次度量 JSON 还留在 artifacts/2025-03-04/analysis.json 里，当时忘了生成 Markdown。能不能基于这份 JSON 重新出一份中文报告？主要是给周会用，想看到规模、复杂度、重复这几类的摘要和全部 warning，具体问题细节留在报告里就行。",
+      "source": "skilleval:r6-fix/rust-metric-003"
+    },
+    {
+      "id": "holdout-trig-08",
+      "expected_skill": "rust-artifact-size",
+      "prompt": "我们一个 Rust 服务的 release 二进制从 18MB 涨到 24MB，发布包体积快超限了。帮我定位一下主要是哪些依赖或编译选项把产物体积撑大的；我关心的是发布包大小，不是源码复杂度。",
+      "source": "skilleval:r3-explain/rust-metric-004"
+    },
+    {
+      "id": "holdout-trig-09",
+      "expected_skill": "rust-supply-chain",
+      "prompt": "帮我扫一下 /home/li/workspace/payments-service/Cargo.lock，看看依赖里有没有 RustSec 已披露漏洞、GPL/AGPL 这类不合规许可证，再列一下重复依赖可能带来的产物体积风险。我要一份依赖安全与许可证清单，给合规评审用。",
+      "source": "skilleval:r5-report/rust-metric-004"
+    },
+    {
+      "id": "holdout-trig-10",
+      "expected_skill": "rust-coding",
+      "prompt": "帮我在 src/router.rs 里实现一个令牌桶限流中间件，按 IP 维度限流，桶容量和补充速率从配置文件里读，顺便把主要路径的单元测试补上。",
+      "source": "skilleval:r6-fix/rust-metric-004"
+    },
+    {
+      "id": "holdout-trig-11",
+      "expected_skill": "rust-coverage",
+      "prompt": "统计一下 gateway 包的测试行覆盖率和分支覆盖率，找出覆盖率最低的几个模块，出一份覆盖率报告。",
+      "source": "hand"
+    },
+    {
+      "id": "holdout-trig-12",
+      "expected_skill": "rust-docs",
+      "prompt": "给 src/codec.rs 里公开的结构体和 unsafe 函数补齐中文 rustdoc，unsafe 函数要写 Safety 小节。",
+      "source": "hand"
+    }
+  ]
+}

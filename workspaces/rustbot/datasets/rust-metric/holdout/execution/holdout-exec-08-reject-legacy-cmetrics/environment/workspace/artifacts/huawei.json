@@ -1,0 +1,11 @@
+{
+  "tool": "cmetrics",
+  "version": "3.2",
+  "files": [
+    {
+      "name": "src/lib.rs",
+      "cc_max": 26,
+      "loc": 120
+    }
+  ]
+}

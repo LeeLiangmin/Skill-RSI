@@ -1,0 +1,13 @@
+[project]
+name = 'demo-app'
+version = '0.1.0'
+dependencies = [
+  'requests==2.31.0',
+  'copyleft-prod==1.4.0',
+]
+
+[project.optional-dependencies]
+dev = [
+  'pytest==7.4.0',
+  'copyleft-dev==0.9.0',
+]

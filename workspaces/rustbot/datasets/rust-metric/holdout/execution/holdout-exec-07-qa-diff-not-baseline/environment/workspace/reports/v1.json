@@ -1,0 +1,10 @@
+{
+  "tool": "bot-metric",
+  "status": "complete",
+  "metrics": [
+    {
+      "id": "average_cyclomatic",
+      "value": 4.1
+    }
+  ]
+}

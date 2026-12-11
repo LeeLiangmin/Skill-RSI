@@ -2,7 +2,7 @@
   "skill_name": "rust-docs",
   "skill_pack": "engineer-pack",
   "skill_type": "knowledge",
-  "sibling_competitors": ["rust-coding", "rust-test", "rust-clippy"],
+  "sibling_competitors": ["rust-coding", "rust-test", "rust-clippy", "rust-miri", "rust-expand"],
   "required_anchors": [
     "unimplemented!()",
     "TODO(confirm)",

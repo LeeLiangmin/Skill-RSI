@@ -1,0 +1,53 @@
+# rust-metric workflow configuration.
+# Only policy_config_path is passed to bot-metric --config. Other fields are
+# consumed by the workflow script and are never passed to BotMetric TOML.
+
+[tool]
+command = "bot-metric"
+policy_config_path = "bot-metric.toml"
+
+[input]
+# Set exactly one of manifest_path, file, or path. An empty path means '.'.
+manifest_path = "Cargo.toml"
+file = ""
+path = "."
+package = "payments"
+target = ""
+features = []
+all_features = false
+no_default_features = false
+include_tests = false
+include_generated = false
+scope = "auto"
+aggregation = "physical"
+resolve_modules = false
+item = []
+item_at = ""
+item_relation = "" # self | lexical-children | direct-members | direct-impls | descendants
+edition = ""
+cfg = []
+extern = []
+library_path = []
+
+[run]
+# analyze observes metrics; check applies the blocking policy.
+mode = "check"
+preflight = true
+resume = false
+skip_preflight = false
+timeout_seconds = 0
+cache_dir = "" # optional BotMetric analysis cache directory
+
+[artifacts]
+run_root = ".bot-metric/runs"
+json_path = "bot-metric-report.json"
+summary_path = "summary.json"
+metadata_path = "execution-metadata.json"
+log_path = "bot-metric-output.log"
+report_path = "report.md"
+sarif_path = ""
+schema_path = ".rust-metric/analysis-report-contract.json"
+
+[baseline]
+mode = "none" # none | create | compare
+path = ""

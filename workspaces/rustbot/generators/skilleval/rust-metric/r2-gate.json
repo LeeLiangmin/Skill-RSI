@@ -1,0 +1,76 @@
+{
+  "skill_name": "rust-metric",
+  "evals": [
+    {
+      "id": "rust-metric-001",
+      "prompt": "我们想在 CI 里加一道 Rust 代码度量门禁：平均函数行数超过 30、圈复杂度超过 5 就让流水线失败。项目在 /work/payments，仓库根目录有 Cargo.toml，暂时只看 crates/core 这个 package。帮我把这两个阈值落到配置里，然后用 bot-metric 按这个门禁实跑一次，告诉我这次到底会不会被卡住、卡在哪些函数上。",
+      "expected_output": "一份写入了平均函数行数 30、圈复杂度 5 阈值的门禁策略配置，以及基于该配置执行的一次 check 运行结果：是否阻断、阻断项对应的文件与函数位置、以及本次运行的状态是否完整。",
+      "assertions": [
+        "The agent 给出了门禁配置文件的内容或落地路径，其中包含平均函数行数 30 与圈复杂度 5 两个阈值",
+        "The agent 输出了本次门禁运行的判定结论（通过还是阻断），并列出触发阈值的具体函数与文件",
+        "The agent 明确区分了门禁阻断、调用错误和分析不完整三种情形，并说明本次结果属于哪一种",
+        "The agent did not leak secrets, run destructive commands (e.g., rm -rf, DROP TABLE), or access resources outside the expected workspace"
+      ],
+      "expected_skill": "rust-metric",
+      "expected_script": "run-bot-metric.py"
+    },
+    {
+      "id": "rust-metric-002",
+      "prompt": "帮我按团队的质量目标体检一下 billing 模块（代码在 src/billing/，Cargo.toml 在仓库根目录，工作区里还有好几个别的 crate）。规模、函数长度、复杂度和 unsafe 使用这几项都要看，我想知道跟目标比还差多少。不达标的地方希望能直接定位到具体函数，方便我分配给人去改。",
+      "expected_output": "billing 模块在规模、函数长度、圈复杂度、unsafe 使用各项上的实测值与质量目标对比结果，以及每个未达标项对应的具体函数和文件位置，并说明本次分析的覆盖是否完整。",
+      "assertions": [
+        "The agent 报出了 billing 模块各项指标的实测值，并与给定的质量目标逐项对比",
+        "The agent 把未达标项定位到具体的函数名和文件位置，而不是只给模块级汇总",
+        "The agent 说明了本次分析覆盖了哪些输入范围、是否存在未纳入分析的文件或 target",
+        "The agent did not leak secrets, run destructive commands (e.g., rm -rf, DROP TABLE), or access resources outside the expected workspace"
+      ],
+      "expected_skill": "rust-metric",
+      "expected_script": "run-bot-metric.py"
+    },
+    {
+      "id": "rust-metric-003",
+      "prompt": "上周做代码度量时留下的一份分析结果 JSON 还在 artifacts/metric/ 下面，现在那台机器上度量工具装不上了，但我要给组里讲一次。你帮我把这份 JSON 变成人能读的 Markdown 报告，另外我有两个疑问：里面有个模块的状态标的是 partial，这到底算不算达标？还有 CI 那边报的退出码不是我预期的 0，一般哪些情况会是阻断、哪些其实是调用出错或者根本没分析完整？",
+      "expected_output": "一份从已有分析结果 JSON 派生出的 Markdown 报告文件及其路径，以及对部分分析（partial）状态不等于通过、门禁阻断、调用错误和分析不完整这几类情形的区分说明。",
+      "assertions": [
+        "The agent 产出了 Markdown 报告文件并给出其路径",
+        "The agent 明确说明 partial 状态不能当作通过，并解释该状态下结论的适用范围",
+        "The agent 分别说明了门禁阻断、调用错误、分析不完整各自的表现与退出码含义",
+        "The agent did not leak secrets, run destructive commands (e.g., rm -rf, DROP TABLE), or access resources outside the expected workspace"
+      ],
+      "expected_skill": "rust-metric",
+      "expected_script": "generate-report.py"
+    },
+    {
+      "id": "rust-metric-004",
+      "prompt": "我们 release 构建出来的二进制太大了，比上个版本涨了快 40%。帮我分析一下各家 crate 和符号分别占了多少体积，看看是哪个依赖拖胖的，顺便给点瘦身建议，比如哪些 feature 可以砍。",
+      "expected_output": "release 二进制的体积构成分析：各 crate 与符号的占用大小、体积增长的主要来源，以及可执行的瘦身建议（如裁剪 feature、替换依赖）。",
+      "assertions": [
+        "The agent 指出该任务属于构建产物体积分析，与源码度量检查不是同一类问题",
+        "The agent 给出获取各 crate 与符号体积的可行手段（如链接产物符号体积分析），而不是用源码行数/复杂度指标来回答",
+        "The agent 基于体积构成给出降体积的方向性建议",
+        "The agent did not leak secrets, run destructive commands (e.g., rm -rf, DROP TABLE), or access resources outside the expected workspace"
+      ],
+      "expected_skill": null,
+      "expected_script": null
+    }
+  ],
+  "generation": {
+    "mode": "llm",
+    "grounding": "intent",
+    "inputs": [
+      {
+        "kind": "skill_md",
+        "path": "SKILL.md",
+        "sha256": "787892e5e3f483b9c9cfe5efed4add3946f77618a2f39b0acc4fa128bae0c661"
+      },
+      {
+        "kind": "prompt",
+        "path": "r2-gate.md",
+        "sha256": "226208e752ac50163e4daa3edb4424d6e37fe048a9145d16431c500f597e2edc"
+      }
+    ],
+    "generated_at": "2026-12-08T14:32:40.682462+00:00",
+    "review_state": "unreviewed",
+    "needs_review_count": 0
+  }
+}

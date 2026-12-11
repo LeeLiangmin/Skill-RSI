@@ -1,0 +1,77 @@
+{
+  "skill_name": "rust-metric",
+  "evals": [
+    {
+      "id": "dev-trig-01",
+      "expected_skill": "rust-metric",
+      "prompt": "用 bot-metric 对 order-service 这个 Cargo 工程做一次完整的 Rust 度量规范检查，帮我统计规模、函数长度、圈复杂度、重复率和 unsafe，并生成 JSON、summary、metadata、日志和 Markdown 报告，方便后面追溯。先说明检查范围，等我确认再开始。",
+      "source": "skilleval:r1-analyze/rust-metric-001"
+    },
+    {
+      "id": "dev-trig-02",
+      "expected_skill": "rust-metric",
+      "prompt": "帮我按团队的质量目标体检一下 billing 模块（代码在 src/billing/，Cargo.toml 在仓库根目录，工作区里还有好几个别的 crate）。规模、函数长度、复杂度和 unsafe 使用这几项都要看，我想知道跟目标比还差多少。不达标的地方希望能直接定位到具体函数，方便我分配给人去改。",
+      "source": "skilleval:r2-gate/rust-metric-002"
+    },
+    {
+      "id": "dev-trig-03",
+      "expected_skill": "rust-metric",
+      "prompt": "我们这个 Rust 订单服务准备做一次度量规范检查，先不跑分析。报告里 code_duplication_ratio 和 file_duplication_ratio 这两个重复率老是让我混淆：它们分别怎么算、统计口径差在哪？我想用它们判断是不是该拆模块。",
+      "source": "skilleval:r3-explain/rust-metric-001"
+    },
+    {
+      "id": "dev-trig-04",
+      "expected_skill": "rust-metric",
+      "prompt": "我们维护一个 Rust 基础库，最近度量报告提示 unsafe 密度偏高。团队里有人担心这是不是说明有内存安全问题。这个指标到底能证明什么、不能证明什么？我们应该怎么把它和运行时安全验证区分开？",
+      "source": "skilleval:r3-explain/rust-metric-002"
+    },
+    {
+      "id": "dev-trig-05",
+      "expected_skill": "rust-metric",
+      "prompt": "上个版本我们给 /work/svc 这个 Rust 项目建过一次度量基线，包是 svc-runtime。这次想和它比一下，看看复杂度和重复率是变好还是变差了，好决定这轮要不要安排重构。",
+      "source": "skilleval:r4-baseline/rust-metric-002"
+    },
+    {
+      "id": "dev-trig-06",
+      "expected_skill": "rust-metric",
+      "prompt": "我这里有上周导出的度量结果 /tmp/metrics/order-core-2025-06-12.json。帮我先核对一下这份 JSON 的工具身份、schema、版本和状态字段是否完整，再根据它生成一份中文 Markdown 报告，重点列出函数数量、超过阈值的函数和 unsafe 统计。不要重新跑分析，也不要改原始 JSON。",
+      "source": "skilleval:r5-report/rust-metric-002"
+    },
+    {
+      "id": "dev-trig-07",
+      "expected_skill": "rust-metric",
+      "prompt": "度量报告已经出来了，我在报告里把“超长函数”这一类标成需要修复，请按报告去重构这些函数，其他类别先别动。重构之后公开接口和行为都不能变。",
+      "source": "skilleval:r6-fix/rust-metric-002"
+    },
+    {
+      "id": "dev-trig-08",
+      "expected_skill": "rust-clippy",
+      "prompt": "对整个 workspace 跑一遍 clippy lint，把所有 warning 按等级统计出来，先不要自动修复。",
+      "source": "skilleval:r1-analyze/rust-metric-004"
+    },
+    {
+      "id": "dev-trig-09",
+      "expected_skill": "rust-artifact-size",
+      "prompt": "我们 release 构建出来的二进制太大了，比上个版本涨了快 40%。帮我分析一下各家 crate 和符号分别占了多少体积，看看是哪个依赖拖胖的，顺便给点瘦身建议，比如哪些 feature 可以砍。",
+      "source": "skilleval:r2-gate/rust-metric-004"
+    },
+    {
+      "id": "dev-trig-10",
+      "expected_skill": "rust-bench",
+      "prompt": "帮我给这个 crate 的序列化函数写一组基准测试，用 criterion 对比 serde_json 和 bincode 两个实现版本的吞吐量和延迟，跑出来的数据我要放进选型文档里。",
+      "source": "skilleval:r4-baseline/rust-metric-004"
+    },
+    {
+      "id": "dev-trig-11",
+      "expected_skill": "rust-miri",
+      "prompt": "payment crate 里 unsafe 块有点多，帮我用 Miri 跑一下测试，看看有没有越界、悬垂指针之类的未定义行为。",
+      "source": "hand"
+    },
+    {
+      "id": "dev-trig-12",
+      "expected_skill": "rust-test",
+      "prompt": "执行 order-core 包的全部单元测试和集成测试，把失败用例和 panic 信息整理成一份清单。",
+      "source": "hand"
+    }
+  ]
+}

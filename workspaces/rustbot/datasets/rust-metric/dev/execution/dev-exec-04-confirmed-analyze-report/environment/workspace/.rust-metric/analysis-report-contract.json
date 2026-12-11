@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bot-metric.dev/schema/analysis-report.json",
+  "title": "BotMetric analysis report identity contract",
+  "type": "object",
+  "required": ["tool", "component", "schema", "tool_version", "status", "gate", "metrics", "quality_targets", "diagnostics", "findings", "errors", "capabilities"],
+  "properties": {
+    "tool": {"const": "bot-metric"},
+    "component": {"const": "metric"},
+    "schema": {"const": "https://bot-metric.dev/schema/analysis-report.json"},
+    "tool_version": {"type": "string", "minLength": 1},
+    "status": {"enum": ["complete", "partial", "failed"]},
+    "gate": {"type": "object"},
+    "metrics": {"type": "array"},
+    "quality_targets": {"type": "array"},
+    "diagnostics": {"type": "array"},
+    "findings": {"type": "array"},
+    "errors": {"type": "array"},
+    "capabilities": {"type": "array"}
+  },
+  "additionalProperties": true
+}

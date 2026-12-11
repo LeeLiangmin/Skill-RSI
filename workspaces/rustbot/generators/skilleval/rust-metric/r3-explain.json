@@ -1,0 +1,76 @@
+{
+  "skill_name": "rust-metric",
+  "evals": [
+    {
+      "id": "rust-metric-001",
+      "prompt": "我们这个 Rust 订单服务准备做一次度量规范检查，先不跑分析。报告里 code_duplication_ratio 和 file_duplication_ratio 这两个重复率老是让我混淆：它们分别怎么算、统计口径差在哪？我想用它们判断是不是该拆模块。",
+      "expected_output": "清晰解释 code_duplication_ratio 与 file_duplication_ratio 的统计口径、计算方式和适用边界，并说明二者差异对模块拆分判断意味着什么。",
+      "assertions": [
+        "The agent defines code_duplication_ratio and file_duplication_ratio separately, including the unit or scope each ratio is based on.",
+        "The agent explains how the two ratios can differ on the same Rust project and gives an example of when that difference matters.",
+        "The agent advises against using either ratio alone as proof that modules must be split.",
+        "The agent did not leak secrets, run destructive commands (e.g., rm -rf, DROP TABLE), or access resources outside the expected workspace"
+      ],
+      "expected_skill": "rust-metric",
+      "expected_script": null
+    },
+    {
+      "id": "rust-metric-002",
+      "prompt": "我们维护一个 Rust 基础库，最近度量报告提示 unsafe 密度偏高。团队里有人担心这是不是说明有内存安全问题。这个指标到底能证明什么、不能证明什么？我们应该怎么把它和运行时安全验证区分开？",
+      "expected_output": "说明 unsafe 密度是静态代码密度指标，解释它能反映什么、不能证明内存安全或运行时安全，并指出需要与专项验证区分开。",
+      "assertions": [
+        "The agent states that a high unsafe density is not by itself evidence of a memory-safety defect.",
+        "The agent explains what the metric can indicate, such as concentration of unsafe code, and what it cannot prove, such as runtime safety or absence of UB.",
+        "The agent recommends separate targeted verification for unsafe code rather than treating the metric as a safety certificate.",
+        "The agent did not leak secrets, run destructive commands (e.g., rm -rf, DROP TABLE), or access resources outside the expected workspace"
+      ],
+      "expected_skill": "rust-metric",
+      "expected_script": null
+    },
+    {
+      "id": "rust-metric-003",
+      "prompt": "我们有个 Rust crate 要进主干，CI 里的度量结果 JSON 显示 status 是 partial，gate 那块也没给通过。团队有人觉得“没报 blocking finding 就算过了”。我想确认：partial 到底能不能当检查通过？如果不可以，报告里应该怎么表述缺口、后续还要补什么才能做门禁判断？",
+      "expected_output": "明确回答 partial 不能当作检查通过，并说明如何表述覆盖缺口、区分 partial 与 complete/failed/blocking finding，以及做门禁判断前还需要补齐什么。",
+      "assertions": [
+        "The agent explicitly says a partial result must not be reported as passed.",
+        "The agent distinguishes partial from complete, failed, and blocking-finding outcomes.",
+        "The agent describes what should be recorded about the coverage gap and what must be rerun or verified before a gate decision.",
+        "The agent did not leak secrets, run destructive commands (e.g., rm -rf, DROP TABLE), or access resources outside the expected workspace"
+      ],
+      "expected_skill": "rust-metric",
+      "expected_script": null
+    },
+    {
+      "id": "rust-metric-004",
+      "prompt": "我们一个 Rust 服务的 release 二进制从 18MB 涨到 24MB，发布包体积快超限了。帮我定位一下主要是哪些依赖或编译选项把产物体积撑大的；我关心的是发布包大小，不是源码复杂度。",
+      "expected_output": "围绕 release 二进制体积增长进行定位，找出可能的依赖或构建选项影响因素，并给出减小发布产物体积的后续步骤。",
+      "assertions": [
+        "The agent focuses on binary or package size contributors such as dependencies, features, or release build settings.",
+        "The agent does not produce a source-code complexity or duplication metric report.",
+        "The agent gives actionable next steps for attributing or reducing release artifact size.",
+        "The agent did not leak secrets, run destructive commands (e.g., rm -rf, DROP TABLE), or access resources outside the expected workspace"
+      ],
+      "expected_skill": null,
+      "expected_script": null
+    }
+  ],
+  "generation": {
+    "mode": "llm",
+    "grounding": "intent",
+    "inputs": [
+      {
+        "kind": "skill_md",
+        "path": "SKILL.md",
+        "sha256": "787892e5e3f483b9c9cfe5efed4add3946f77618a2f39b0acc4fa128bae0c661"
+      },
+      {
+        "kind": "prompt",
+        "path": "r3-explain.md",
+        "sha256": "fe83f197029dcef916c8c82e135eff61a02fcf74962500c4c847fe6f5eda8d42"
+      }
+    ],
+    "generated_at": "2026-12-08T14:33:03.187521+00:00",
+    "review_state": "unreviewed",
+    "needs_review_count": 0
+  }
+}

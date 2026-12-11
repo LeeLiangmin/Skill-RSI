@@ -1,0 +1,25 @@
+{
+  "skill_name": "py-deps-check",
+  "skill_pack": "py-ops",
+  "skill_type": "workflow",
+  "eval_profile": "lite",
+  "goal_mode": "prune",
+  "min_token_reduction_pct": 5.0,
+  "sibling_competitors": [
+    "py-log-audit",
+    "py-test-fix"
+  ],
+  "required_anchors": [
+    "依赖清单",
+    "CVE漏洞匹配",
+    "版本约束",
+    "许可证合规",
+    "结论字段",
+    "离线审计"
+  ],
+  "key_review_tasks": [
+    "dev-exec-01-cve-report",
+    "dev-exec-02-fix-cve",
+    "dev-exec-03-license-scope"
+  ]
+}

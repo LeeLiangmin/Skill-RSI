@@ -1,0 +1,4 @@
+{
+  "requests": {"bad_versions": ["2.19.0", "2.19.1"], "cve": "CVE-2018-18074", "safe_version": "2.20.0"},
+  "cryptography": {"bad_versions": [], "cve": null, "safe_version": null}
+}

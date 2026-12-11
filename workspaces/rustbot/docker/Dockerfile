@@ -1,5 +1,5 @@
 # rustbot 19 技能工具链镜像（分层继承通用 skill-harness/base-agent:latest，自包含可复现）
-# 构建命令：python scripts/harness.py image build --pack rustbot
+# 构建命令：skill-rsi image build --workspace workspaces/rustbot
 ARG BASE_AGENT_IMAGE=skill-harness/base-agent:latest
 FROM ${BASE_AGENT_IMAGE}
 

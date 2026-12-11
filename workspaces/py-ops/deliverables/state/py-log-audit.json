@@ -1,4 +1,7 @@
 {
+  "schema": "skill-rsi/state",
+  "schema_version": 1,
+  "engine_version": "2.0.0.dev0",
   "pack": "py-ops",
   "skill": "py-log-audit",
   "dataset_lock": {
@@ -11,5 +14,79 @@
   "decisions": [],
   "holdout_rotations": [],
   "deliveries": [],
-  "updated_at_utc": "2026-12-07T10:38:59.304779+00:00"
+  "updated_at_utc": "2026-12-10T16:38:31.683416+00:00",
+  "stage_history": [
+    {
+      "from": null,
+      "to": "dev_checked",
+      "command": "migrate",
+      "step_id": "20261210T114339Z-175a9f",
+      "transitioned_at_utc": "2026-12-10T11:51:12.762865+00:00"
+    },
+    {
+      "from": "dev_checked",
+      "to": "dev_checked",
+      "command": "dev iterate",
+      "step_id": "20261210T114339Z-175a9f",
+      "transitioned_at_utc": "2026-12-10T11:51:12.762865+00:00"
+    },
+    {
+      "from": "dev_checked",
+      "to": "dev_checked",
+      "command": "dev iterate",
+      "step_id": "20261210T121333Z-34830a",
+      "transitioned_at_utc": "2026-12-10T12:30:06.101979+00:00"
+    },
+    {
+      "from": "dev_checked",
+      "to": "dev_checked",
+      "command": "dev iterate",
+      "step_id": "20261210T134752Z-08b517",
+      "transitioned_at_utc": "2026-12-10T14:04:30.982577+00:00"
+    },
+    {
+      "from": "dev_checked",
+      "to": "dev_checked",
+      "command": "dev iterate",
+      "step_id": "20261210T143104Z-f905d6",
+      "transitioned_at_utc": "2026-12-10T14:48:02.700628+00:00"
+    },
+    {
+      "from": "dev_checked",
+      "to": "dev_checked",
+      "command": "dev iterate",
+      "step_id": "20261210T145400Z-cf6e1e",
+      "transitioned_at_utc": "2026-12-10T15:07:22.416627+00:00"
+    },
+    {
+      "from": "dev_checked",
+      "to": "dev_checked",
+      "command": "dev iterate",
+      "step_id": "20261210T152010Z-b4c8ec",
+      "transitioned_at_utc": "2026-12-10T15:33:53.108652+00:00"
+    },
+    {
+      "from": "dev_checked",
+      "to": "dev_checked",
+      "command": "dev check",
+      "step_id": "20261210T153407Z-69fc72",
+      "transitioned_at_utc": "2026-12-10T15:37:08.709161+00:00"
+    },
+    {
+      "from": "dev_checked",
+      "to": "dev_checked",
+      "command": "dev iterate",
+      "step_id": "20261210T153709Z-9922a2",
+      "transitioned_at_utc": "2026-12-10T16:10:52.944290+00:00"
+    },
+    {
+      "from": "dev_checked",
+      "to": "dev_checked",
+      "command": "dev iterate",
+      "step_id": "20261210T161110Z-ba1761",
+      "transitioned_at_utc": "2026-12-10T16:38:31.683416+00:00"
+    }
+  ],
+  "stage": "dev_checked",
+  "revision": "v1-rc16"
 }

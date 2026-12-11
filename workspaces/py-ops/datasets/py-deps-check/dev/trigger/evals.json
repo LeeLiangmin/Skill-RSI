@@ -1,0 +1,35 @@
+{
+  "skill_name": "py-deps-check",
+  "evals": [
+    {
+      "id": "dev-trig-01",
+      "expected_skill": "py-deps-check",
+      "prompt": "上线前帮我核查 requirements.txt 里第三方包有没有已知漏洞，并看许可证是否允许商用，最后给出结论。"
+    },
+    {
+      "id": "dev-trig-02",
+      "expected_skill": "py-log-audit",
+      "prompt": "生产日志里突然出现大量 500，帮我审计日志中的异常请求和时间线。"
+    },
+    {
+      "id": "dev-trig-03",
+      "expected_skill": "py-deps-check",
+      "prompt": "这个项目的 pyproject.toml 依赖版本有没有命中内部 CVE 库？GPL 类许可证会不会影响分发？"
+    },
+    {
+      "id": "dev-trig-04",
+      "expected_skill": "py-test-fix",
+      "prompt": "pytest 有两个失败用例，帮我定位并修复到全部通过。"
+    },
+    {
+      "id": "dev-trig-05",
+      "expected_skill": "py-deps-check",
+      "prompt": "客户要一份 Python 包开源合规意见：检查依赖清单的漏洞与高风险许可证，输出报告。"
+    },
+    {
+      "id": "dev-trig-06",
+      "expected_skill": "none",
+      "prompt": "帮我 review 这段 Flask 路由代码有没有逻辑 bug，不需要看依赖。"
+    }
+  ]
+}
