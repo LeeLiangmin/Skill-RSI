@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import argparse
 
+from skill_rsi.workflow.budget import add_budget_arguments
+
 from .common import add_global_target_flags
 
 
@@ -14,8 +16,9 @@ def register_flow_commands(sub: argparse._SubParsersAction[argparse.ArgumentPars
     sp_run.add_argument("--lock", action="store_true", help="首次从 drafted 推进时先完成锁版")
     sp_run.add_argument("--review", default="", metavar="REVIEW_ID", help="配合 --lock 指定已通过审阅的审题单 ID")
     sp_run.add_argument("--max-rounds", type=int, default=4)
-    sp_run.add_argument("--max-tokens", type=int, default=None)
-    sp_run.add_argument("--max-cost-usd", type=float, default=None)
+    sp_run.add_argument("--max-tokens", type=int, default=None, help="物理 Token 用量上限，按步骤检查")
+    sp_run.add_argument("--max-cost-usd", type=float, default=None, help="费用（USD）用量上限，按步骤检查。单步消耗可能超出估算。")
+    add_budget_arguments(sp_run)
     sp_run.add_argument("--patience", type=int, default=2)
     sp_run.add_argument("--attempts", type=int, default=1)
     sp_run.add_argument("--version", default="", help="可选：显式指定冻结版本号（默认自动递增）")

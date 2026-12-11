@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import shlex
-from contextlib import suppress
+from contextlib import nullcontext, suppress
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -24,9 +26,19 @@ from skill_rsi.evaluation.dataset_assessment import (
 )
 from skill_rsi.evaluation.gate import LEGACY_GATE_PROTOCOL
 from skill_rsi.runtime.executor import make_executor, meta_secrets_source_cmd, sync_pack_workspace
-from skill_rsi.strategies.draft_generator import DraftTaskGenerator
+from skill_rsi.strategies.draft_generator import DraftTaskGenerator, call_draft_llm
 from skill_rsi.strategies.scaffold_generator import init_pack_workspace, upstream_path_var
 from skill_rsi.workflow.admin_flow import load_pack_from_args
+from skill_rsi.workflow.budget import (
+    BudgetExhausted,
+    Usage,
+    UsageBudget,
+    current_budget,
+    measured,
+    plan_from_args,
+    reported_usage,
+    use_budget,
+)
 from skill_rsi.workflow.checkpoints import (
     progress,
     review_dir,
@@ -44,10 +56,27 @@ _REVIEW = "review.json"
 _REVIEW_MD = "DATASET_REVIEW.md"
 
 
-def _author(request: dict[str, Any], source: Path, output: Path, base_url: str, api_key: str) -> None:
+def _author(
+    request: dict[str, Any], source: Path, output: Path, base_url: str, api_key: str,
+    usage_path: Path | None = None,
+) -> None:
     if not api_key or not base_url:
         raise ConfigError("出题需要已配置的 meta_llm 凭据与 API 地址。")
+    def llm(*args: str) -> dict[str, Any]:
+        receipt: dict[str, Any] = {}
+
+        def observe(data: dict[str, Any]) -> None:
+            receipt.update(data)
+            if usage_path is not None:
+                usage = reported_usage(data)
+                fio.append_jsonl(usage_path, {"tokens": usage.tokens, "cost_usd": usage.cost_usd})
+
+        return measured("exploration", "author-model", partial(call_draft_llm, *args, on_usage=observe),
+                        usage=lambda _: reported_usage(receipt), failed_usage=lambda: reported_usage(receipt))
+
     generator = DraftTaskGenerator(reflect_model=request["model"], base_url=base_url, api_key=api_key)
+    if current_budget() or usage_path is not None:
+        generator.llm_fn = llm
     if request.get("selector"):
         split, track, task = request["selector"].split("/")
         generator.revise(
@@ -72,7 +101,7 @@ def author_dataset(
     if key or pack.host.resolved_backend() != "wsl":
         try:
             _author(request, source, output, base, key)
-        except ConfigError:
+        except (BudgetExhausted, ConfigError):
             raise
         except (OSError, RuntimeError, ValueError, TypeError) as exc:
             raise ExecutionEnvironmentError(
@@ -89,11 +118,29 @@ def author_dataset(
                                  "api_base_env": meta.api_base_env, "default_api_base": meta.default_api_base})
     command = [f"{pack.host.venv_dir}/bin/python", "-m", "skill_rsi.workflow.dataset_review",
                f"{remote}/author-request.json", f"{remote}/input", f"{remote}/output"]
-    try:
+    def execute() -> Usage:
         ex.push_trees([(source, f"{rel}/input"), (request_file, f"{rel}/author-request.json")])
+        if current_budget():
+            command.extend(["--usage", f"{remote}/author-usage.jsonl"])
         ex.run_bash(f"{meta_secrets_source_cmd(pack)}PYTHONPATH={shlex.quote(ex.remote_root)} {shlex.join(command)}")
         if not ex.pull_dir(f"{remote}/output", output):
             raise ExecutionEnvironmentError("无法从执行环境拉回出题产物。")
+        if not current_budget():
+            return Usage()
+        receipt = output.parent / "author-usage.jsonl"
+        with suppress(OSError, ValueError, ExecutionEnvironmentError):
+            ex.pull_file(f"{remote}/author-usage.jsonl", receipt)
+            if receipt.is_file():
+                rows = [json.loads(line) for line in receipt.read_text(encoding="utf-8").splitlines() if line]
+                totals = {
+                    key: sum(row[key] for row in rows) if rows and all(row.get(key) is not None for row in rows) else None
+                    for key in ("tokens", "cost_usd")
+                }
+                return Usage(**totals)
+        return Usage()
+
+    try:
+        measured("exploration", "remote-author-model", execute, usage=lambda usage: usage)
     finally:
         with suppress(ExecutionEnvironmentError, OSError):
             ex.remove_path(rel)
@@ -103,12 +150,14 @@ def _remote_main() -> None:
     parser = argparse.ArgumentParser()
     for arg in ("request", "source", "output"):
         parser.add_argument(arg, type=Path)
+    parser.add_argument("--usage", type=Path)
     args = parser.parse_args()
     request = fio.read_json(args.request)
     _author(
         request, args.source, args.output,
         os.environ.get(request["api_base_env"]) or request["default_api_base"],
         os.environ.get(request["api_key_env"]) or os.environ.get("OPENAI_API_KEY", ""),
+        args.usage,
     )
 
 
@@ -436,7 +485,21 @@ def _review_layout(args: argparse.Namespace) -> SkillLayout:
 def cmd_prepare(args: argparse.Namespace) -> int:
     layout = _review_layout(args)
     with workflow_lock(layout):
-        result = prepare(layout.pack, args)
+        plan = plan_from_args(args, layout.runs_dir)
+        budget = None
+        if plan is not None:
+            run_id = getattr(args, "resume", "") or generate_run_id("run")
+            budget = UsageBudget(layout.runs_dir, run_id, plan)
+            print(f"[RUN_BUDGET] run_id={run_id}，额度按步骤启动前检查，单步实际用量可能超出估算。")
+        with use_budget(budget) if budget is not None else nullcontext():
+            try:
+                result = prepare(layout.pack, args)
+            except BudgetExhausted as exc:
+                print(f"[RUN_BUDGET] {exc}")
+                return 4
+            finally:
+                if budget is not None:
+                    print(f"[RUN_BUDGET] {budget.report()}")
         state = load_skill_state(layout.pack, layout.skill)
         before = str(state.get("stage") or "uninitialized")
         if before != "drafted":

@@ -59,6 +59,8 @@ def load_ledger(runs_dir: Path, run_id: str = "") -> list[dict[str, Any]]:
 def load_latest_checkpoint(runs_dir: Path, run_id: str) -> dict[str, Any] | None:
     """Return the latest checkpoint state recorded for `run_id`, or None if not found."""
     entries = load_ledger(runs_dir, run_id=run_id)
+    entries = [row for row in entries if row.get("event") != "budget_planned"
+               and not str(row.get("event") or "").startswith("usage_")]
     if not entries:
         return None
     state: dict[str, Any] = {

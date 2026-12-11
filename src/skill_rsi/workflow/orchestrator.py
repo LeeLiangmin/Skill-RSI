@@ -193,6 +193,8 @@ def cmd_iterate(args: argparse.Namespace) -> int:
         attempts=int(getattr(args, "attempts", 1)),
     )
     out = run_rsi_iterate(pack, args.skill, cfg, run_suite_fn=_run_single_suite)
+    args._iterate_status = out.status
+    args._iterate_reason = out.exit_reason
     if cfg.auto_verify and out.status == "converged":
         args._verified_revision = out.best_revision
     print(
@@ -279,7 +281,10 @@ def dispatch_cli(args: argparse.Namespace) -> int:
     if group == "prepare":
         return cmd_prepare(args)
     if group == "run":
-        return int(run_auto_flow(args, dispatch_fn=dispatch_cli)["exit_code"])
+        result = run_auto_flow(args, dispatch_fn=dispatch_cli)
+        if "usage_by_stage" in result:
+            print(f"[RUN_BUDGET] {result}")
+        return int(result["exit_code"])
     if group == "decide":
         return int(decide_flow(args, dispatch_fn=dispatch_cli)["exit_code"])
     if group == "trace" and getattr(args, "trace_action", "") == "import":

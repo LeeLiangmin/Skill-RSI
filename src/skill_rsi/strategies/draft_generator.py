@@ -176,6 +176,8 @@ def call_draft_llm(
     system_prompt: str,
     user_prompt: str,
     timeout_s: int = 240,
+    *,
+    on_usage: Callable[[dict[str, Any]], None] | None = None,
 ) -> dict[str, Any]:
     """Call an OpenAI-compatible chat completion API and parse the structured draft JSON."""
     endpoint = base_url.rstrip("/") + "/chat/completions"
@@ -200,6 +202,8 @@ def call_draft_llm(
         err = exc.read().decode("utf-8", errors="replace")[:400]
         raise RuntimeError(f"出题模型调用失败 HTTP {exc.code}: {err}") from exc
 
+    if on_usage is not None:
+        on_usage(body.get("usage") or {})
     choices = body.get("choices") or []
     if not choices:
         raise RuntimeError("出题模型返回为空")

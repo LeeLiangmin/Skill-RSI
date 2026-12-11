@@ -4,12 +4,18 @@ from __future__ import annotations
 
 import argparse
 
+from skill_rsi.workflow.budget import add_budget_arguments
+
 from .common import add_global_target_flags, add_revision_flags
 
 
 def register_dataset_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     prepare = sub.add_parser("prepare", help="出题、定向修题、复验并生成审题单（支持 --skill-path 零到一自动接入）")
     add_global_target_flags(prepare)
+    prepare.add_argument("--max-tokens", type=int, help="试点物理 Token 上限")
+    prepare.add_argument("--max-cost-usd", type=float, help="试点费用上限（USD）")
+    prepare.add_argument("--resume", default="", help="沿用已记录的预算运行编号")
+    add_budget_arguments(prepare)
     prepare.add_argument("--skill", default="", help="目标技能名（传 --skill-path 时自动推断）")
     prepare.add_argument("--skill-path", default="", metavar="DIR", help="直接指向上游技能目录（含 SKILL.md），自动初始化工作区并接入")
     prepare.add_argument("--revise", default="", metavar="SPLIT/TRACK/ID", help="退回并修订指定题目")

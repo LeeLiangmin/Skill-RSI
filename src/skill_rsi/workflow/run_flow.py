@@ -14,6 +14,8 @@ from skill_rsi.core.layout import skill_layout
 from skill_rsi.core.models import PackConfig
 from skill_rsi.strategies.benchmark.trace_importer import import_failure_trace
 from skill_rsi.workflow.admin_flow import load_pack_from_args
+from skill_rsi.workflow.budget import BudgetExhausted, UsageBudget, current_budget, plan_from_args, use_budget
+from skill_rsi.workflow.ledger import generate_run_id, load_latest_checkpoint
 from skill_rsi.workflow.state import infer_stage_from_disk, load_skill_state
 
 _VER_RE = re.compile(r"^v(\d+)$")
@@ -69,6 +71,31 @@ def run_auto_flow(
     """Execute Gate 1 -> Gate 2 automated flow (`lock -> iterate/verify -> freeze -> ship`)."""
     pack = load_pack_from_args(args)
     skill = str(args.skill)
+    runs_dir = skill_layout(pack, skill).runs_dir
+    plan = plan_from_args(args, runs_dir)
+    if plan is None:
+        return _run_auto_flow(args, pack, skill, dispatch_fn)
+    run_id = str(getattr(args, "resume", "") or "") or generate_run_id("run")
+    budget = UsageBudget(runs_dir, run_id, plan)
+    print(f"[RUN_BUDGET] run_id={run_id}，额度按步骤启动前检查，单步实际用量可能超出估算。")
+    with use_budget(budget):
+        try:
+            result = _run_auto_flow(args, pack, skill, dispatch_fn)
+        except BudgetExhausted as exc:
+            state = load_skill_state(pack, skill)
+            result = {
+                "status": "budget_exhausted", "exit_code": 0,
+                "stage": str(state.get("stage") or ""), "reason": str(exc),
+            }
+    checkpoint = load_latest_checkpoint(runs_dir, run_id) or {}
+    result.setdefault("revision", str(checkpoint.get("best_revision") or ""))
+    return {**result, "run_id": run_id, "usage_by_stage": budget.report()}
+
+
+def _run_auto_flow(
+    args: argparse.Namespace, pack: PackConfig, skill: str,
+    dispatch_fn: Callable[[argparse.Namespace], int],
+) -> dict[str, Any]:
     state = load_skill_state(pack, skill)
     stage = str(state.get("stage") or infer_stage_from_disk(pack, skill)["stage"])
 
@@ -94,7 +121,12 @@ def run_auto_flow(
         state = load_skill_state(pack, skill)
         stage = str(state.get("stage") or "dataset_locked")
 
+    iter_args = None
     if stage in {"dataset_locked", "baselined", "candidate_ready", "dev_checked", "rejected"}:
+        budget = current_budget()
+        resume = str(getattr(args, "resume", "") or "")
+        if budget and not load_latest_checkpoint(budget.runs_dir, budget.run_id):
+            resume = ""
         iter_args = argparse.Namespace(
             workspace=args.workspace,
             host_config=getattr(args, "host_config", ""),
@@ -114,7 +146,7 @@ def run_auto_flow(
             auto_mode=bool(getattr(args, "auto_mode", True)),
             plugin_cmd=str(getattr(args, "plugin_cmd", "") or ""),
             seed_revision=str(getattr(args, "seed_revision", "") or ""),
-            resume=str(getattr(args, "resume", "") or ""),
+            resume=resume,
             no_lock_frontmatter=bool(getattr(args, "no_lock_frontmatter", False)),
             reflect_model=str(getattr(args, "reflect_model", "") or ""),
         )
@@ -126,7 +158,8 @@ def run_auto_flow(
 
     if stage != "dev_verified" and stage not in {"frozen", "holdout_done", "accepted"}:
         return {
-            "status": "stopped_in_dev",
+            "status": (getattr(iter_args, "_iterate_status", "stopped_in_dev") if current_budget() else "stopped_in_dev"),
+            **({"reason": getattr(iter_args, "_iterate_reason", "")} if current_budget() else {}),
             "exit_code": 0,
             "stage": stage,
             "revision": str(state.get("revision") or ""),
