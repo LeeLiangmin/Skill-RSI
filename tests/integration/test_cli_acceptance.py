@@ -6,6 +6,8 @@ import json
 import shlex
 from pathlib import Path
 
+import pytest
+
 from skill_rsi.cli.app import main
 from skill_rsi.core import io as fio
 from skill_rsi.core.errors import ExecutionEnvironmentError
@@ -31,7 +33,7 @@ TASKS = {
 }
 
 
-def _summary(split, track, arm, attempts, *, rejected=False):
+def _summary(split, track, arm, attempts, *, failed_task=None):
     tokens = 1000 if arm == "original" else 650
     tasks = {
         task: {"passed": attempts, "attempts": attempts, "pass_rate": 1.0,
@@ -40,12 +42,12 @@ def _summary(split, track, arm, attempts, *, rejected=False):
         for task in TASKS[split, track]
     }
     total = attempts * len(tasks)
-    if rejected:
-        task = tasks["dev-exec-04"]
+    if failed_task:
+        task = tasks[failed_task]
         task["passed"] -= 1
         task["pass_rate"] = task["passed"] / attempts
         task["trials"][-1]["passed"] = False
-    passed = total - int(rejected)
+    passed = total - int(failed_task is not None)
     return {"total_trials": total, "total_passed": passed, "overall_pass_rate": passed / total,
             "missing_token_trials": 0, "total_physical_tokens": tokens * total,
             "avg_physical_tokens": tokens, "contracts": {}, "tasks": tasks}
@@ -54,10 +56,15 @@ def _summary(split, track, arm, attempts, *, rejected=False):
 class _HoldoutExecutor:
     remote_root = "/offline"
 
-    def __init__(self):
+    def __init__(self, verdict):
+        self.verdict = verdict
         self.accept_calls = 0
         self.judge_calls = 0
         self.gate = None
+
+    def summary(self, track, arm):
+        failed_task = "holdout-archive" if (track, arm, self.verdict) == ("execution", "release", "reject") else None
+        return _summary("holdout", track, arm, 3, failed_task=failed_task)
 
     def run_bash(self, command):
         if "run_holdout_pair.sh" in command:
@@ -65,11 +72,11 @@ class _HoldoutExecutor:
             argv = shlex.split(command)
             assert argv[argv.index("--attempts") + 1] == "3"
             self.gate = evaluate_six_rule_gate(
-                _summary("holdout", "execution", "release", 3),
-                _summary("holdout", "execution", "original", 3),
+                self.summary("execution", "release"),
+                self.summary("execution", "original"),
                 int(argv[argv.index("--cand-chars") + 1]), int(argv[argv.index("--base-chars") + 1]),
-                _summary("holdout", "trigger", "release", 3),
-                _summary("holdout", "trigger", "original", 3),
+                self.summary("trigger", "release"),
+                self.summary("trigger", "original"),
             )
         else:
             assert "skill_rsi.evaluation.judge" in command
@@ -81,7 +88,8 @@ class _HoldoutExecutor:
         filename = Path(remote).name
         if filename == "summary.json":
             split, track, arm, _version = Path(remote).parent.name.split("-")
-            fio.write_record(local, {**_summary(split, track, arm, 3),
+            assert split == "holdout"
+            fio.write_record(local, {**self.summary(track, arm),
                                      "job_dir": str(Path(remote).parent)}, "run-summary")
         elif filename == "holdout-gate-v1.json":
             fio.write_record(local, {"gate": self.gate}, "gate")
@@ -96,7 +104,8 @@ class _HoldoutExecutor:
         local.mkdir(parents=True, exist_ok=True)
 
 
-def test_cli_onboards_recovers_holdout_and_awaits_human_decision(request, monkeypatch, capsys):
+@pytest.mark.parametrize("holdout_verdict", ["adopt", "reject"])
+def test_cli_onboards_recovers_holdout_and_awaits_human_decision(request, monkeypatch, capsys, holdout_verdict):
     def init_via_cli(name, upstream_roots, out_dir):
         root, = upstream_roots
         assert main(["workspace", "init", "--name", name,
@@ -118,8 +127,8 @@ def test_cli_onboards_recovers_holdout_and_awaits_human_decision(request, monkey
     def execute(pack, skill, *, split, track, arm, revision="", attempts=1, tag="", **_kwargs):
         assert split == "dev"
         path = skill_layout(pack, skill).summary_file(job_name(split, track, revision or arm, tag))
-        rejected = revision == "v1-rc1" and track == "execution" and attempts == 3
-        fio.write_record(path, _summary(split, track, arm, attempts, rejected=rejected), "run-summary")
+        failed_task = "dev-exec-04" if revision == "v1-rc1" and track == "execution" and attempts == 3 else None
+        fio.write_record(path, _summary(split, track, arm, attempts, failed_task=failed_task), "run-summary")
         return path
 
     proposals = []
@@ -136,7 +145,7 @@ def test_cli_onboards_recovers_holdout_and_awaits_human_decision(request, monkey
         assert load_skill_state(pack, LOCKED_SKILL)["stage"] in {"frozen", "holdout_done"}
         return 0
 
-    holdout = _HoldoutExecutor()
+    holdout = _HoldoutExecutor(holdout_verdict)
     monkeypatch.setattr(orchestrator, "_run_single_suite", execute)
     monkeypatch.setattr(orchestrator, "make_executor", lambda _host: holdout)
     monkeypatch.setattr(orchestrator, "sync_pack_workspace", sync)
@@ -180,7 +189,10 @@ def test_cli_onboards_recovers_holdout_and_awaits_human_decision(request, monkey
     for track in ("execution", "trigger"):
         for arm in ("original", "release"):
             assert job_name("holdout", track, arm, "v1") in report_md
-    assert fio.read_record(layout.holdout_gate_file("v1"), "gate")["gate"]["verdict_code"] == "adopt"
+    gate = fio.read_record(layout.holdout_gate_file("v1"), "gate")["gate"]
+    assert gate["verdict_code"] == holdout_verdict
+    if holdout_verdict == "reject":
+        assert any("holdout-archive" in reason for reason in gate["reasons_reject"])
     before_decision = status()
     assert before_decision["stage"] == "accepted"
     assert "release decide" in before_decision["next_cmd"]
