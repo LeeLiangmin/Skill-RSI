@@ -14,7 +14,8 @@ from skill_rsi.workflow import release_flow
 from tests._workspace import LOCKED_SKILL, LOCKED_SKILL_MD, init_test_workspace
 
 
-def test_ship_resumes_failed_suite_and_export_without_stale_judge(tmp_path, monkeypatch):
+@pytest.mark.parametrize("judge_enabled", [False, True])
+def test_ship_resumes_failed_suite_judge_and_export(tmp_path, monkeypatch, judge_enabled):
     host = tmp_path / 'host.toml'
     fio.write_text(host, 'schema_version = 2\n[executor]\nbackend = "local"\n')
     monkeypatch.setenv('SKILL_RSI_CONFIG', str(host))
@@ -29,10 +30,12 @@ def test_ship_resumes_failed_suite_and_export_without_stale_judge(tmp_path, monk
     lock_valid = True
     monkeypatch.setattr(release_flow, 'verify_holdout_lock', lambda *_: (lock_valid, 'bad lock'))
     args = SimpleNamespace(skill=LOCKED_SKILL, version='v1', attempts=3, exec_concurrent=4, trig_concurrent=8,
-                           skip_trigger_original=False, skip_exec_original=False, judge=False, change_summary='')
+                           skip_trigger_original=False, skip_exec_original=False, judge=judge_enabled,
+                           judge_model='', max_attempts=3, change_summary='')
     steps = []
     exports = []
     gate_runs = []
+    judge_runs = []
     fio.write_json(layout.holdout_judge_file('v1'), {'stale': True})
 
     class Executor:
@@ -57,14 +60,25 @@ def test_ship_resumes_failed_suite_and_export_without_stale_judge(tmp_path, monk
         fio.write_json(layout.holdout_gate_file('v1'), {'gate': {}})
         return 0
 
+    def judge(*args, **kwargs):
+        judge_runs.append(True)
+        if len(judge_runs) == 1:
+            raise TimeoutError('judge interrupted')
+        fio.write_json(layout.holdout_judge_file('v1'), {'fresh': True})
+        return 0
+
     def export(**kwargs):
         exports.append(kwargs)
-        assert kwargs['judge_json'] is None
+        if judge_enabled:
+            assert fio.read_json(kwargs['judge_json']) == {'fresh': True}
+        else:
+            assert kwargs['judge_json'] is None
         if len(exports) == 1:
             raise ExecutionEnvironmentError('export interrupted')
         fio.write_text(kwargs['out_dir'] / 'REPORT.html', 'ready')
 
     monkeypatch.setattr(release_flow, 'summarize_run', gate)
+    monkeypatch.setattr(release_flow, 'cmd_judge', judge)
     monkeypatch.setattr(release_flow, 'export_review_pack', export)
 
     def ship():
@@ -76,6 +90,9 @@ def test_ship_resumes_failed_suite_and_export_without_stale_judge(tmp_path, monk
     with pytest.raises(RuntimeError, match='bad lock'):
         ship()
     lock_valid = True
+    if judge_enabled:
+        with pytest.raises(TimeoutError, match='judge interrupted'):
+            ship()
     with pytest.raises(ExecutionEnvironmentError, match='export interrupted'):
         ship()
     assert ship() == 0
@@ -83,6 +100,7 @@ def test_ship_resumes_failed_suite_and_export_without_stale_judge(tmp_path, monk
                      'execution-release', 'execution-release']
     assert len(exports) == 2
     assert len(gate_runs) == 1
+    assert len(judge_runs) == (2 if judge_enabled else 0)
 
 
 def test_wsl_suite_repulled_from_verified_receipt_without_external_call(tmp_path):
