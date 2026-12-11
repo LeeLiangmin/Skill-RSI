@@ -1,0 +1,1646 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>skill-rsi 可视化管理控制台 — 高保真交互原型</title>
+<style>
+:root {
+  --bg: #ffffff;
+  --surface: #f6f8fa;
+  --surface-hover: #eef2f6;
+  --border: #d0d7de;
+  --border-subtle: #e5e9ef;
+  --text: #1f2328;
+  --text-muted: #656d76;
+  --text-subtle: #8c959f;
+
+  --green-fg: #1a7f37;
+  --green-bg: #dafbe1;
+  --green-bd: #aceebb;
+
+  --blue-fg: #0969da;
+  --blue-bg: #ddf4ff;
+  --blue-bd: #80ccff;
+
+  --amber-fg: #9a6700;
+  --amber-bg: #fff8c5;
+  --amber-bd: #ecd369;
+
+  --orange-fg: #bc4c00;
+  --orange-bg: #fff1e5;
+  --orange-bd: #ffc680;
+
+  --red-fg: #cf222e;
+  --red-bg: #ffebe9;
+  --red-bd: #ffaba8;
+
+  --gray-fg: #656d76;
+  --gray-bg: #f3f4f6;
+  --gray-bd: #d8dee4;
+
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --radius: 6px;
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0; height: 100%;
+  background: var(--bg); color: var(--text);
+  font-family: var(--font-sans); font-size: 13px; line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+
+/* Prototype State Bar */
+.proto-bar {
+  background: #1f2328; color: #f0f6fc;
+  padding: 6px 16px; display: flex; align-items: center; gap: 12px;
+  font-size: 12px; flex-wrap: wrap;
+}
+.proto-bar .tag {
+  background: #30363d; color: #79c0ff; padding: 2px 7px; border-radius: 4px;
+  font-weight: 600; letter-spacing: 0.2px;
+}
+.proto-bar label { color: #8b949e; display: inline-flex; align-items: center; gap: 6px; }
+.proto-bar select {
+  background: #0d1117; color: #f0f6fc; border: 1px solid #30363d;
+  border-radius: 4px; padding: 2px 8px; font-size: 12px; font-family: var(--font-sans);
+}
+
+/* App Shell */
+.app-shell {
+  display: flex; flex-direction: column; height: calc(100vh - 36px); min-width: 1024px;
+}
+.topbar {
+  height: 48px; flex: 0 0 48px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 16px;
+}
+.topbar-left { display: flex; align-items: center; gap: 12px; }
+.brand {
+  display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px;
+  cursor: pointer; color: var(--text); text-decoration: none;
+}
+.brand-mark {
+  width: 22px; height: 22px; border-radius: 5px;
+  background: var(--text); color: #fff;
+  display: grid; place-items: center; font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+}
+.breadcrumb { display: flex; align-items: center; gap: 6px; color: var(--text-muted); font-size: 13px; }
+.breadcrumb a { color: var(--text-muted); text-decoration: none; cursor: pointer; }
+.breadcrumb a:hover { color: var(--blue-fg); }
+.breadcrumb .current { color: var(--text); font-weight: 600; }
+
+.topbar-right { display: flex; align-items: center; gap: 12px; font-size: 12px; color: var(--text-muted); }
+
+.workspace-body { display: flex; flex: 1; min-height: 0; overflow: hidden; }
+
+/* Sidebar */
+.sidebar {
+  width: 236px; flex: 0 0 236px;
+  border-right: 1px solid var(--border);
+  background: var(--surface);
+  overflow-y: auto; padding: 12px 8px;
+  display: flex; flex-direction: column; gap: 14px;
+}
+.nav-section-title {
+  padding: 0 8px 4px; font-size: 11px; font-weight: 600; color: var(--text-muted);
+  display: flex; justify-content: space-between; align-items: center;
+}
+.nav-item {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 6px 8px; border-radius: var(--radius);
+  cursor: pointer; color: var(--text); font-size: 13px; gap: 6px;
+}
+.nav-item:hover { background: var(--surface-hover); }
+.nav-item.active { background: var(--blue-bg); color: var(--blue-fg); font-weight: 600; }
+.nav-ws-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 5px 8px; font-weight: 600; font-size: 12px; color: var(--text);
+}
+.nav-ws-header button {
+  background: none; border: none; color: var(--text-muted); cursor: pointer;
+  font-size: 11px; padding: 2px 5px; border-radius: 4px;
+}
+.nav-ws-header button:hover { background: var(--surface-hover); color: var(--text); }
+.nav-skill {
+  padding: 5px 8px 5px 18px; border-radius: var(--radius);
+  display: flex; align-items: center; justify-content: space-between;
+  cursor: pointer; font-size: 12.5px; color: var(--text);
+}
+.nav-skill:hover { background: var(--surface-hover); }
+.nav-skill.active { background: var(--blue-bg); color: var(--blue-fg); font-weight: 600; }
+
+/* Main Content */
+.main-wrap { flex: 1; display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+.main-scroll { flex: 1; overflow-y: auto; padding: 18px 24px 36px; }
+.container { max-width: 1220px; margin: 0 auto; }
+
+/* Badges & Dots */
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+.dot.green { background: var(--green-fg); }
+.dot.blue { background: var(--blue-fg); box-shadow: 0 0 0 3px var(--blue-bg); }
+.dot.amber { background: var(--amber-fg); }
+.dot.orange { background: var(--orange-fg); }
+.dot.red { background: var(--red-fg); }
+.dot.gray { background: var(--text-subtle); }
+
+.badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 1px 8px; border-radius: 99px; font-size: 11.5px; font-weight: 500;
+  border: 1px solid transparent; white-space: nowrap;
+}
+.badge.green { color: var(--green-fg); background: var(--green-bg); border-color: var(--green-bd); }
+.badge.blue { color: var(--blue-fg); background: var(--blue-bg); border-color: var(--blue-bd); }
+.badge.amber { color: var(--amber-fg); background: var(--amber-bg); border-color: var(--amber-bd); }
+.badge.orange { color: var(--orange-fg); background: var(--orange-bg); border-color: var(--orange-bd); }
+.badge.red { color: var(--red-fg); background: var(--red-bg); border-color: var(--red-bd); }
+.badge.gray { color: var(--gray-fg); background: var(--gray-bg); border-color: var(--gray-bd); }
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 12px; border-radius: var(--radius); font-size: 12.5px; font-weight: 500;
+  border: 1px solid var(--border); background: var(--bg); color: var(--text);
+  cursor: pointer; font-family: var(--font-sans); white-space: nowrap;
+}
+.btn:hover:not(:disabled) { background: var(--surface); }
+.btn:disabled { opacity: 0.48; cursor: not-allowed; }
+.btn.primary { background: var(--blue-fg); color: #fff; border-color: var(--blue-fg); }
+.btn.primary:hover:not(:disabled) { background: #0550ae; }
+.btn.success { background: var(--green-fg); color: #fff; border-color: var(--green-fg); }
+.btn.danger { background: var(--red-bg); color: var(--red-fg); border-color: var(--red-bd); }
+.btn.danger:hover:not(:disabled) { background: #ffd8d5; }
+.btn.sm { padding: 3px 9px; font-size: 12px; }
+
+/* Sections */
+.section {
+  border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--bg); margin-bottom: 16px; overflow: hidden;
+}
+.section-hd {
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  padding: 8px 14px; display: flex; align-items: center; justify-content: space-between;
+  font-weight: 600; font-size: 12.5px; color: var(--text);
+}
+.section-hd .sub { font-weight: 400; color: var(--text-muted); font-size: 12px; margin-left: 8px; }
+.section-bd { padding: 12px 14px; }
+.section-bd.p0 { padding: 0; }
+
+/* Banners */
+.banner {
+  padding: 10px 14px; border-radius: var(--radius); border: 1px solid;
+  margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  font-size: 12.5px;
+}
+.banner.red { background: var(--red-bg); border-color: var(--red-bd); color: var(--red-fg); }
+.banner.amber { background: var(--amber-bg); border-color: var(--amber-bd); color: var(--amber-fg); }
+.banner.orange { background: var(--orange-bg); border-color: var(--orange-bd); color: var(--orange-fg); }
+.banner.green { background: var(--green-bg); border-color: var(--green-bd); color: var(--green-fg); }
+.banner.blue { background: var(--blue-bg); border-color: var(--blue-bd); color: var(--blue-fg); }
+
+/* Tables */
+table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+th {
+  text-align: left; padding: 8px 12px; font-weight: 600; color: var(--text-muted);
+  background: var(--surface); border-bottom: 1px solid var(--border); font-size: 12px;
+}
+td { padding: 9px 12px; border-bottom: 1px solid var(--border-subtle); vertical-align: middle; }
+tr:last-child td { border-bottom: none; }
+tr.clickable:hover td { background: var(--surface); cursor: pointer; }
+tr.ws-group td { background: #fbfcfd; font-weight: 600; padding: 7px 12px; color: var(--text); }
+
+/* Summary Strip */
+.stat-strip {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 14px;
+}
+.stat-box {
+  border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 14px; background: var(--bg);
+}
+.stat-box .k { font-size: 12px; color: var(--text-muted); }
+.stat-box .v { font-size: 20px; font-weight: 600; margin-top: 2px; font-family: var(--font-mono); }
+
+/* Filter Row */
+.filter-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin-bottom: 12px; flex-wrap: wrap;
+}
+.filter-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+input[type="text"], input[type="password"], select.ctrl, textarea.ctrl {
+  border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 5px 10px; font-size: 12.5px; font-family: var(--font-sans);
+  color: var(--text); background: var(--bg);
+}
+input:focus, select.ctrl:focus, textarea.ctrl:focus { outline: 2px solid var(--blue-bd); border-color: var(--blue-fg); }
+
+/* Pipeline Stepper */
+.pipeline {
+  display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px;
+  margin-bottom: 14px;
+}
+.step {
+  border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 7px 8px; background: var(--bg); font-size: 11.5px;
+  display: flex; flex-direction: column; gap: 2px;
+}
+.step .st-top { display: flex; align-items: center; justify-content: space-between; font-weight: 600; }
+.step .st-sub { font-size: 11px; color: var(--text-muted); }
+.step.done { border-color: var(--green-bd); background: #f3fdf6; }
+.step.done .st-top { color: var(--green-fg); }
+.step.current { border-color: var(--blue-fg); background: var(--blue-bg); }
+.step.current .st-top { color: var(--blue-fg); }
+.step.gate { border-color: var(--amber-bd); background: var(--amber-bg); }
+.step.gate .st-top { color: var(--amber-fg); }
+
+/* Tabs */
+.tabs {
+  display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 16px;
+}
+.tab {
+  padding: 8px 14px; font-size: 13px; color: var(--text-muted); cursor: pointer;
+  border-bottom: 2px solid transparent; margin-bottom: -1px; font-weight: 500;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.tab:hover { color: var(--text); }
+.tab.active { color: var(--text); border-bottom-color: var(--blue-fg); font-weight: 600; }
+
+/* Action Hero */
+.action-box {
+  border: 1px solid var(--blue-bd); background: #f5faff;
+  border-radius: var(--radius); padding: 12px 14px; margin-bottom: 14px;
+}
+.action-main { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.advanced-panel {
+  margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border);
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+}
+.cmd-card {
+  border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg);
+  padding: 8px 10px; display: flex; flex-direction: column; gap: 4px;
+}
+.cmd-card.disabled { background: var(--surface); opacity: 0.72; }
+
+/* Diff Viewer */
+.diff-grid { display: grid; grid-template-columns: 1fr 1fr; font-family: var(--font-mono); font-size: 12px; }
+.diff-col { border-right: 1px solid var(--border); overflow-x: auto; }
+.diff-col:last-child { border-right: none; }
+.diff-hd { background: var(--surface); padding: 6px 12px; border-bottom: 1px solid var(--border); font-weight: 600; color: var(--text-muted); }
+.diff-line { padding: 2px 12px; white-space: pre; }
+.diff-line.del { background: #ffebe9; color: #82071e; }
+.diff-line.add { background: #dafbe1; color: #116329; }
+.diff-line.ctx { color: var(--text-muted); }
+
+/* Split Workbench (Dataset / Artifacts) */
+.split-pane {
+  display: grid; grid-template-columns: 280px 1fr; border: 1px solid var(--border);
+  border-radius: var(--radius); min-height: 460px; overflow: hidden; background: var(--bg);
+}
+.pane-left {
+  border-right: 1px solid var(--border); background: var(--surface);
+  overflow-y: auto; padding: 10px 8px;
+}
+.pane-right { display: flex; flex-direction: column; min-width: 0; }
+.tree-group { font-size: 11.5px; font-weight: 600; color: var(--text-muted); padding: 8px 6px 4px; }
+.tree-item {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 5px 8px; border-radius: 5px; cursor: pointer; font-size: 12px;
+}
+.tree-item:hover { background: var(--surface-hover); }
+.tree-item.active { background: var(--blue-bg); color: var(--blue-fg); font-weight: 600; }
+.editor-bar {
+  padding: 8px 12px; border-bottom: 1px solid var(--border); background: var(--surface);
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+}
+.file-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+.file-tab {
+  padding: 3px 9px; border-radius: 4px; font-size: 12px; cursor: pointer;
+  border: 1px solid var(--border); background: var(--bg); color: var(--text-muted);
+}
+.file-tab.active { background: var(--blue-bg); border-color: var(--blue-bd); color: var(--blue-fg); font-weight: 600; }
+.code-editor {
+  width: 100%; flex: 1; min-height: 260px; border: none; padding: 12px 14px;
+  font-family: var(--font-mono); font-size: 12.5px; line-height: 1.6;
+  resize: none; background: var(--bg); color: var(--text);
+}
+.code-editor:read-only { background: #fafbfc; color: var(--text-muted); }
+
+/* KV Form Rows */
+.kv-grid { display: grid; grid-template-columns: 190px 1fr 160px; gap: 10px 14px; align-items: center; }
+.kv-label { color: var(--text-muted); font-size: 12.5px; }
+.kv-src { text-align: right; font-size: 11.5px; color: var(--text-muted); }
+
+/* Gate 2 Criteria */
+.criteria-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.crit-item {
+  border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 10px;
+  display: flex; align-items: center; justify-content: space-between; font-size: 12px;
+}
+.crit-item.pass { border-color: var(--green-bd); background: #f3fdf6; }
+
+/* Bottom Log Drawer */
+.log-drawer {
+  border-top: 1px solid var(--border); background: #0d1117; color: #e6edf3;
+  flex-shrink: 0; transition: height 0.15s ease;
+}
+.log-drawer.collapsed { height: 38px; }
+.log-drawer.expanded { height: 210px; display: flex; flex-direction: column; }
+.log-hd {
+  height: 38px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between;
+  background: #161b22; border-bottom: 1px solid #30363d; font-size: 12px; cursor: pointer;
+}
+.log-body {
+  flex: 1; overflow-y: auto; padding: 10px 14px; font-family: var(--font-mono); font-size: 12px;
+  line-height: 1.55; white-space: pre-wrap; color: #c9d1d9;
+}
+
+/* Modal */
+.modal-backdrop {
+  position: fixed; inset: 0; background: rgba(31,35,40,0.45);
+  display: none; align-items: center; justify-content: center; z-index: 100;
+}
+.modal-backdrop.open { display: flex; }
+.modal {
+  background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+  width: 580px; max-width: 92vw; max-height: 85vh; display: flex; flex-direction: column;
+  box-shadow: 0 12px 32px rgba(31,35,40,0.18);
+}
+.modal-hd {
+  padding: 12px 16px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; font-weight: 600;
+}
+.modal-bd { padding: 14px 16px; overflow-y: auto; }
+.modal-ft {
+  padding: 10px 16px; border-top: 1px solid var(--border); background: var(--surface);
+  display: flex; justify-content: flex-end; gap: 8px;
+}
+
+/* Toast */
+.toast {
+  position: fixed; bottom: 52px; right: 20px; background: #1f2328; color: #fff;
+  padding: 8px 14px; border-radius: var(--radius); font-size: 12.5px;
+  display: none; z-index: 200; box-shadow: 0 6px 18px rgba(0,0,0,0.2);
+}
+.toast.show { display: block; }
+</style>
+</head>
+<body>
+
+<!-- Prototype Interactive Control Bar -->
+<div class="proto-bar">
+  <span class="tag">高保真原型 · 04</span>
+  <label>页面视图:
+    <select id="ctrlView">
+      <option value="home">1. 多工作区总览页 (/)</option>
+      <option value="settings">2. 工作区配置与密钥页</option>
+      <option value="skill:overview">3. 技能工作台 · 概览与迭代</option>
+      <option value="skill:dataset">4. 技能工作台 · 在线题集与门禁 1</option>
+      <option value="skill:gate2">5. 技能工作台 · 门禁 2 审阅与交付</option>
+      <option value="skill:artifacts">6. 技能工作台 · 只读产物浏览器</option>
+    </select>
+  </label>
+  <label>运行态模拟:
+    <select id="ctrlRunState">
+      <option value="idle">空闲（可触发阶段）</option>
+      <option value="ui_running">UI 子进程运行中（实时日志 + 中止）</option>
+      <option value="ext_cli">外部终端 CLI 运行中（workflow.lock 占用）</option>
+      <option value="tampered">哈希锁被篡改（阻断态）</option>
+    </select>
+  </label>
+  <label>题集锁态:
+    <select id="ctrlDatasetLock">
+      <option value="unlocked">未锁版（drafted · 可在线编辑）</option>
+      <option value="locked">已锁版（SHA-256 只读保护）</option>
+    </select>
+  </label>
+  <label>门禁 2 回归模拟:
+    <select id="ctrlGate2Reg">
+      <option value="clean">无回归（建议 adopt）</option>
+      <option value="regression">含可复现回归（强制确认校验）</option>
+    </select>
+  </label>
+</div>
+
+<div class="app-shell">
+  <!-- Topbar -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <a class="brand" onclick="navigate('home')">
+        <span class="brand-mark">RSI</span>
+        <span>skill-rsi 控制台</span>
+      </a>
+      <span style="color:var(--border)">/</span>
+      <nav class="breadcrumb" id="breadcrumb"></nav>
+    </div>
+    <div class="topbar-right">
+      <span id="globalRunBadge" class="badge gray"><span class="dot gray"></span>无运行中任务</span>
+      <span class="mono" style="color:var(--text-muted)">127.0.0.1:8765</span>
+    </div>
+  </header>
+
+  <div class="workspace-body">
+    <!-- Left Sidebar -->
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <!-- Main + Drawer -->
+    <div class="main-wrap">
+      <main class="main-scroll">
+        <div class="container" id="mainContent"></div>
+      </main>
+
+      <!-- Bottom Real-time SSE Log Drawer -->
+      <section class="log-drawer collapsed" id="logDrawer">
+        <div class="log-hd" onclick="toggleLogDrawer()">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span id="logChevron">▲</span>
+            <span id="logTitle" class="mono">实时任务日志抽屉 · 当前空闲</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;" onclick="event.stopPropagation()">
+            <button id="btnAbortJob" class="btn danger sm" style="display:none" onclick="abortJob()">■ 中止任务</button>
+            <button class="btn sm" style="background:#21262d;color:#c9d1d9;border-color:#30363d;" onclick="toggleLogDrawer()">展开 / 收起</button>
+          </div>
+        </div>
+        <div class="log-body" id="logBody"></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- Reusable Modal -->
+<div class="modal-backdrop" id="modalBackdrop" onclick="closeModal()">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-hd">
+      <span id="modalTitle"></span>
+      <button class="btn sm" onclick="closeModal()">关闭</button>
+    </div>
+    <div class="modal-bd" id="modalBody"></div>
+    <div class="modal-ft" id="modalFooter"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ---------- Mock Data ----------
+const WORKSPACES = [
+  {
+    id: "rustbot", name: "rustbot", path: "workspaces/rustbot/pack.toml",
+    upstream: "${SKILL_RSI_RUSTBOT_ROOT}/skills", image: "skill-rsi-rustbot:latest",
+    agent: "opencode", model: "deepseek-chat", apiBase: "https://api.deepseek.com/v1",
+    metaModel: "deepseek-reasoner", goalMode: "prune", minReduction: "5.0%",
+    secretPath: "/root/.pilot-secrets/rustbot.env", secretPerm: "600",
+    secretKeys: ["OPENAI_BASE_URL", "OPENAI_API_KEY"],
+    skills: [
+      { id: "rust-tree", stage: "delivered", lock: "locked", cand: "v1-rc2", rel: "v1", verdict: "adopt", next: "查看交付包", tab: "overview",
+        metrics: { pass: "100.0%(24/24)", tokenDelta: "-16.8%", charDelta: "-34.4%", cost: "$0.42", eff: "0.93", scope: "holdout 3x",
+          baseTokens: 198420, candTokens: 165080, baseChars: 8910, candChars: 5845, baseEff: 0.85, candEff: 0.93, avgTaskDelta: "-14.2%",
+          rounds: [
+            { r: 0, rev: "original", pass: "100.0%(18/18)", passPct: 100, tokens: 148200, chars: 8910, cost: 0.51, note: "原版基线诊断" },
+            { r: 1, rev: "v1-rc1", pass: "94.4%(17/18)", passPct: 94.4, tokens: 121400, chars: 6120, cost: 0.43, note: "dev-exec-06 误改依赖，定点修正" },
+            { r: 2, rev: "v1-rc2", pass: "100.0%(18/18)", passPct: 100, tokens: 123300, chars: 5845, cost: 0.42, note: "3x 复核通过 → 冻结 v1" }
+          ]
+        }
+      },
+      { id: "rust-coding", stage: "dev_checked", lock: "locked", cand: "v1-rc2", rel: "-", verdict: "-", next: "dev verify --revision v1-rc2", tab: "overview",
+        metrics: { pass: "100.0%(18/18)", tokenDelta: "-18.4%", charDelta: "-34.4%", cost: "$0.38", eff: "0.91", scope: "dev 3x",
+          baseTokens: 142800, candTokens: 116520, baseChars: 9420, candChars: 6180, baseEff: 0.84, candEff: 0.91, avgTaskDelta: "-15.6%",
+          rounds: [
+            { r: 0, rev: "original", pass: "100.0%(18/18)", passPct: 100, tokens: 142800, chars: 9420, cost: 0.47, note: "原版基线诊断（发现过度前置检查）" },
+            { r: 1, rev: "v1-rc1", pass: "100.0%(18/18)", passPct: 100, tokens: 126900, chars: 6840, cost: 0.41, note: "首轮精简，Token -11.1%" },
+            { r: 2, rev: "v1-rc2", pass: "100.0%(18/18)", passPct: 100, tokens: 116520, chars: 6180, cost: 0.38, note: "精简冗余示例，Token -18.4%，待 dev verify" }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    id: "py-ops", name: "py-ops", path: "workspaces/py-ops/pack.toml",
+    upstream: "workspaces/py-ops/upstream", image: "skill-rsi-py-ops:latest",
+    agent: "opencode", model: "deepseek-chat", apiBase: "https://api.deepseek.com/v1",
+    metaModel: "deepseek-reasoner", goalMode: "prune", minReduction: "5.0%",
+    secretPath: "/root/.pilot-secrets/py-ops.env", secretPerm: "600",
+    secretKeys: ["OPENAI_BASE_URL", "OPENAI_API_KEY"],
+    skills: [
+      { id: "ops-triage", stage: "drafted", lock: "unlocked", cand: "-", rel: "-", verdict: "-", next: "门禁 1: 审题锁版", tab: "dataset", metrics: null },
+      { id: "ops-deploy", stage: "accepted", lock: "locked", cand: "v1-rc2", rel: "v1", verdict: "待裁决", next: "门禁 2: 终验裁决", tab: "gate2",
+        metrics: { pass: "100.0%(15/15)", tokenDelta: "-12.1%", charDelta: "-21.5%", cost: "$0.29", eff: "0.89", scope: "holdout 3x",
+          baseTokens: 112400, candTokens: 98800, baseChars: 7200, candChars: 5650, baseEff: 0.82, candEff: 0.89, avgTaskDelta: "-10.8%",
+          rounds: [
+            { r: 0, rev: "original", pass: "100.0%(15/15)", passPct: 100, tokens: 112400, chars: 7200, cost: 0.34, note: "原版基线" },
+            { r: 1, rev: "v1-rc1", pass: "100.0%(15/15)", passPct: 100, tokens: 104200, chars: 6100, cost: 0.31, note: "合并重复检查项" },
+            { r: 2, rev: "v1-rc2", pass: "100.0%(15/15)", passPct: 100, tokens: 98800, chars: 5650, cost: 0.29, note: "已通过留出终验，待门禁 2 裁决" }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    id: "minimal", name: "minimal", path: "workspaces/minimal/pack.toml",
+    upstream: "workspaces/minimal/upstream", image: "skill-rsi-base:latest",
+    agent: "opencode", model: "deepseek-chat", apiBase: "https://api.deepseek.com/v1",
+    metaModel: "deepseek-chat", goalMode: "prune", minReduction: "5.0%",
+    secretPath: "/root/.pilot-secrets/minimal.env", secretPerm: "missing",
+    secretKeys: [],
+    skills: [
+      { id: "demo-skill", stage: "uninitialized", lock: "unlocked", cand: "-", rel: "-", verdict: "-", next: "dataset generate", tab: "dataset", metrics: null }
+    ]
+  }
+];
+
+const DATASET_FILES = {
+  "dev-exec-01": {
+    split: "dev", kind: "execution", family: "ownership-refactor", clause: "C-01 优先借用参数",
+    probes: { noop: "pass", oracle: "pass", flawed: "pass" },
+    files: {
+      "instruction.md": "# 任务说明\n\n请重构 `src/lib.rs` 中接收 `String` 与 `Vec<T>` 所有权但仅做只读访问的函数签名，改为 `&str` 与 `&[T]` 借用参数，并确保所有单元测试与 `cargo clippy -- -D warnings` 通过。",
+      "tests/rubric.md": "# 评审要点\n\n1. 函数签名不再要求调用方转移所有权。\n2. 不引入多余的 `.clone()`。\n3. 保持公开 API 文档注释完整。",
+      "task.toml": "[task]\nfamily = \"ownership-refactor\"\nclauses = [\"C-01\", \"C-03\"]\ntimeout_sec = 300",
+      "tests/test.sh": "#!/usr/bin/env bash\nset -euo pipefail\ncargo test --quiet\ncargo clippy --all-targets -- -D warnings\ngrep -q 'fn summarize(title: &str, items: &\\[&str\\])' src/lib.rs",
+      "environment/workspace/src/lib.rs": "pub fn summarize(title: String, items: Vec<String>) -> String {\n    format!(\"{}: {}\", title, items.join(\", \"))\n}\n"
+    }
+  },
+  "dev-exec-03": {
+    split: "dev", kind: "execution", family: "api-builder", clause: "C-04 类型安全 Builder",
+    probes: { noop: "pass", oracle: "pass", flawed: "fail" },
+    files: {
+      "instruction.md": "# 任务说明\n\n为 `ClientConfig` 实现类型安全 Builder，缺少必填 `endpoint` 字段时应返回明确错误而非 panic。",
+      "tests/rubric.md": "# 评审要点\n\n1. 禁止在库代码中使用 `.unwrap()`。\n2. 为 `build()` 补充 `# Errors` 文档节。",
+      "task.toml": "[task]\nfamily = \"api-builder\"\nclauses = [\"C-04\"]\ntimeout_sec = 300",
+      "tests/test.sh": "#!/usr/bin/env bash\nset -euo pipefail\ncargo test --quiet",
+      "environment/workspace/src/lib.rs": "pub struct ClientConfig { pub endpoint: String }\n"
+    }
+  },
+  "holdout-exec-01": {
+    split: "holdout", kind: "execution", family: "state-machine-enum", clause: "C-02 非法状态不可表示",
+    probes: { noop: "pass", oracle: "pass", flawed: "pass" },
+    files: {
+      "instruction.md": "# 任务说明\n\n将布尔标志位组合重构为带关联数据的 Rust 枚举状态机，消除非法中间态。",
+      "tests/rubric.md": "# 评审要点\n\n1. 消除相互冲突的布尔字段。\n2. 所有状态转移显式覆盖。",
+      "task.toml": "[task]\nfamily = \"state-machine-enum\"\nclauses = [\"C-02\"]\ntimeout_sec = 300",
+      "tests/test.sh": "#!/usr/bin/env bash\nset -euo pipefail\ncargo test --quiet\ncargo clippy -- -D warnings",
+      "environment/workspace/src/lib.rs": "pub struct JobState { pub running: bool, pub finished: bool }\n"
+    }
+  }
+};
+
+const ARTIFACT_FILES = {
+  "deliverables/state/rust-coding.json": JSON.stringify({
+    record_type: "state", schema_version: 2, pack: "rustbot", skill: "rust-coding",
+    stage: "dev_checked", revision: "v1-rc2",
+    dataset_lock: { locked_at_utc: "2026-12-09T08:12:04Z", dev_sha256: "8a9f41c0d3e2...", holdout_sha256: "3f29e7a11b08...", smoke_passed: true },
+    decisions: []
+  }, null, 2),
+  ".artifacts/runs/rust-coding/dev-gate-v1-rc2.json": JSON.stringify({
+    verdict_code: "adopt",
+    token_comparison: { base_total_physical_tokens: 142800, cand_total_physical_tokens: 116520, delta_total_pct: 18.4, delta_task_avg_pct: 15.6 },
+    verification_passed: true
+  }, null, 2),
+  ".artifacts/exports/rust-tree/v1/REPORT.md": "# 留出集终验审阅报告：rust-tree (v1)\n\n- 目标指纹：`opencode__deepseek-chat`\n- 确定性准入结论：**建议采用（adopt）**\n- 执行通过率：`24/24`（原版 `24/24`，无退化）\n- 物理总 Token：`198,420 → 165,080`（`-16.8%`）\n- 双盲质量评审：胜 5 / 平 3 / 负 0（可复现回归 0 项）",
+  "deliverables/deliveries/rust-tree/v1/rust-tree-v1.patch": "--- a/rust-tree/SKILL.md\n+++ b/rust-tree/SKILL.md\n@@ -14,9 +14,5 @@\n-## 前置检查\n-每次任务开始前必须先运行 `cargo tree --duplicates` 并通读全部工作区 Cargo.toml。\n+## 按需依赖检查\n+仅在出现版本冲突或特性未启用报错时运行 `cargo tree -d`。"
+};
+
+// ---------- App State ----------
+const state = {
+  view: "home", // home | settings | skill
+  wsId: "rustbot",
+  skillId: "rust-coding",
+  skillTab: "overview", // overview | dataset | gate2 | artifacts
+  runState: "idle", // idle | ui_running | ext_cli | tampered
+  datasetLock: "unlocked", // unlocked | locked
+  gate2Reg: "clean", // clean | regression
+  advancedOpen: false,
+  drawerOpen: false,
+  filterWs: "all",
+  filterStage: "all",
+  filterQuery: "",
+  selectedTask: "dev-exec-01",
+  selectedTaskFile: "instruction.md",
+  selectedArtifact: "deliverables/state/rust-coding.json",
+  chartMetric: "tokens", // tokens | pass | chars | cost
+  gate2Verdict: "adopt",
+  gate2AutoDeliver: true,
+  gate2NextRound: false,
+  gate2AckReg: false,
+  gate2Note: "",
+  logLines: [
+    "[15:40:01] [UI] 控制台已就绪，监听 127.0.0.1:8765（仅本机回环）。",
+    "[15:40:01] [SCAN] 已发现 3 个工作区、5 个技能。"
+  ],
+  logTimer: null
+};
+
+// ---------- Helpers ----------
+function curWs() { return WORKSPACES.find(w => w.id === state.wsId) || WORKSPACES[0]; }
+function curSkill() {
+  const ws = curWs();
+  return ws.skills.find(s => s.id === state.skillId) || ws.skills[0];
+}
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  setTimeout(() => el.classList.remove("show"), 2600);
+}
+function openModal(title, bodyHtml, footerHtml) {
+  document.getElementById("modalTitle").textContent = title;
+  document.getElementById("modalBody").innerHTML = bodyHtml;
+  document.getElementById("modalFooter").innerHTML = footerHtml;
+  document.getElementById("modalBackdrop").classList.add("open");
+}
+function closeModal() {
+  document.getElementById("modalBackdrop").classList.remove("open");
+}
+function stageBadge(stage) {
+  const map = {
+    delivered: ["green", "delivered"],
+    adopted: ["green", "adopted"],
+    accepted: ["amber", "accepted"],
+    dev_verified: ["green", "dev_verified"],
+    dev_checked: ["blue", "dev_checked"],
+    baselined: ["blue", "baselined"],
+    dataset_locked: ["green", "dataset_locked"],
+    drafted: ["orange", "drafted"],
+    uninitialized: ["gray", "uninitialized"]
+  };
+  const [cls, txt] = map[stage] || ["gray", stage];
+  return `<span class="badge ${cls} mono"><span class="dot ${cls}"></span>${txt}</span>`;
+}
+function lockBadge(lock) {
+  if (state.runState === "tampered") return `<span class="badge red">被篡改</span>`;
+  if (lock === "locked") return `<span class="badge green">已锁</span>`;
+  return `<span class="badge orange">未锁</span>`;
+}
+
+// ---------- Navigation & Sync ----------
+function navigate(target, wsId, skillId, tab) {
+  if (wsId) state.wsId = wsId;
+  if (skillId) state.skillId = skillId;
+  if (tab) state.skillTab = tab;
+  state.view = target;
+  syncProtoBar();
+  render();
+}
+
+function syncProtoBar() {
+  const v = state.view === "skill" ? `skill:${state.skillTab}` : state.view;
+  document.getElementById("ctrlView").value = v;
+  document.getElementById("ctrlRunState").value = state.runState;
+  document.getElementById("ctrlDatasetLock").value = state.datasetLock;
+  document.getElementById("ctrlGate2Reg").value = state.gate2Reg;
+}
+
+function toggleLogDrawer(forceOpen) {
+  state.drawerOpen = typeof forceOpen === "boolean" ? forceOpen : !state.drawerOpen;
+  renderDrawer();
+}
+
+function startSimulatedJob(cmdText) {
+  state.runState = "ui_running";
+  state.drawerOpen = true;
+  const ts = new Date().toTimeString().slice(0, 8);
+  state.logLines.push(`[${ts}] $ python -m skill_rsi ${cmdText}`);
+  state.logLines.push(`[${ts}] [LOCK] 已获取 workflow.lock (${curWs().id}/${curSkill().id})`);
+  state.logLines.push(`[${ts}] [EXEC] 正在通过 WSL 2 执行器启动 Harbor 容器...`);
+  if (state.logTimer) clearInterval(state.logTimer);
+  let step = 0;
+  const msgs = [
+    "[TRIAL] dev-exec-01 attempt-1 完成: pass=true, physical_tokens=18,420",
+    "[TRIAL] dev-exec-02 attempt-1 完成: pass=true, physical_tokens=20,110",
+    "[LEDGER] 已追加检查点到 ledger.jsonl（累计 38,530 tokens）"
+  ];
+  state.logTimer = setInterval(() => {
+    if (state.runState !== "ui_running" || step >= msgs.length) {
+      clearInterval(state.logTimer);
+      return;
+    }
+    const t = new Date().toTimeString().slice(0, 8);
+    state.logLines.push(`[${t}] ${msgs[step++]}`);
+    renderDrawer();
+  }, 1400);
+  syncProtoBar();
+  render();
+}
+
+function abortJob() {
+  if (state.logTimer) clearInterval(state.logTimer);
+  const ts = new Date().toTimeString().slice(0, 8);
+  state.logLines.push(`[${ts}] [ABORT] 已向子进程组发送中止信号并释放 workflow.lock。`);
+  state.runState = "idle";
+  syncProtoBar();
+  render();
+  toast("已中止当前运行任务");
+}
+
+// ---------- Render Shell ----------
+function renderSidebar() {
+  let html = `
+    <div>
+      <div class="nav-section-title">全局视图</div>
+      <div class="nav-item ${state.view === "home" ? "active" : ""}" onclick="navigate('home')">
+        <span>多工作区总览</span>
+        <span class="badge gray mono">5</span>
+      </div>
+    </div>
+    <div>
+      <div class="nav-section-title">工作区与技能</div>
+  `;
+  for (const ws of WORKSPACES) {
+    html += `
+      <div style="margin-bottom:8px;">
+        <div class="nav-ws-header">
+          <span>${ws.name}</span>
+          <button onclick="navigate('settings','${ws.id}')">配置</button>
+        </div>
+    `;
+    for (const sk of ws.skills) {
+      const active = state.view === "skill" && state.wsId === ws.id && state.skillId === sk.id;
+      const dotCls = sk.stage === "delivered" ? "green" : (sk.stage === "accepted" || sk.stage === "drafted" ? "amber" : (sk.stage === "uninitialized" ? "gray" : "blue"));
+      html += `
+        <div class="nav-skill ${active ? "active" : ""}" onclick="navigate('skill','${ws.id}','${sk.id}','${sk.tab}')">
+          <span style="display:flex;align-items:center;gap:7px;"><span class="dot ${dotCls}"></span>${sk.id}</span>
+          <span class="mono" style="font-size:11px;color:var(--text-muted)">${sk.rel !== "-" ? sk.rel : sk.cand}</span>
+        </div>
+      `;
+    }
+    html += `</div>`;
+  }
+  html += `</div>`;
+  document.getElementById("sidebar").innerHTML = html;
+}
+
+function renderBreadcrumbAndTop() {
+  const bc = document.getElementById("breadcrumb");
+  if (state.view === "home") {
+    bc.innerHTML = `<span class="current">多工作区总览</span>`;
+  } else if (state.view === "settings") {
+    bc.innerHTML = `<a onclick="navigate('home')">总览</a><span>/</span><span class="current">${curWs().name} · 工作区配置与环境</span>`;
+  } else {
+    bc.innerHTML = `<a onclick="navigate('home')">总览</a><span>/</span><a onclick="navigate('settings','${curWs().id}')">${curWs().name}</a><span>/</span><span class="current">${curSkill().id}</span>`;
+  }
+
+  const badge = document.getElementById("globalRunBadge");
+  if (state.runState === "ui_running") {
+    badge.className = "badge blue";
+    badge.innerHTML = `<span class="dot blue"></span>运行中任务: 1 (UI)`;
+  } else if (state.runState === "ext_cli") {
+    badge.className = "badge amber";
+    badge.innerHTML = `<span class="dot amber"></span>外部 CLI 运行中`;
+  } else if (state.runState === "tampered") {
+    badge.className = "badge red";
+    badge.innerHTML = `<span class="dot red"></span>检测到哈希锁异常`;
+  } else {
+    badge.className = "badge gray";
+    badge.innerHTML = `<span class="dot gray"></span>无运行中任务`;
+  }
+}
+
+function renderDrawer() {
+  const drawer = document.getElementById("logDrawer");
+  drawer.className = `log-drawer ${state.drawerOpen ? "expanded" : "collapsed"}`;
+  document.getElementById("logChevron").textContent = state.drawerOpen ? "▼" : "▲";
+  const title = document.getElementById("logTitle");
+  const abortBtn = document.getElementById("btnAbortJob");
+  if (state.runState === "ui_running") {
+    title.textContent = `实时任务日志 (SSE) · ${curWs().id}/${curSkill().id} · 运行中`;
+    abortBtn.style.display = "inline-flex";
+  } else if (state.runState === "ext_cli") {
+    title.textContent = `外部 CLI 任务监测 (workflow.json 轮询) · ${curWs().id}/${curSkill().id}`;
+    abortBtn.style.display = "none";
+  } else {
+    title.textContent = `实时任务日志抽屉 · 最近记录 (${state.logLines.length} 行)`;
+    abortBtn.style.display = "none";
+  }
+  const body = document.getElementById("logBody");
+  body.textContent = state.logLines.join("\n");
+  body.scrollTop = body.scrollHeight;
+}
+
+// ---------- View 1: Home ----------
+function renderHome() {
+  const allSkills = WORKSPACES.flatMap(w => w.skills.map(s => ({ ws: w, ...s })));
+  const pendingGates = allSkills.filter(s => s.stage === "drafted" || s.stage === "accepted").length;
+
+  let rowsHtml = "";
+  for (const ws of WORKSPACES) {
+    if (state.filterWs !== "all" && ws.id !== state.filterWs) continue;
+    const filtered = ws.skills.filter(sk => {
+      if (state.filterStage !== "all" && sk.stage !== state.filterStage) return false;
+      if (state.filterQuery && !sk.id.toLowerCase().includes(state.filterQuery.toLowerCase())) return false;
+      return true;
+    });
+    if (!filtered.length) continue;
+
+    rowsHtml += `
+      <tr class="ws-group">
+        <td colspan="7">
+          <span class="mono">${ws.name}</span>
+          <span style="font-weight:400;color:var(--text-muted);margin-left:10px;font-size:12px;">${ws.agent} / ${ws.model} · ${ws.path}</span>
+        </td>
+        <td style="text-align:right;">
+          <button class="btn sm" onclick="navigate('settings','${ws.id}')">配置与密钥 ›</button>
+        </td>
+      </tr>
+    `;
+    for (const sk of filtered) {
+      const isBusy = state.runState === "ui_running" && ws.id === curWs().id && sk.id === curSkill().id;
+      const m = sk.metrics;
+      rowsHtml += `
+        <tr class="clickable" onclick="navigate('skill','${ws.id}','${sk.id}','${sk.tab}')">
+          <td style="padding-left:24px;font-weight:600;">${sk.id}</td>
+          <td>${isBusy ? `<span class="badge blue mono"><span class="dot blue"></span>运行中</span>` : stageBadge(sk.stage)}</td>
+          <td>${lockBadge(sk.lock)}</td>
+          <td class="mono">${sk.cand} / ${sk.rel}</td>
+          <td class="num">${m ? m.pass : "—"}</td>
+          <td class="num" style="${m ? "color:var(--green-fg);font-weight:600;" : "color:var(--text-muted);"}">${m ? m.tokenDelta : "—"}</td>
+          <td class="num" style="${m ? "color:var(--green-fg);" : "color:var(--text-muted);"}">${m ? m.charDelta : "—"}</td>
+          <td style="text-align:right;">
+            <span style="color:var(--blue-fg);font-weight:500;">${sk.next} ›</span>
+          </td>
+        </tr>
+      `;
+    }
+  }
+
+  return `
+    ${state.runState === "tampered" ? `
+      <div class="banner red">
+        <span><strong>哈希锁校验失败：</strong><code>rustbot / rust-coding</code> 的 <code>holdout/</code> 内容自锁版后发生变化，已暂停推进阶段。</span>
+        <button class="btn danger sm" onclick="navigate('skill','rustbot','rust-coding','dataset')">前往处理 ›</button>
+      </div>` : ""}
+
+    <div class="stat-strip">
+      <div class="stat-box"><div class="k">已发现工作区</div><div class="v">${WORKSPACES.length}</div></div>
+      <div class="stat-box"><div class="k">受管技能总数</div><div class="v">${allSkills.length}</div></div>
+      <div class="stat-box"><div class="k">待人工门禁</div><div class="v" style="color:var(--amber-fg)">${pendingGates}</div></div>
+      <div class="stat-box"><div class="k">运行中任务</div><div class="v" style="color:var(--blue-fg)">${state.runState === "ui_running" || state.runState === "ext_cli" ? 1 : 0}</div></div>
+    </div>
+
+    <div class="filter-row">
+      <div class="filter-group">
+        <select class="ctrl" onchange="state.filterWs=this.value;render()">
+          <option value="all" ${state.filterWs==="all"?"selected":""}>工作区: 全部</option>
+          ${WORKSPACES.map(w => `<option value="${w.id}" ${state.filterWs===w.id?"selected":""}>${w.name}</option>`).join("")}
+        </select>
+        <select class="ctrl" onchange="state.filterStage=this.value;render()">
+          <option value="all" ${state.filterStage==="all"?"selected":""}>阶段: 全部</option>
+          <option value="drafted" ${state.filterStage==="drafted"?"selected":""}>drafted (待门禁 1)</option>
+          <option value="dev_checked" ${state.filterStage==="dev_checked"?"selected":""}>dev_checked</option>
+          <option value="accepted" ${state.filterStage==="accepted"?"selected":""}>accepted (待门禁 2)</option>
+          <option value="delivered" ${state.filterStage==="delivered"?"selected":""}>delivered</option>
+        </select>
+        <input type="text" placeholder="搜索技能名..." value="${state.filterQuery}" oninput="state.filterQuery=this.value;render()" />
+      </div>
+      <div class="filter-group">
+        <button class="btn" onclick="openRegisterWsModal()">+ 注册外部工作区</button>
+        <button class="btn primary" onclick="openNewWsModal()">+ 新建工作区</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-hd">
+        <span>工作区与技能进度总览 <span class="sub">单一真相源：pack.toml + state/*.json + workflow.lock</span></span>
+      </div>
+      <div class="section-bd p0">
+        <table>
+          <thead>
+            <tr>
+              <th>工作区 / 技能</th>
+              <th>当前阶段</th>
+              <th>哈希锁</th>
+              <th>候选 / 定稿</th>
+              <th class="num">通过率</th>
+              <th class="num">物理总 Token</th>
+              <th class="num">字符数</th>
+              <th style="text-align:right;">推荐下一步</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rowsHtml || `<tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:28px;">当前筛选条件无匹配技能</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+// ---------- View 2: Workspace Settings ----------
+function renderSettings() {
+  const ws = curWs();
+  const secOk = ws.secretPerm === "600";
+  return `
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+      <div>
+        <h2 style="margin:0;font-size:17px;">工作区配置与环境：<span class="mono">${ws.name}</span></h2>
+        <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">所有改动仅作用于当前工作区，保存前自动经 <code>config_schema</code> 校验。</div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn" onclick="startSimulatedJob('env doctor --workspace ${ws.id}')">运行 env doctor</button>
+        <button class="btn" onclick="startSimulatedJob('image build --workspace ${ws.id}')">构建镜像</button>
+        <button class="btn primary" onclick="toast('已校验并保存 ${ws.path}')">保存 pack.toml</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-hd"><span>基本信息与上游</span><span class="sub">${ws.path}</span></div>
+      <div class="section-bd">
+        <div class="kv-grid">
+          <div class="kv-label">上游技能源路径</div>
+          <input type="text" class="mono" value="${ws.upstream}" />
+          <div class="kv-src"><span class="badge green">已解析</span></div>
+
+          <div class="kv-label">技能包基础镜像</div>
+          <input type="text" class="mono" value="${ws.image}" />
+          <div class="kv-src">来源: pack.toml</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-hd"><span>模型与优化目标（工作区独立覆盖）</span></div>
+      <div class="section-bd">
+        <div class="kv-grid">
+          <div class="kv-label">被测 Agent 预设</div>
+          <select class="ctrl">
+            <option selected>${ws.agent}</option>
+            <option>claude_code</option>
+            <option>codex</option>
+            <option>gemini_cli</option>
+          </select>
+          <div class="kv-src">来源: pack.toml</div>
+
+          <div class="kv-label">被测模型</div>
+          <input type="text" class="mono" value="${ws.model}" />
+          <div class="kv-src">来源: pack.toml</div>
+
+          <div class="kv-label">被测 API Base URL</div>
+          <input type="text" class="mono" value="${ws.apiBase}" />
+          <div class="kv-src">来源: pack.toml</div>
+
+          <div class="kv-label">元模型 (meta_llm)</div>
+          <input type="text" class="mono" value="${ws.metaModel}" />
+          <div class="kv-src">反思与双盲裁判</div>
+
+          <div class="kv-label">目标模式 / 降幅阈值</div>
+          <div style="display:flex;gap:8px;">
+            <select class="ctrl"><option selected>prune（精简）</option><option>enhance（补强）</option></select>
+            <input type="text" class="mono" style="width:90px;" value="${ws.minReduction}" />
+          </div>
+          <div class="kv-src">默认 5.0%</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-hd">
+        <span>执行侧密钥配置 <span class="sub">经 Executor + stdin 写入执行侧（本机或 WSL 2），权限 600，永不回显明文</span></span>
+        <button class="btn primary sm" onclick="openSecretModal()">安全写入 / 更新密钥</button>
+      </div>
+      <div class="section-bd">
+        <div class="kv-grid">
+          <div class="kv-label">执行侧密钥文件路径</div>
+          <input type="text" class="mono" value="${ws.secretPath}" />
+          <div class="kv-src">${secOk ? `<span class="badge green">存在 · 600</span>` : `<span class="badge orange">文件缺失</span>`}</div>
+
+          <div class="kv-label">已配置键名（只读脱敏）</div>
+          <div class="mono" style="color:var(--text-muted)">${ws.secretKeys.length ? ws.secretKeys.join(", ") : "（尚未写入任何密钥键）"}</div>
+          <div class="kv-src">不入库 · 不进镜像</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-hd"><span>最近环境自检结果</span><span class="sub">15:40 · 用时 2.4s</span></div>
+      <div class="section-bd" style="display:flex;gap:10px;flex-wrap:wrap;">
+        <span class="badge green">✓ Docker 27.3.1</span>
+        <span class="badge green">✓ WSL 2 (Ubuntu)</span>
+        <span class="badge green">✓ Harbor venv 就绪</span>
+        <span class="badge green">✓ 基础镜像已构建</span>
+        <span class="badge ${secOk ? "green" : "orange"}">${secOk ? "✓ 密钥文件权限 600" : "! 密钥文件待写入"}</span>
+      </div>
+    </div>
+  `;
+}
+
+// ---------- View 3–6: Skill Workbench ----------
+function renderSkillWorkbench() {
+  const ws = curWs();
+  const sk = curSkill();
+  const busy = state.runState === "ui_running" || state.runState === "ext_cli";
+  const blocked = state.runState === "tampered";
+
+  const steps = [
+    { t: "初始化", s: "env/pack", cls: "done" },
+    { t: "出题验题", s: "drafted", cls: "done" },
+    { t: "门禁 1 锁版", s: "locked", cls: state.datasetLock === "locked" ? "done" : "gate" },
+    { t: "原版基线", s: "baselined", cls: "done" },
+    { t: "开发迭代", s: "dev_checked", cls: "current" },
+    { t: "冻结定稿", s: "frozen", cls: "" },
+    { t: "留出终验", s: "holdout", cls: "" },
+    { t: "门禁 2 交付", s: "delivered", cls: "" }
+  ];
+
+  const banners = [];
+  if (state.runState === "ext_cli") {
+    banners.push(`<div class="banner amber"><span><strong>外部终端 CLI 正在运行：</strong>检测到 <code>workflow.lock</code> 被外部进程占用（<code>checkpoints/workflow.json</code> 当前任务：<code>dev_iterate_round_2</code>）。写操作已自动锁定，每 3 秒刷新进度。</span><span class="badge amber">只读观测中</span></div>`);
+  }
+  if (state.runState === "tampered") {
+    banners.push(`<div class="banner red"><span><strong>哈希锁被篡改：</strong><code>holdout/</code> 哈希与 <code>state/${sk.id}.json</code> 不一致，所有依赖锁定的阶段触发已阻断。</span><button class="btn danger sm" onclick="startSimulatedJob('dataset rotate-holdout --workspace ${ws.id} --skill ${sk.id}')">执行留出集轮转</button></div>`);
+  }
+
+  let tabBody = "";
+  if (state.skillTab === "overview") tabBody = renderTabOverview();
+  else if (state.skillTab === "dataset") tabBody = renderTabDataset();
+  else if (state.skillTab === "gate2") tabBody = renderTabGate2();
+  else tabBody = renderTabArtifacts();
+
+  return `
+    ${banners.join("")}
+
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <h2 style="margin:0;font-size:17px;" class="mono">${sk.id}</h2>
+        ${stageBadge(sk.stage)}
+        ${lockBadge(state.datasetLock)}
+        <span class="badge gray mono">${ws.agent}__${ws.model}</span>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn sm" onclick="openHistoryModal()">查看历史跃迁 (journal)</button>
+      </div>
+    </div>
+
+    <div class="pipeline">
+      ${steps.map((st, i) => `
+        <div class="step ${st.cls}">
+          <div class="st-top"><span>${i + 1}. ${st.t}</span><span>${st.cls === "done" ? "✓" : (st.cls === "current" ? "●" : (st.cls === "gate" ? "▲" : ""))}</span></div>
+          <div class="st-sub mono">${st.s}</div>
+        </div>
+      `).join("")}
+    </div>
+
+    <div class="action-box">
+      <div class="action-main">
+        <div>
+          <div style="font-size:11.5px;color:var(--blue-fg);font-weight:600;">推荐下一步（依据 CONTRACTS 自动推导）</div>
+          <div style="margin-top:2px;font-weight:600;">执行开发集 3x 复核：<code class="mono">skill-rsi dev verify --workspace ${ws.id} --skill ${sk.id} --revision v1-rc2</code></div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button class="btn sm" onclick="state.advancedOpen=!state.advancedOpen;render()">${state.advancedOpen ? "收起单步命令 ▲" : "展开高级单步 ▼"}</button>
+          <button class="btn primary" ${(busy || blocked) ? "disabled" : ""} onclick="startSimulatedJob('dev verify --workspace ${ws.id} --skill ${sk.id} --revision v1-rc2')">▶ 运行推荐步骤</button>
+        </div>
+      </div>
+
+      ${state.advancedOpen ? `
+        <div class="advanced-panel">
+          <div class="cmd-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong class="mono">dev iterate</strong>
+              <button class="btn sm" ${(busy || blocked) ? "disabled" : ""} onclick="startSimulatedJob('dev iterate --workspace ${ws.id} --skill ${sk.id} --max-rounds 4')">触发</button>
+            </div>
+            <div style="font-size:11.5px;color:var(--text-muted)">预算内自动迭代（dev 内闭环）</div>
+          </div>
+          <div class="cmd-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong class="mono">run</strong>
+              <button class="btn sm" ${(busy || blocked) ? "disabled" : ""} onclick="startSimulatedJob('run --workspace ${ws.id} --skill ${sk.id}')">触发</button>
+            </div>
+            <div style="font-size:11.5px;color:var(--text-muted)">门禁 1 至门禁 2 全自动可续跑闭环</div>
+          </div>
+          <div class="cmd-card disabled">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong class="mono">release freeze</strong>
+              <button class="btn sm" disabled>契约不满足</button>
+            </div>
+            <div style="font-size:11.5px;color:var(--red-fg)">要求阶段为 dev_verified，当前为 dev_checked</div>
+          </div>
+        </div>
+      ` : ""}
+    </div>
+
+    <div class="tabs">
+      <div class="tab ${state.skillTab === "overview" ? "active" : ""}" onclick="navigate('skill','${ws.id}','${sk.id}','overview')">概览与迭代分析</div>
+      <div class="tab ${state.skillTab === "dataset" ? "active" : ""}" onclick="navigate('skill','${ws.id}','${sk.id}','dataset')">题集工作台 · 门禁 1 <span class="badge ${state.datasetLock==="unlocked"?"orange":"green"}">${state.datasetLock==="unlocked"?"可编辑":"已锁"}</span></div>
+      <div class="tab ${state.skillTab === "gate2" ? "active" : ""}" onclick="navigate('skill','${ws.id}','${sk.id}','gate2')">门禁 2 审阅与交付</div>
+      <div class="tab ${state.skillTab === "artifacts" ? "active" : ""}" onclick="navigate('skill','${ws.id}','${sk.id}','artifacts')">只读产物浏览器</div>
+    </div>
+
+    ${tabBody}
+  `;
+}
+
+// Tab A: Overview & Iteration
+function renderMetricChart(rounds) {
+  const mode = state.chartMetric;
+  const cfg = {
+    tokens: { label: "物理总 Token", get: r => r.tokens, fmt: v => (v / 1000).toFixed(1) + "k", color: "#0969da" },
+    pass: { label: "执行通过率 (%)", get: r => r.passPct, fmt: v => v.toFixed(1) + "%", color: "#1a7f37" },
+    chars: { label: "静态字符数", get: r => r.chars, fmt: v => v.toLocaleString(), color: "#9a6700" },
+    cost: { label: "估算费用 ($)", get: r => r.cost, fmt: v => "$" + v.toFixed(2), color: "#bc4c00" }
+  }[mode];
+
+  const vals = rounds.map(cfg.get);
+  const minV = mode === "pass" ? 80 : Math.min(...vals) * 0.88;
+  const maxV = mode === "pass" ? 102 : Math.max(...vals) * 1.08;
+  const span = Math.max(0.001, maxV - minV);
+  const xs = rounds.map((_, i) => 58 + (rounds.length === 1 ? 140 : (i * 250) / (rounds.length - 1)));
+  const ys = vals.map(v => 118 - ((v - minV) / span) * 92);
+  const pts = xs.map((x, i) => `${x.toFixed(1)},${ys[i].toFixed(1)}`).join(" ");
+
+  return `
+    <svg viewBox="0 0 360 148" style="width:100%;height:148px;display:block;">
+      <line x1="48" y1="24" x2="342" y2="24" stroke="#e5e9ef" stroke-dasharray="3,3"/>
+      <line x1="48" y1="71" x2="342" y2="71" stroke="#e5e9ef" stroke-dasharray="3,3"/>
+      <line x1="48" y1="118" x2="342" y2="118" stroke="#d0d7de"/>
+      <text x="4" y="28" font-size="10" fill="#656d76" font-family="monospace">${cfg.fmt(maxV)}</text>
+      <text x="4" y="75" font-size="10" fill="#656d76" font-family="monospace">${cfg.fmt((minV + maxV) / 2)}</text>
+      <text x="4" y="122" font-size="10" fill="#656d76" font-family="monospace">${cfg.fmt(minV)}</text>
+      <polyline fill="none" stroke="${cfg.color}" stroke-width="2.5" points="${pts}"/>
+      ${rounds.map((r, i) => `
+        <circle cx="${xs[i].toFixed(1)}" cy="${ys[i].toFixed(1)}" r="${i === rounds.length - 1 ? 5 : 4}" fill="${i === rounds.length - 1 ? "#1a7f37" : cfg.color}"/>
+        <text x="${(xs[i] - 18).toFixed(1)}" y="${(ys[i] - 9).toFixed(1)}" font-size="10" fill="#1f2328" font-family="monospace">${cfg.fmt(vals[i])}</text>
+        <text x="${(xs[i] - 18).toFixed(1)}" y="136" font-size="10" fill="#656d76" font-family="monospace">${r.rev}</text>
+      `).join("")}
+    </svg>
+  `;
+}
+
+function renderTabOverview() {
+  const sk = curSkill();
+  const m = sk.metrics;
+  if (!m) {
+    return `
+      <div class="section">
+        <div class="section-hd"><span>指标与迭代分析</span><span class="sub">${sk.id}</span></div>
+        <div class="section-bd" style="padding:36px 20px;text-align:center;color:var(--text-muted);">
+          <div style="font-size:14px;color:var(--text);font-weight:600;margin-bottom:6px;">尚无评测指标数据</div>
+          <div style="margin-bottom:14px;">当前技能处于 <code class="mono">${sk.stage}</code> 阶段，请先完成题集准备、门禁 1 锁版与原版基线（<code>dev baseline</code>）。</div>
+          <button class="btn primary" onclick="navigate('skill','${curWs().id}','${sk.id}','dataset')">前往题集工作台 ›</button>
+        </div>
+      </div>
+    `;
+  }
+
+  return `
+    <div class="stat-strip">
+      <div class="stat-box"><div class="k">执行通过率（${m.scope}）</div><div class="v" style="color:var(--green-fg)">${m.pass}</div></div>
+      <div class="stat-box"><div class="k">物理总 Token 变化</div><div class="v" style="color:var(--green-fg)">${m.tokenDelta}</div></div>
+      <div class="stat-box"><div class="k">静态字符数变化</div><div class="v" style="color:var(--green-fg)">${m.charDelta}</div></div>
+      <div class="stat-box"><div class="k">估算费用 / 工具效率分</div><div class="v">${m.cost} <span style="font-size:13px;color:var(--text-muted)">/ ${m.eff}</span></div></div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1.15fr 1fr;gap:16px;margin-bottom:16px;">
+      <div class="section" style="margin-bottom:0;">
+        <div class="section-hd"><span>核心指标对照</span><span class="sub">original vs ${sk.cand} · ${m.scope}</span></div>
+        <div class="section-bd p0">
+          <table>
+            <thead><tr><th>指标</th><th class="num">original</th><th class="num">${sk.cand}</th><th class="num">变化</th><th class="num">状态</th></tr></thead>
+            <tbody>
+              <tr><td>执行通过率</td><td class="num">${m.pass}</td><td class="num">${m.pass}</td><td class="num">0.0%</td><td class="num"><span class="badge green">不退化</span></td></tr>
+              <tr><td>物理总 Token</td><td class="num">${m.baseTokens.toLocaleString()}</td><td class="num">${m.candTokens.toLocaleString()}</td><td class="num" style="color:var(--green-fg);font-weight:600;">${m.tokenDelta}</td><td class="num"><span class="badge green">达标</span></td></tr>
+              <tr><td>单题相对降幅均值</td><td class="num">—</td><td class="num">${m.avgTaskDelta}</td><td class="num" style="color:var(--green-fg);">${m.avgTaskDelta}</td><td class="num"><span class="badge green">达标</span></td></tr>
+              <tr><td>静态字符数</td><td class="num">${m.baseChars.toLocaleString()}</td><td class="num">${m.candChars.toLocaleString()}</td><td class="num" style="color:var(--green-fg);">${m.charDelta}</td><td class="num"><span class="badge green">达标</span></td></tr>
+              <tr><td>工具效率分</td><td class="num">${m.baseEff.toFixed(2)}</td><td class="num">${m.candEff.toFixed(2)}</td><td class="num" style="color:var(--green-fg);">+${(m.candEff - m.baseEff).toFixed(2)}</td><td class="num"><span class="badge green">提升</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="section" style="margin-bottom:0;">
+        <div class="section-hd">
+          <span>迭代趋势</span>
+          <div class="file-tabs">
+            <button class="file-tab ${state.chartMetric==="tokens"?"active":""}" onclick="state.chartMetric='tokens';render()">物理 Token</button>
+            <button class="file-tab ${state.chartMetric==="pass"?"active":""}" onclick="state.chartMetric='pass';render()">通过率</button>
+            <button class="file-tab ${state.chartMetric==="chars"?"active":""}" onclick="state.chartMetric='chars';render()">字符数</button>
+            <button class="file-tab ${state.chartMetric==="cost"?"active":""}" onclick="state.chartMetric='cost';render()">费用</button>
+          </div>
+        </div>
+        <div class="section-bd">${renderMetricChart(m.rounds)}</div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-hd"><span>迭代台账明细（ledger.jsonl）</span><span class="sub">共 ${m.rounds.length} 个版本快照</span></div>
+      <div class="section-bd p0">
+        <table>
+          <thead><tr><th class="num">轮次</th><th>版本</th><th class="num">通过率</th><th class="num">物理总 Token</th><th class="num">静态字符数</th><th class="num">估算费用</th><th>诊断与路由说明</th></tr></thead>
+          <tbody>
+            ${m.rounds.map(r => `
+              <tr>
+                <td class="num">${r.r}</td>
+                <td class="mono" style="font-weight:600;">${r.rev}</td>
+                <td class="num">${r.pass}</td>
+                <td class="num">${r.tokens.toLocaleString()}</td>
+                <td class="num">${r.chars.toLocaleString()}</td>
+                <td class="num">$${r.cost.toFixed(2)}</td>
+                <td style="color:var(--text-muted)">${r.note}</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-hd">
+        <span>SKILL.md 双栏 Diff <span class="sub">original (${m.baseChars.toLocaleString()} 字符) → ${sk.cand} (${m.candChars.toLocaleString()} 字符)</span></span>
+        <span class="badge gray">只读 scripts/ 受保护</span>
+      </div>
+      <div class="diff-grid">
+        <div class="diff-col">
+          <div class="diff-hd">原版上游 · original/SKILL.md</div>
+          <div class="diff-line ctx">  ## 1. 任务前置核查</div>
+          <div class="diff-line del">- 每次开始编码前，必须先执行 &#96;cargo tree --duplicates&#96;</div>
+          <div class="diff-line del">- 并逐一阅读所有子 crate 的 &#96;Cargo.toml&#96; 完整内容。</div>
+          <div class="diff-line ctx">  ## 2. 所有权与借用规范</div>
+          <div class="diff-line ctx">  仅做只读访问的参数优先使用 &#96;&amp;str&#96; / &#96;&amp;[T]&#96;。</div>
+        </div>
+        <div class="diff-col">
+          <div class="diff-hd">候选版本 · ${sk.cand}/SKILL.md</div>
+          <div class="diff-line ctx">  ## 1. 按需依赖检查</div>
+          <div class="diff-line add">+ 仅在出现版本冲突或编译特性报错时运行 &#96;cargo tree -d&#96;。</div>
+          <div class="diff-line ctx">  </div>
+          <div class="diff-line ctx">  ## 2. 所有权与借用规范</div>
+          <div class="diff-line ctx">  仅做只读访问的参数优先使用 &#96;&amp;str&#96; / &#96;&amp;[T]&#96;。</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-hd"><span>逐题执行明细（dev-execution-${sk.cand}-3x）</span><span class="sub">点击任意行下钻查看 Agent 回复与测试输出</span></div>
+      <div class="section-bd p0">
+        <table>
+          <thead><tr><th>题目 ID</th><th>通过次数</th><th class="num">原版均 Token</th><th class="num">候选均 Token</th><th class="num">相对变化</th><th style="text-align:right;">试次下钻</th></tr></thead>
+          <tbody>
+            <tr class="clickable" onclick="openTrialModal('dev-exec-01-owned-param-refactor')">
+              <td class="mono">dev-exec-01-owned-param-refactor</td>
+              <td><span class="badge green mono">3/3</span></td>
+              <td class="num">24,100</td><td class="num">18,420</td><td class="num" style="color:var(--green-fg)">-23.6%</td>
+              <td style="text-align:right;color:var(--blue-fg)">查看回复与 Diff ›</td>
+            </tr>
+            <tr class="clickable" onclick="openTrialModal('dev-exec-02-error-handling-config')">
+              <td class="mono">dev-exec-02-error-handling-config</td>
+              <td><span class="badge green mono">3/3</span></td>
+              <td class="num">23,500</td><td class="num">20,110</td><td class="num" style="color:var(--green-fg)">-14.4%</td>
+              <td style="text-align:right;color:var(--blue-fg)">查看回复与 Diff ›</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+// Tab B: Dataset Workbench & Gate 1
+function renderTabDataset() {
+  const unlocked = state.datasetLock === "unlocked";
+  const task = DATASET_FILES[state.selectedTask] || DATASET_FILES["dev-exec-01"];
+  const fileNames = Object.keys(task.files);
+  if (!task.files[state.selectedTaskFile]) state.selectedTaskFile = fileNames[0];
+  const fileContent = task.files[state.selectedTaskFile];
+
+  return `
+    ${unlocked ? `
+      <div class="banner orange">
+        <span><strong>未锁版 · 可编辑模式：</strong>当前题集处于 <code>drafted</code> 状态，可直接在线编辑全部文本与题目源码、增删题、导入失败轨迹并重跑三探针。</span>
+        <div style="display:flex;gap:8px;">
+          <button class="btn sm" onclick="openTraceImportModal()">+ 导入失败轨迹</button>
+          <button class="btn sm" onclick="startSimulatedJob('dataset verify-probes --workspace ${curWs().id} --skill ${curSkill().id}')">重跑三探针</button>
+          <button class="btn primary sm" onclick="lockDatasetDemo()">门禁 1：审题锁版</button>
+        </div>
+      </div>
+    ` : `
+      <div class="banner green">
+        <span><strong>已锁版（SHA-256 哈希锁保护）：</strong>题集已锁定，编辑器自动切换为只读模式。若需基于留出集修改，请先执行轮转。</span>
+        <button class="btn sm" onclick="rotateHoldoutDemo()">轮转留出集 (rotate-holdout)</button>
+      </div>
+    `}
+
+    <div class="split-pane">
+      <div class="pane-left">
+        <div class="tree-group">题集元信息</div>
+        <div class="tree-item" onclick="toast('预览 manifest.json')"><span>manifest.json</span><span class="badge gray">prune</span></div>
+        <div class="tree-item" onclick="toast('预览 clauses.md')"><span>clauses.md</span><span class="badge gray">12 条款</span></div>
+
+        <div class="tree-group">dev / execution</div>
+        ${["dev-exec-01", "dev-exec-03"].map(id => {
+          const t = DATASET_FILES[id];
+          const ok = t.probes.flawed === "pass";
+          return `
+            <div class="tree-item ${state.selectedTask === id ? "active" : ""}" onclick="state.selectedTask='${id}';state.selectedTaskFile='instruction.md';render()">
+              <span class="mono">${id}</span>
+              <span class="badge ${ok ? "green" : "orange"} mono">${ok ? "3/3" : "2/3"}</span>
+            </div>
+          `;
+        }).join("")}
+        ${unlocked ? `<div style="padding:4px 6px;"><button class="btn sm" style="width:100%;justify-content:center;" onclick="toast('已打开新建执行题向导')">+ 新建执行题</button></div>` : ""}
+
+        <div class="tree-group">holdout / execution</div>
+        <div class="tree-item ${state.selectedTask === "holdout-exec-01" ? "active" : ""}" onclick="state.selectedTask='holdout-exec-01';state.selectedTaskFile='instruction.md';render()">
+          <span class="mono">holdout-exec-01</span>
+          <span class="badge green mono">3/3</span>
+        </div>
+      </div>
+
+      <div class="pane-right">
+        <div class="editor-bar">
+          <div class="file-tabs">
+            ${fileNames.map(fn => `
+              <button class="file-tab ${state.selectedTaskFile === fn ? "active" : ""}" onclick="state.selectedTaskFile='${fn}';render()">${fn.replace("environment/workspace/", "源码: ")}</button>
+            `).join("")}
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            ${unlocked ? `<button class="btn primary sm" onclick="saveTaskFile()">保存文件</button>` : `<span class="badge gray">只读保护</span>`}
+          </div>
+        </div>
+
+        <textarea id="taskEditor" class="code-editor" ${unlocked ? "" : "readonly"}>${fileContent}</textarea>
+
+        <div style="padding:10px 14px;border-top:1px solid var(--border);background:var(--surface);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-size:12px;">
+          <div style="display:flex;gap:8px;align-items:center;">
+            <strong>三探针验题：</strong>
+            <span class="badge green">✓ noop 失败</span>
+            <span class="badge green">✓ oracle 通过</span>
+            <span class="badge ${task.probes.flawed === "pass" ? "green" : "orange"}">${task.probes.flawed === "pass" ? "✓ flawed 拦截" : "! flawed 未拦截"}</span>
+          </div>
+          <div style="color:var(--text-muted)">条款：${task.clause} · 任务族：<code class="mono">${task.family}</code></div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// Tab C: Gate 2 Review & Delivery
+function renderTabGate2() {
+  const hasReg = state.gate2Reg === "regression";
+  return `
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <strong>冻结版本：</strong>
+        <select class="ctrl mono"><option>v1 (源自 v1-rc2)</option></select>
+        <span class="badge ${hasReg ? "amber" : "green"}">准入建议: ${hasReg ? "需人工确认回归" : "adopt"}</span>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn sm" onclick="openPatchModal()">预览交付补丁 (.patch)</button>
+        <button class="btn sm" onclick="toast('已下载 rust-tree-v1.patch')">下载补丁包</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-hd"><span>6 项确定性准入条件</span><span class="sub">holdout-gate-v1.json</span></div>
+      <div class="section-bd">
+        <div class="criteria-grid">
+          <div class="crit-item pass"><span>1. 执行不退化</span><strong class="mono" style="color:var(--green-fg)">24/24 ✓</strong></div>
+          <div class="crit-item pass"><span>2. 触发不退化</span><strong class="mono" style="color:var(--green-fg)">24/24 ✓</strong></div>
+          <div class="crit-item pass"><span>3. 物理总 Token</span><strong class="mono" style="color:var(--green-fg)">-16.8% ✓</strong></div>
+          <div class="crit-item pass"><span>4. 单题降幅均值</span><strong class="mono" style="color:var(--green-fg)">-14.2% ✓</strong></div>
+          <div class="crit-item pass"><span>5. 字符数不膨胀</span><strong class="mono" style="color:var(--green-fg)">-34.4% ✓</strong></div>
+          <div class="crit-item pass"><span>6. Token 记录完整</span><strong class="mono" style="color:var(--green-fg)">100.0% ✓</strong></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-hd">
+        <span>双盲质量评审明细</span>
+        <span class="sub">holdout-judge-v1.json · 胜 ${hasReg ? 4 : 5} / 平 3 / 负 ${hasReg ? 1 : 0} · 可复现回归: ${hasReg ? 1 : 0}</span>
+      </div>
+      <div class="section-bd p0">
+        <table>
+          <thead><tr><th>留出集题目</th><th class="num">原版分</th><th class="num">候选分</th><th>盲评结论</th><th style="text-align:right;">产物对照</th></tr></thead>
+          <tbody>
+            <tr>
+              <td class="mono">holdout-exec-01-state-machine-enum</td>
+              <td class="num">4.3</td><td class="num">4.7</td>
+              <td><span class="badge green">候选胜</span></td>
+              <td style="text-align:right;"><a style="color:var(--blue-fg);cursor:pointer;" onclick="openTrialModal('holdout-exec-01-state-machine-enum')">查看双盲产物 ›</a></td>
+            </tr>
+            ${hasReg ? `
+            <tr style="background:#fff8f6;">
+              <td class="mono" style="color:var(--red-fg);font-weight:600;">holdout-exec-04-concurrency-shutdown</td>
+              <td class="num">4.8</td><td class="num">4.1</td>
+              <td><span class="badge red">可复现回归（原版更优）</span></td>
+              <td style="text-align:right;"><a style="color:var(--blue-fg);cursor:pointer;" onclick="openTrialModal('holdout-exec-04-concurrency-shutdown')">查看回归对比 ›</a></td>
+            </tr>` : ""}
+            <tr>
+              <td class="mono">holdout-exec-02-error-context</td>
+              <td class="num">4.5</td><td class="num">4.5</td>
+              <td><span class="badge gray">平局</span></td>
+              <td style="text-align:right;"><a style="color:var(--blue-fg);cursor:pointer;" onclick="openTrialModal('holdout-exec-02-error-context')">查看双盲产物 ›</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-hd"><span>人工门禁 2 裁决表单</span><span class="sub">封装 skill-rsi decide</span></div>
+      <div class="section-bd" style="display:flex;flex-direction:column;gap:12px;">
+        <div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap;">
+          <label><input type="radio" name="verdict" value="adopt" ${state.gate2Verdict==="adopt"?"checked":""} onchange="state.gate2Verdict='adopt';render()" /> <strong>采用 (adopt)</strong></label>
+          <label><input type="radio" name="verdict" value="reject" ${state.gate2Verdict==="reject"?"checked":""} onchange="state.gate2Verdict='reject';render()" /> <strong>退回 (reject)</strong></label>
+          <label><input type="radio" name="verdict" value="retest" ${state.gate2Verdict==="retest"?"checked":""} onchange="state.gate2Verdict='retest';render()" /> <strong>补测 (retest)</strong></label>
+        </div>
+
+        ${state.gate2Verdict === "adopt" ? `
+          <label style="font-size:12.5px;"><input type="checkbox" ${state.gate2AutoDeliver?"checked":""} onchange="state.gate2AutoDeliver=this.checked" /> 采用后自动导出只读交付补丁包（不修改上游只读目录）</label>
+        ` : ""}
+        ${state.gate2Verdict === "reject" ? `
+          <label style="font-size:12.5px;"><input type="checkbox" ${state.gate2NextRound?"checked":""} onchange="state.gate2NextRound=this.checked" /> 勾选 <code>--next-round</code>：自动将本批留出集归档迁入 <code>dev/</code> 并准备下一轮新留出题</label>
+        ` : ""}
+        ${hasReg && state.gate2Verdict === "adopt" ? `
+          <div class="banner orange" style="margin-bottom:0;">
+            <label><input type="checkbox" ${state.gate2AckReg?"checked":""} onchange="state.gate2AckReg=this.checked;render()" /> <strong>强制确认（--ack-regressions）：</strong>我已审阅可复现回归题 <code>holdout-exec-04-concurrency-shutdown</code>，并在下方备注中说明接受原因。</label>
+          </div>
+        ` : ""}
+
+        <div>
+          <div style="font-size:12px;color:var(--text-muted);margin-bottom:4px;">裁决备注 (--note)</div>
+          <textarea class="ctrl" style="width:100%;height:64px;" placeholder="填写裁决依据或对回归题的说明..." oninput="state.gate2Note=this.value">${state.gate2Note}</textarea>
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;">
+          <button class="btn primary" onclick="submitGate2()">提交人工裁决</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// Tab D: Read-only Artifact Browser
+function renderTabArtifacts() {
+  const keys = Object.keys(ARTIFACT_FILES);
+  const content = ARTIFACT_FILES[state.selectedArtifact] || "";
+  return `
+    <div class="split-pane">
+      <div class="pane-left">
+        <div class="tree-group">只读产物文件树（路径沙箱保护）</div>
+        ${keys.map(k => `
+          <div class="tree-item ${state.selectedArtifact === k ? "active" : ""}" onclick="state.selectedArtifact='${k}';render()">
+            <span class="mono" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${k}">${k.split("/").pop()}</span>
+          </div>
+        `).join("")}
+      </div>
+      <div class="pane-right">
+        <div class="editor-bar">
+          <span class="mono" style="font-weight:600;">${state.selectedArtifact}</span>
+          <span class="badge gray">只读预览 · 上限 2 MB</span>
+        </div>
+        <pre class="code-editor" style="margin:0;overflow:auto;">${content.replace(/</g, "&lt;")}</pre>
+      </div>
+    </div>
+  `;
+}
+
+// ---------- Interactive Modals & Actions ----------
+function saveTaskFile() {
+  const val = document.getElementById("taskEditor").value;
+  DATASET_FILES[state.selectedTask].files[state.selectedTaskFile] = val;
+  toast(`已保存 ${state.selectedTask}/${state.selectedTaskFile}`);
+}
+function lockDatasetDemo() {
+  state.datasetLock = "locked";
+  syncProtoBar();
+  render();
+  toast("门禁 1 锁版完成：已写入 SHA-256 哈希锁，题集已切为只读");
+}
+function rotateHoldoutDemo() {
+  state.datasetLock = "unlocked";
+  syncProtoBar();
+  render();
+  toast("已执行 dataset rotate-holdout：留出集已归档并迁入 dev/，题集恢复可编辑");
+}
+function submitGate2() {
+  if (state.gate2Reg === "regression" && state.gate2Verdict === "adopt") {
+    if (!state.gate2AckReg || !state.gate2Note.trim()) {
+      toast("校验拦截：存在可复现回归时采用必须勾选确认并填写非空备注");
+      return;
+    }
+  }
+  toast(`已提交人工门禁 2 裁决：${state.gate2Verdict}`);
+}
+function openSecretModal() {
+  openModal(
+    `安全写入执行侧密钥（${curWs().name}）`,
+    `<div style="font-size:12px;color:var(--text-muted);margin-bottom:10px;">
+      目标路径：<code class="mono">${curWs().secretPath}</code><br/>
+      说明：提交后经 Executor + <code>stdin</code> 原子写入并设 <code>600</code> 权限，保存后永不回显明文。
+     </div>
+     <div style="display:flex;flex-direction:column;gap:10px;">
+       <label>OPENAI_BASE_URL<br/><input type="text" class="mono" style="width:100%;margin-top:4px;" value="${curWs().apiBase}" /></label>
+       <label>OPENAI_API_KEY（留空则保持原值不变）<br/><input type="password" class="mono" style="width:100%;margin-top:4px;" placeholder="sk-..." /></label>
+     </div>`,
+    `<button class="btn" onclick="closeModal()">取消</button><button class="btn primary" onclick="curWs().secretPerm='600';curWs().secretKeys=['OPENAI_BASE_URL','OPENAI_API_KEY'];closeModal();render();toast('密钥已通过 stdin 安全写入（权限 600）')">安全写入</button>`
+  );
+}
+function openNewWsModal() {
+  openModal(
+    "新建工作区 (skill-rsi workspace init)",
+    `<div style="display:flex;flex-direction:column;gap:10px;">
+       <label>工作区名称<br/><input type="text" style="width:100%;margin-top:4px;" placeholder="例如: my-pack" /></label>
+       <label>上游技能目录或路径变量<br/><input type="text" class="mono" style="width:100%;margin-top:4px;" placeholder="\${SKILL_RSI_MY_ROOT}/skills" /></label>
+       <label>基础镜像<br/><input type="text" class="mono" style="width:100%;margin-top:4px;" value="skill-rsi-base:latest" /></label>
+     </div>`,
+    `<button class="btn" onclick="closeModal()">取消</button><button class="btn primary" onclick="closeModal();toast('已创建新工作区并生成 pack.toml')">创建工作区</button>`
+  );
+}
+function openRegisterWsModal() {
+  openModal(
+    "注册外部工作区目录",
+    `<div style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">注册记录保存在本机 <code>~/.config/skill-rsi/ui.json</code>，不污染仓库。</div>
+     <label>包含 pack.toml 的本地目录路径<br/><input type="text" class="mono" style="width:100%;margin-top:4px;" placeholder="D:/projects/custom-skill-pack" /></label>`,
+    `<button class="btn" onclick="closeModal()">取消</button><button class="btn primary" onclick="closeModal();toast('已注册外部工作区到 ~/.config/skill-rsi/ui.json')">添加</button>`
+  );
+}
+function openTraceImportModal() {
+  openModal(
+    "导入真实失败轨迹 (skill-rsi trace import)",
+    `<div style="display:flex;flex-direction:column;gap:8px;">
+       <label>回归题 ID<br/><input type="text" class="mono" style="width:100%;margin-top:3px;" placeholder="dev-exec-07-missing-confirm" /></label>
+       <label>原始用户输入 (--prompt)<br/><textarea class="ctrl" style="width:100%;height:56px;margin-top:3px;"></textarea></label>
+       <label>预期行为 (--expected)<br/><input type="text" style="width:100%;margin-top:3px;" /></label>
+       <label>实际失败现象 (--observed)<br/><input type="text" style="width:100%;margin-top:3px;" /></label>
+     </div>`,
+    `<button class="btn" onclick="closeModal()">取消</button><button class="btn primary" onclick="closeModal();toast('已脱敏导入回归题草案，请重新运行三探针')">导入草案</button>`
+  );
+}
+function openTrialModal(taskId) {
+  openModal(
+    `单题试次详情：${taskId} (attempt-1)`,
+    `<div style="display:flex;gap:8px;margin-bottom:10px;">
+       <span class="badge green">test.sh 通过</span>
+       <span class="badge gray mono">physical_tokens: 18,420</span>
+       <span class="badge gray mono">tool_calls: 4</span>
+     </div>
+     <div style="font-weight:600;margin-bottom:4px;">Agent 最终回复</div>
+     <pre style="background:var(--surface);padding:10px;border-radius:6px;font-family:var(--font-mono);font-size:12px;white-space:pre-wrap;">已将 src/lib.rs 中的 summarize 签名重构为接收 &str 与 &[&str]，移除多余 clone，cargo test 与 clippy 全部通过。</pre>
+     <div style="font-weight:600;margin:10px 0 4px;">工作区文件变更 (src/lib.rs)</div>
+     <pre style="background:#f6f8fa;padding:10px;border-radius:6px;font-family:var(--font-mono);font-size:12px;color:#116329;">- pub fn summarize(title: String, items: Vec&lt;String&gt;) -> String\n+ pub fn summarize(title: &amp;str, items: &amp;[&amp;str]) -> String</pre>`,
+    `<button class="btn primary" onclick="closeModal()">关闭</button>`
+  );
+}
+function openPatchModal() {
+  openModal(
+    "交付补丁预览：rust-tree-v1.patch",
+    `<pre style="background:var(--surface);padding:12px;border-radius:6px;font-family:var(--font-mono);font-size:12px;overflow:auto;">${ARTIFACT_FILES["deliverables/deliveries/rust-tree/v1/rust-tree-v1.patch"].replace(/</g, "&lt;")}</pre>`,
+    `<button class="btn" onclick="closeModal()">关闭</button><button class="btn primary" onclick="toast('已下载 rust-tree-v1.patch')">下载补丁</button>`
+  );
+}
+function openHistoryModal() {
+  openModal(
+    `阶段跃迁与执行记录 (${curSkill().id})`,
+    `<table>
+       <thead><tr><th>时间 (UTC)</th><th>命令</th><th>阶段跃迁</th></tr></thead>
+       <tbody>
+         <tr><td class="mono">2026-12-09 08:12</td><td class="mono">dataset lock</td><td class="mono">drafted → dataset_locked</td></tr>
+         <tr><td class="mono">2026-12-09 08:35</td><td class="mono">dev baseline</td><td class="mono">dataset_locked → baselined</td></tr>
+         <tr><td class="mono">2026-12-09 09:18</td><td class="mono">dev iterate</td><td class="mono">baselined → dev_checked</td></tr>
+       </tbody>
+     </table>`,
+    `<button class="btn primary" onclick="closeModal()">关闭</button>`
+  );
+}
+
+// ---------- Main Render ----------
+function render() {
+  renderSidebar();
+  renderBreadcrumbAndTop();
+  renderDrawer();
+  const main = document.getElementById("mainContent");
+  if (state.view === "home") main.innerHTML = renderHome();
+  else if (state.view === "settings") main.innerHTML = renderSettings();
+  else main.innerHTML = renderSkillWorkbench();
+}
+
+// ---------- Control Bar Bindings ----------
+document.getElementById("ctrlView").addEventListener("change", e => {
+  const v = e.target.value;
+  if (v.startsWith("skill:")) {
+    state.view = "skill";
+    state.skillTab = v.split(":")[1];
+  } else {
+    state.view = v;
+  }
+  render();
+});
+document.getElementById("ctrlRunState").addEventListener("change", e => {
+  state.runState = e.target.value;
+  if (state.runState === "ui_running") state.drawerOpen = true;
+  render();
+});
+document.getElementById("ctrlDatasetLock").addEventListener("change", e => {
+  state.datasetLock = e.target.value;
+  render();
+});
+document.getElementById("ctrlGate2Reg").addEventListener("change", e => {
+  state.gate2Reg = e.target.value;
+  render();
+});
+
+render();
+</script>
+</body>
+</html>

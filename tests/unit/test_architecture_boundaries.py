@@ -17,13 +17,14 @@ if str(SRC_DIR) not in sys.path:
 PKG_ROOT = SRC_DIR / "skill_rsi"
 
 FORBIDDEN_BY_LAYER: dict[str, set[str]] = {
-    "core": {"runtime", "execution", "evaluation", "strategies", "workflow", "cli"},
-    "runtime": {"execution", "evaluation", "strategies", "workflow", "cli"},
-    "execution": {"evaluation", "strategies", "workflow", "cli"},
-    "evaluation": {"strategies", "workflow", "cli"},
-    "strategies": {"runtime", "execution", "workflow", "cli"},
-    "workflow": {"cli"},
-    "cli": set(),
+    "core": {"runtime", "execution", "evaluation", "strategies", "workflow", "cli", "ui"},
+    "runtime": {"execution", "evaluation", "strategies", "workflow", "cli", "ui"},
+    "execution": {"evaluation", "strategies", "workflow", "cli", "ui"},
+    "evaluation": {"strategies", "workflow", "cli", "ui"},
+    "strategies": {"runtime", "execution", "workflow", "cli", "ui"},
+    "workflow": {"cli", "ui"},
+    "cli": {"ui"},
+    "ui": {"cli"},
 }
 
 
@@ -69,6 +70,66 @@ class ArchitectureBoundariesTest(unittest.TestCase):
                         forbidden,
                         f"{py_file.relative_to(REPO_ROOT)}:{lineno} imports forbidden layer {target_layer!r} via {mod_name!r}",
                     )
+
+    def test_dataset_review_keeps_the_original_layer_chain(self) -> None:
+        review = PKG_ROOT / "workflow" / "dataset_review.py"
+        draft = PKG_ROOT / "strategies" / "draft_generator.py"
+        assessment = PKG_ROOT / "evaluation" / "dataset_assessment.py"
+        review_deps = {layer for _, _, layer in _collect_imported_layers(review, "workflow")}
+        draft_deps = {layer for _, _, layer in _collect_imported_layers(draft, "strategies")}
+        assessment_deps = {layer for _, _, layer in _collect_imported_layers(assessment, "evaluation")}
+        self.assertTrue({"evaluation", "strategies"} <= review_deps)
+        self.assertNotIn("execution", review_deps)
+        self.assertTrue(draft_deps.isdisjoint({"evaluation", "execution", "runtime"}))
+        self.assertIn("execution", assessment_deps)
+
+    def test_l3_pure_computation_modules_forbid_execution_and_runtime(self) -> None:
+        pure_modules = ("stats.py", "cost_pareto.py", "gate.py", "diagnosis.py", "token_metrics.py")
+        for filename in pure_modules:
+            mod_path = PKG_ROOT / "evaluation" / filename
+            self.assertTrue(mod_path.is_file(), f"Missing L3 pure module: {mod_path}")
+            deps = {layer for _, _, layer in _collect_imported_layers(mod_path, "evaluation")}
+            self.assertTrue(
+                deps.isdisjoint({"execution", "runtime"}),
+                f"L3 纯计算模块 {filename} 禁止导入 execution/runtime，实际导入: {sorted(deps)}",
+            )
+
+    def test_l4_benchmark_and_optimizer_subpackages_are_orthogonal(self) -> None:
+        bench_dir = PKG_ROOT / "strategies" / "benchmark"
+        opt_dir = PKG_ROOT / "strategies" / "optimizer"
+        self.assertTrue(bench_dir.is_dir(), f"Missing L4 subpackage: {bench_dir}")
+        self.assertTrue(opt_dir.is_dir(), f"Missing L4 subpackage: {opt_dir}")
+        for src_dir, forbidden_pkg in ((bench_dir, "optimizer"), (opt_dir, "benchmark")):
+            for py_file in sorted(src_dir.rglob("*.py")):
+                text = py_file.read_text(encoding="utf-8")
+                tree = ast.parse(text, filename=str(py_file))
+                for node in ast.walk(tree):
+                    if isinstance(node, ast.Import):
+                        for alias in node.names:
+                            self.assertNotIn(
+                                f"strategies.{forbidden_pkg}",
+                                alias.name,
+                                f"{py_file.relative_to(REPO_ROOT)} 禁止导入 strategies.{forbidden_pkg}",
+                            )
+                    elif isinstance(node, ast.ImportFrom):
+                        mod = node.module or ""
+                        self.assertNotIn(
+                            forbidden_pkg,
+                            mod.split("."),
+                            f"{py_file.relative_to(REPO_ROOT)} 禁止导入 {forbidden_pkg}",
+                        )
+
+    def test_evaluation_pure_kernels_forbid_execution_and_runtime(self) -> None:
+        """L3 纯计算内核禁止导入 execution 或 runtime，确保历史证据可脱离 Docker 离线重判。"""
+        pure_modules = ("stats.py", "cost_pareto.py", "gate.py", "diagnosis.py", "token_metrics.py")
+        for fname in pure_modules:
+            mod_path = PKG_ROOT / "evaluation" / fname
+            self.assertTrue(mod_path.is_file(), f"Missing pure evaluation module: {mod_path}")
+            deps = {layer for _, _, layer in _collect_imported_layers(mod_path, "evaluation")}
+            self.assertTrue(
+                deps.isdisjoint({"execution", "runtime"}),
+                f"evaluation/{fname} 属于纯计算内核，禁止导入 execution/runtime，实际导入: {sorted(deps)}",
+            )
 
     def test_strategies_never_invoke_runners_or_reference_holdout(self) -> None:
         strat_dir = PKG_ROOT / "strategies"

@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from skill_rsi.core.layout import skill_layout
 from skill_rsi.execution.suite_runner import (
     DEFAULT_FINGERPRINT,
     local_skill_runs_dir,
@@ -22,7 +23,6 @@ from skill_rsi.workflow.admin_flow import (
     cmd_pack,
     cmd_preflight,
     cmd_static_gate,
-    cmd_status,
     load_pack_from_args,
     remote_generate_entry,
 )
@@ -32,9 +32,12 @@ from skill_rsi.workflow.admin_flow import (
 from skill_rsi.workflow.admin_flow import (
     cmd_skill as _admin_cmd_skill,
 )
+from skill_rsi.workflow.admin_flow import cmd_status as _admin_cmd_status
 from skill_rsi.workflow.admin_flow import (
     cmd_sync as _admin_cmd_sync,
 )
+from skill_rsi.workflow.checkpoints import workflow_lock
+from skill_rsi.workflow.dataset_review import cmd_prepare, cmd_review_lock, workflow_status
 from skill_rsi.workflow.dev_flow import (
     cmd_dev as _dev_cmd_dev,
 )
@@ -66,6 +69,7 @@ from skill_rsi.workflow.release_flow import (
     cmd_ship as _rel_cmd_ship,
 )
 from skill_rsi.workflow.rsi_controller import IterateConfig, run_rsi_iterate
+from skill_rsi.workflow.run_flow import cmd_trace_import, decide_flow, run_auto_flow
 from skill_rsi.workflow.stages import CONTRACTS, run_contract_command
 
 _runner_execution_eval_fn = runner_execution_eval_fn
@@ -160,6 +164,10 @@ def cmd_run(args: argparse.Namespace) -> int:
     return _admin_cmd_run(args, run_suite_fn=_run_single_suite)
 
 
+def cmd_status(args: argparse.Namespace) -> int:
+    return _admin_cmd_status(args, workflow_status=workflow_status)
+
+
 def cmd_dev(args: argparse.Namespace) -> int:
     return _dev_cmd_dev(args, executor_factory=make_executor, run_suite_fn=_run_single_suite)
 
@@ -176,6 +184,7 @@ def cmd_iterate(args: argparse.Namespace) -> int:
         max_cost_usd=float(args.max_cost_usd) if args.max_cost_usd is not None else None,
         patience=int(args.patience),
         auto_verify=bool(args.auto_verify),
+        auto_mode=bool(getattr(args, "auto_mode", False)),
         plugin_cmd=str(getattr(args, "plugin_cmd", "") or ""),
         seed_revision=str(getattr(args, "seed_revision", "") or ""),
         resume_run_id=str(getattr(args, "resume", "") or ""),
@@ -184,6 +193,8 @@ def cmd_iterate(args: argparse.Namespace) -> int:
         attempts=int(getattr(args, "attempts", 1)),
     )
     out = run_rsi_iterate(pack, args.skill, cfg, run_suite_fn=_run_single_suite)
+    if cfg.auto_verify and out.status == "converged":
+        args._verified_revision = out.best_revision
     print(
         f"[ITERATE_DONE] run_id={out.run_id} status={out.status} rounds={out.rounds_executed} "
         f"best={out.best_revision or '-'} tokens={out.total_tokens_used} cost=${out.total_cost_usd:.5f} "
@@ -265,13 +276,25 @@ def command_name(args: argparse.Namespace) -> str:
 
 def dispatch_cli(args: argparse.Namespace) -> int:
     group = str(getattr(args, "cmd", ""))
+    if group == "prepare":
+        return cmd_prepare(args)
+    if group == "run":
+        return int(run_auto_flow(args, dispatch_fn=dispatch_cli)["exit_code"])
+    if group == "decide":
+        return int(decide_flow(args, dispatch_fn=dispatch_cli)["exit_code"])
+    if group == "trace" and getattr(args, "trace_action", "") == "import":
+        return cmd_trace_import(args)
     action = str(getattr(args, f"{group}_action", "") or "")
+    if group == "dataset" and action == "lock" and getattr(args, "review", ""):
+        return cmd_review_lock(args)
     handler = _COMMAND_HANDLERS.get((group, action))
     if handler is None:
         raise ValueError(f"未知命令: {command_name(args)!r}")
     name = command_name(args)
     if name in CONTRACTS:
-        return run_contract_command(name, args, handler)
+        pack = load_pack_from_args(args)
+        with workflow_lock(skill_layout(pack, args.skill)):
+            return run_contract_command(name, args, handler)
     return int(handler(args))
 
 if __name__ == "__main__":

@@ -10,3 +10,6 @@ results/
 
 # 工作区过程产物（运行记录、候选、审阅包、归档）
 **/.artifacts/
+
+# 控制台前端构建依赖
+web/node_modules/

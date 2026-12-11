@@ -3,8 +3,13 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
+from skill_rsi.core.evidence import SuiteEvidence
+
+from .cost_pareto import ParetoPoint, compute_effective_cost_comparison, select_pareto_winner
+from .stats import evaluate_layered_quality
 from .token_metrics import compute_physical_token_comparison, summary_physical_token_stats
 
 
@@ -52,6 +57,89 @@ def _collect_failed_tasks(summary: dict[str, Any]) -> list[dict[str, Any]]:
             "failed_contracts": sorted(failed_contracts),
         })
     return failed
+
+
+def _pick_failing_attempt_dir(
+    tdir: Path,
+    task_summary: dict[str, Any] | None,
+) -> Path | None:
+    attempt_dirs = sorted(p for p in tdir.iterdir() if p.is_dir() and p.name.startswith("attempt-"))
+    if not attempt_dirs:
+        return None
+    trials = (task_summary or {}).get("trials") or []
+    if trials:
+        def _fail_score(tr: dict[str, Any]) -> tuple[int, int]:
+            contracts = tr.get("contracts") or {}
+            failed_n = sum(1 for k, v in contracts.items() if k != "skill_activated" and float(v) < 1.0)
+            return (0 if tr.get("passed") else 1, failed_n)
+
+        worst = max(trials, key=_fail_score)
+        att_num = int(worst.get("attempt") or 1)
+        candidate = tdir / f"attempt-{att_num}"
+        if candidate.is_dir():
+            return candidate
+    return attempt_dirs[0]
+
+
+def collect_dev_failure_evidence(
+    artifacts_dir: Path | None,
+    failed_tasks: list[dict[str, Any]],
+    *,
+    tasks_summary: dict[str, Any] | None = None,
+    max_tasks: int = 3,
+    max_reply_chars: int = 450,
+    max_file_chars: int = 450,
+    max_files_per_task: int = 2,
+) -> list[dict[str, Any]]:
+    """Collect concise dev-only failure artifacts (reply + changed file previews) for L4 rewriter."""
+    if artifacts_dir is None or not artifacts_dir.is_dir():
+        return []
+    import json
+
+    evidence: list[dict[str, Any]] = []
+    for ft in failed_tasks[:max_tasks]:
+        tname = str(ft.get("task") or "")
+        if not tname or tname.lower().startswith("holdout"):
+            continue
+        tdir = artifacts_dir / tname
+        if not tdir.is_dir():
+            continue
+        chosen_dir = _pick_failing_attempt_dir(tdir, (tasks_summary or {}).get(tname))
+        if chosen_dir is None:
+            continue
+        meta_p = chosen_dir / "meta.json"
+        if not meta_p.is_file():
+            continue
+        try:
+            meta = json.loads(meta_p.read_text(encoding="utf-8-sig"))
+        except (OSError, ValueError):
+            continue
+        replies = [
+            str(r.get("reply") or "").strip()
+            for r in (meta.get("replies") or [])
+            if isinstance(r, dict) and str(r.get("reply") or "").strip()
+        ]
+        reply_preview = ("\n".join(replies))[:max_reply_chars]
+        file_previews: dict[str, str] = {}
+        files_dir = chosen_dir / "files"
+        if files_dir.is_dir():
+            for fp in sorted(p for p in files_dir.rglob("*") if p.is_file())[:max_files_per_task]:
+                try:
+                    rel = fp.relative_to(files_dir).as_posix()
+                    file_previews[rel] = fp.read_text(encoding="utf-8", errors="replace")[:max_file_chars]
+                except OSError:
+                    continue
+        if reply_preview or file_previews:
+            evidence.append(
+                {
+                    "task": tname,
+                    "attempt": chosen_dir.name,
+                    "failed_contracts": list(ft.get("failed_contracts") or []),
+                    "reply_preview": reply_preview,
+                    "files": file_previews,
+                }
+            )
+    return evidence
 
 
 def compute_routing_hint(
@@ -133,9 +221,15 @@ def build_dev_diagnosis_payload(
     cand_chars: int | None = None,
     base_chars: int | None = None,
     is_baseline_run: bool = False,
+    artifacts_dir: Path | None = None,
 ) -> dict[str, Any]:
     """Build structured `diagnosis-<rev>.json` payload strictly bound to `split='dev'`."""
     failed_tasks = _collect_failed_tasks(cand_summary)
+    failure_evidence = collect_dev_failure_evidence(
+        artifacts_dir,
+        failed_tasks,
+        tasks_summary=cand_summary.get("tasks") or {},
+    )
     if base_summary is not None:
         tok_block = compute_physical_token_comparison(cand_summary, base_summary)
     else:
@@ -166,6 +260,22 @@ def build_dev_diagnosis_payload(
         is_baseline_run=is_baseline_run,
     )
 
+    layered_quality: dict[str, Any] | None = None
+    effective_cost: dict[str, Any] | None = None
+    pareto: dict[str, Any] | None = None
+    if base_summary is not None:
+        cand_ev = SuiteEvidence.from_summary(cand_summary, split="dev", track="execution", arm="candidate")
+        base_ev = SuiteEvidence.from_summary(base_summary, split="dev", track="execution", arm="original")
+        layered_quality = evaluate_layered_quality(cand_ev, base_ev)
+        effective_cost = compute_effective_cost_comparison(cand_ev, base_ev)
+        c_eff = effective_cost.get("cand_avg_effective_cost")
+        b_eff = effective_cost.get("base_avg_effective_cost")
+        if c_eff is not None and b_eff is not None:
+            pareto = select_pareto_winner(
+                ParetoPoint(revision, cand_ev.overall_pass_rate, float(c_eff), float(effective_cost["cand_avg_turns"])),
+                ParetoPoint("original", base_ev.overall_pass_rate, float(b_eff), float(effective_cost["base_avg_turns"])),
+            )
+
     return {
         "schema_version": 1,
         "split": "dev",
@@ -189,9 +299,18 @@ def build_dev_diagnosis_payload(
             "baseline_pass_rate": float(base_summary.get("overall_pass_rate", 0.0)) if base_summary else None,
             "trigger_pass_rate": float(trig_summary.get("overall_pass_rate", 0.0)) if trig_summary else None,
             "failed_tasks": failed_tasks,
+            "failure_evidence": failure_evidence,
             "contracts": cand_summary.get("contracts") or {},
         },
         "tokens": tok_block,
+        "turns": {
+            "base_avg_turns": effective_cost.get("base_avg_turns") if effective_cost else None,
+            "cand_avg_turns": effective_cost.get("cand_avg_turns") if effective_cost else None,
+            "delta_turns_pct": effective_cost.get("delta_turns_pct") if effective_cost else None,
+        },
+        "effective_cost": effective_cost,
+        "layered_quality": layered_quality,
+        "pareto": pareto,
         "tool_efficiency": cand_summary.get("tool_efficiency"),
         "gate": gate,
         "routing_hint": routing_hint,

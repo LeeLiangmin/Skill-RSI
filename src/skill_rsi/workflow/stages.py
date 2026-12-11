@@ -20,6 +20,7 @@ from pathlib import Path
 
 from skill_rsi.core import io as fio
 from skill_rsi.core.errors import EXIT_FAILED, EXIT_PRECONDITION, exit_code_for
+from skill_rsi.core.evidence import file_fingerprint
 from skill_rsi.core.layout import skill_layout
 from skill_rsi.runtime.config import PackConfig
 from skill_rsi.runtime.effective_config import CLI_OVERRIDES, describe_effective_config
@@ -33,6 +34,7 @@ from .state import (
     load_skill_state,
     next_command,
     save_skill_state,
+    verify_dev_lock,
     verify_holdout_lock,
 )
 
@@ -53,7 +55,7 @@ CONTRACTS: dict[str, Contract] = {
     "dev check": Contract(_DEV_LOOP | {"rejected"}, needs_lock=True),
     "dev optimize": Contract(_DEV_LOOP | {"rejected"}, needs_lock=True),
     "dev evolve": Contract(_DEV_LOOP | {"rejected"}, needs_lock=True),
-    "dev iterate": Contract(_DEV_LOOP | {"rejected"}, needs_lock=True),
+    "dev iterate": Contract(_DEV_LOOP | {"dataset_locked", "rejected"}, needs_lock=True),
     "dev verify": Contract(frozenset({"dev_checked", "dev_verified"}), needs_lock=True),
     "release freeze": Contract(frozenset({"dev_verified"}), needs_lock=True),
     # 终验在导出审阅包前失败（holdout_done）时可重新执行
@@ -89,9 +91,10 @@ def check_contract(command: str, pack: PackConfig, skill: str, stage: str, revis
             f"建议命令: {next_command(pack, skill, stage, revision, version)}"
         )
     if contract.needs_lock:
-        ok, msg = verify_holdout_lock(pack, skill)
+        verify_lock = verify_dev_lock if command.startswith("dev ") or command == "release freeze" else verify_holdout_lock
+        ok, msg = verify_lock(pack, skill)
         if not ok:
-            return f"`{command}` 要求 holdout 哈希锁一致：{msg}"
+            return f"`{command}` 要求哈希锁一致：{msg}"
     return None
 
 
@@ -143,11 +146,13 @@ def target_stage(
     if command == "dev evolve":
         return "candidate_ready", {"revision": str(getattr(args, "run_id", "") or revision)}
     if command == "dev iterate":
-        rev = _latest_candidate(pack, skill)
+        rev = getattr(args, "_verified_revision", "") or _latest_candidate(pack, skill)
+        if not rev and lay.diagnosis_file("original").is_file():
+            return "baselined", {}
         gate_p = lay.dev_gate_file(rev) if rev else None
         if gate_p is not None and getattr(args, "auto_verify", False) and _fresh(gate_p, started):
             gate = (fio.read_json(gate_p).get("gate") or {}) if gate_p.is_file() else {}
-            if gate.get("verdict_code") == "adopt":
+            if gate.get("verdict_code") == "adopt" and fio.read_json(gate_p).get("verification_passed", True):
                 return "dev_verified", {"revision": rev}
         ran = rev and lay.runs_dir.is_dir() and any(p.name.startswith(f"dev-execution-{rev}") for p in lay.runs_dir.iterdir())
         return ("dev_checked" if ran else "candidate_ready"), {"revision": rev}
@@ -186,10 +191,6 @@ def record_transition(
     save_skill_state(pack, skill, state)
 
 
-def _sha256_file(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
 def summarize_outputs(pack: PackConfig, skill: str, paths: list[Path]) -> list[dict[str, str]]:
     """把写入的文件归并到产物单位（运行目录、候选、冻结版本、交付包等）；受控资产附 sha256。"""
     roots: list[tuple[Path, int, bool]] = [
@@ -219,7 +220,7 @@ def summarize_outputs(pack: PackConfig, skill: str, paths: list[Path]) -> list[d
     for unit, controlled in seen.items():
         item = {"path": pack.rel(unit)}
         if controlled and unit.exists():
-            item["sha256"] = _sha256_file(unit) if unit.is_file() else compute_dir_tree_sha256(unit)
+            item["sha256"] = file_fingerprint(unit) if unit.is_file() else compute_dir_tree_sha256(unit)
         out.append(item)
     return out
 
@@ -295,7 +296,7 @@ def _append_journal(
             "skill": skill,
             "target_fingerprint": pack.target.fingerprint,
             "upstream_commit": pack.upstream_commit,
-            "pack_toml_sha256": _sha256_file(pack.pack_toml_path),
+            "pack_toml_sha256": file_fingerprint(pack.pack_toml_path),
             "config_sha256": _config_sha256(pack, args),
             "stage_before": before,
             "stage_after": after,

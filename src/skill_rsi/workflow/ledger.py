@@ -76,6 +76,7 @@ def load_latest_checkpoint(runs_dir: Path, run_id: str) -> dict[str, Any] | None
     }
     for row in entries:
         for key in (
+            "dev_context",
             "rounds_executed",
             "total_tokens_used",
             "total_cost_usd",

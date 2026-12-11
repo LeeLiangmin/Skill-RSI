@@ -14,20 +14,23 @@ from typing import Any
 from skill_rsi.core import io as fio
 from skill_rsi.core.defaults import DEFAULT_API_BASE, DEFAULT_META_MODEL, DEFAULT_SUBJECT_MODEL
 from skill_rsi.core.layout import remote_datasets_root_rel, remote_upstream_root_rel, skill_layout
+from skill_rsi.evaluation.dataset_assessment import probe_dataset as _run_probes_via_executor
 from skill_rsi.evaluation.preflight import run_preflight
 from skill_rsi.evaluation.static_gate import main as static_gate_cli_main
 from skill_rsi.execution.suite_runner import (
     meta_secrets_source_cmd,
     run_single_suite,
 )
-from skill_rsi.runtime.config import PackConfig, load_host_config, load_pack_config, resolve_skill_goal
+from skill_rsi.runtime.config import PackConfig, load_host_config, load_pack_config
 from skill_rsi.runtime.effective_config import CLI_OVERRIDES, describe_effective_config, format_effective_config
 from skill_rsi.runtime.env_manager import build_layered_images, run_env_doctor, run_env_prune, run_env_setup
 from skill_rsi.runtime.executor import make_executor, sync_pack_workspace
 from skill_rsi.strategies.cli_plugins import ExternalGeneratorPlugin
 from skill_rsi.strategies.draft_generator import DraftTaskGenerator
 from skill_rsi.strategies.scaffold_generator import ScaffoldTaskGenerator, init_pack_workspace, init_skill_scaffold
+from skill_rsi.workflow.checkpoints import progress
 from skill_rsi.workflow.state import (
+    effective_skill_goal,
     format_pack_status_table,
     infer_skill_status,
     load_skill_state,
@@ -57,44 +60,13 @@ def resolve_rev_arg(args: argparse.Namespace, required: bool = False) -> str:
 
 
 def load_json(path: Path) -> dict[str, Any]:
-    return json.loads(path.read_text(encoding="utf-8-sig"))
+    return fio.read_json(path)
 
 
-def _run_probes_via_executor(
-    *,
-    pack: PackConfig,
-    skill: str,
-    executor_factory: Callable[..., Any],
-    sync_fn: Callable[..., int],
-    smoke: bool = False,
-    require_oracle: bool = False,
-) -> tuple[int, Path]:
-    ex = executor_factory(pack.host)
-    sync_fn(ex, pack, skill=skill, include_holdout=True)
-    lay = skill_layout(pack, skill)
-    local_report = lay.probes_report
-    r_root = ex.remote_root
-    r_ds = f"{r_root}/{lay.remote_dataset_rel()}"
-    r_report = f"{r_root}/{lay.remote_runs_rel}/{local_report.name}"
-    cmd_parts = [
-        f"{r_root}/runners/verify_dataset_probes.sh",
-        "--datasets-dir",
-        r_ds,
-        "--base-image",
-        pack.base_image,
-        "--venv-dir",
-        pack.host.venv_dir,
-        "--out",
-        r_report,
-    ]
-    if smoke:
-        cmd_parts.append("--smoke")
-    if require_oracle:
-        cmd_parts.append("--require-oracle")
-    proc = ex.run_bash(shlex.join(cmd_parts), check=False)
-    ex.pull_file(r_report, local_report)
-    print(f"[PULLED] {local_report}")
-    return int(proc.returncode), local_report
+def validate_generated_dataset(skill: str, dataset: Path) -> None:
+    rc, report = run_preflight(skill=skill, datasets_dir=dataset, verbose=False)
+    if rc:
+        raise ValueError(f"生成的草案未通过 preflight 静态预检: {report['errors']}")
 
 
 def remote_generate_entry(argv: list[str] | None = None) -> int:
@@ -137,6 +109,7 @@ def remote_generate_entry(argv: list[str] | None = None) -> int:
         skill_type=args.type,
         profile=args.profile,
         force=args.force,
+        validate=lambda path: validate_generated_dataset(args.skill, path),
         extra={
             "goal_mode": args.goal_mode,
             "min_token_reduction_pct": args.min_token_reduction_pct,
@@ -147,12 +120,12 @@ def remote_generate_entry(argv: list[str] | None = None) -> int:
     return 0
 
 
-def run_preflight_local(pack: PackConfig, skill: str, rev: str = "") -> int:
+def run_preflight_local(pack: PackConfig, skill: str, rev: str = "", *, dev_only: bool = False) -> int:
     orig_dir = pack.resolve_upstream_skill_dir(skill)
     ds_dir = pack.datasets_dir / skill
     has_ds = ds_dir.is_dir() and any(p.name != ".gitkeep" for p in ds_dir.iterdir())
     cand_dir = pack.resolve_candidate_dir(skill, rev) if rev else None
-    goal = resolve_skill_goal(pack, skill)
+    goal = effective_skill_goal(pack, skill)
     rc, _ = run_preflight(
         skill=skill,
         datasets_dir=ds_dir if has_ds else None,
@@ -161,6 +134,7 @@ def run_preflight_local(pack: PackConfig, skill: str, rev: str = "") -> int:
         goal_mode=goal.goal_mode,
         max_chars_budget=goal.max_chars_budget,
         verbose=True,
+        dev_only=dev_only,
     )
     return rc
 
@@ -234,7 +208,7 @@ def cmd_pack(args: argparse.Namespace) -> int:
     raise ValueError(f"未知 workspace/pack 子命令: {action}")
 
 
-def cmd_status(args: argparse.Namespace) -> int:
+def cmd_status(args: argparse.Namespace, *, workflow_status=None) -> int:
     pack = load_pack_from_args(args)
     skills = pack.discover_upstream_skills()
     if args.skill:
@@ -247,10 +221,21 @@ def cmd_status(args: argparse.Namespace) -> int:
         target_names = list(dict.fromkeys([*skills.keys(), *recorded]))
 
     rows = [infer_skill_status(pack, sname) for sname in target_names]
+    if workflow_status is not None:
+        for sname, row in zip(target_names, rows, strict=True):
+            info = workflow_status(skill_layout(pack, sname))
+            if info:
+                row["workflow"] = info
     if getattr(args, "json", False):
         print(fio.dumps_json({"pack": pack.name, "target_fingerprint": pack.target.fingerprint, "skills": rows}), end="")
     else:
         print(format_pack_status_table(pack, rows))
+        for sname, row in zip(target_names, rows, strict=True):
+            if info := row.get("workflow"):
+                print(f"[WORKFLOW] {sname} phase={info['phase']} task={info['task'] or '-'}")
+                for name in ("blocker", "review_path", "next_command"):
+                    if info[name]:
+                        print(f"  {name}: {info[name]}")
     if pack.unresolved_path_vars:
         print(
             f"[WARN] pack.toml 引用的路径变量未定义: {', '.join(pack.unresolved_path_vars)}；"
@@ -277,6 +262,10 @@ def cmd_skill(
             "如需更换留出集请使用 skill-rsi dataset rotate-holdout。",
             file=sys.stderr,
         )
+        return 3
+    review_state = progress(skill_layout(pack, args.skill))
+    if review_state and review_state.get("phase") != "dataset_locked" and action in {"generate", "lock-dataset"}:
+        print("ERROR: 该题集已进入人工审阅流程，请用 prepare 修题，或用 dataset lock --review 批准当前审题单。", file=sys.stderr)
         return 3
     if action == "init":
         up_dir = pack.resolve_upstream_skill_dir(args.skill)
@@ -315,6 +304,7 @@ def cmd_skill(
                     "sibling_skills": siblings,
                 },
             )
+            validate_generated_dataset(args.skill, res.datasets_dir)
             print(f"[SKILL_GENERATE] strategy={res.strategy_name} datasets={res.datasets_dir} manifest={res.manifest_path}")
         elif mode == "llm":
             reflect_model = str(getattr(args, "reflect_model", "") or "") or pack.meta_llm.reflect_model
@@ -371,6 +361,7 @@ def cmd_skill(
                     base_url=meta_base,
                     api_key=meta_key,
                 ).generate(
+                    validate=lambda path: validate_generated_dataset(args.skill, path),
                     pack_name=pack.name,
                     skill=args.skill,
                     upstream_skill_dir=up_dir,
@@ -469,7 +460,7 @@ def cmd_static_gate(args: argparse.Namespace) -> int:
     rev = resolve_rev_arg(args, required=True)
     orig_dir = pack.resolve_upstream_skill_dir(args.skill)
     cand_dir = pack.resolve_candidate_dir(args.skill, rev)
-    goal = resolve_skill_goal(pack, args.skill)
+    goal = effective_skill_goal(pack, args.skill)
     manifest_p = pack.datasets_dir / args.skill / "manifest.json"
     anchor_args: list[str] = []
     if manifest_p.is_file():

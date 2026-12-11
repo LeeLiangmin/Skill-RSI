@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
+from .fs import win_long_path
 from .models import PackConfig
 
 # 文件名
@@ -160,6 +161,17 @@ class SkillLayout:
         return self.runs_dir / PROBES_REPORT_FILE
 
     @property
+    def checkpoints_dir(self) -> Path:
+        return win_long_path(self.runs_dir / "checkpoints", always=True)
+
+    @property
+    def workflow_lock(self) -> Path:
+        return self.pack.runs_dir / "_locks" / f"{self.skill}.lock"
+
+    def remote_checkpoint_rel(self, job: str) -> str:
+        return f"{self.remote_runs_rel}/checkpoints/{job}"
+
+    @property
     def ledger_file(self) -> Path:
         return self.runs_dir / LEDGER_FILE
 
@@ -185,6 +197,14 @@ class SkillLayout:
 
     def evolve_dir(self, revision: str) -> Path:
         return self.runs_dir / f"evolve-{revision}"
+
+    @property
+    def trial_cache_dir(self) -> Path:
+        return self.runs_dir / "_trial-cache"
+
+    @property
+    def rejected_edits_file(self) -> Path:
+        return self.runs_dir / "rejected-edits.json"
 
     # ------------------------------------------------------------ 远端（相对 remote_root）
 

@@ -25,7 +25,7 @@ from skill_rsi.core.layout import skill_layout  # noqa: E402
 from tests._workspace import LOCKED_SKILL as SKILL  # noqa: E402
 from tests._workspace import init_locked_workspace, set_stage  # noqa: E402
 
-GROUPS = {"env", "image", "workspace", "status", "dataset", "dev", "release", "tool"}
+GROUPS = {"env", "image", "workspace", "status", "dataset", "dev", "release", "tool", "prepare", "run", "decide", "trace"}
 
 
 def _run_cli(argv: list[str]) -> tuple[int, str, str]:
@@ -37,7 +37,7 @@ def _run_cli(argv: list[str]) -> tuple[int, str, str]:
 
 
 class ParserAndAliasTest(unittest.TestCase):
-    def test_top_level_lists_only_groups(self) -> None:
+    def test_top_level_lists_groups_and_workflow_commands(self) -> None:
         parser = build_parser()
         choices = next(a for a in parser._actions if a.dest == "cmd").choices
         self.assertEqual(set(choices), GROUPS)

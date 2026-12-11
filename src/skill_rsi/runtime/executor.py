@@ -9,6 +9,7 @@ from pathlib import Path, PurePosixPath
 
 from skill_rsi.core import io as fio
 from skill_rsi.core.errors import ExecutionEnvironmentError
+from skill_rsi.core.evidence import TEXT_SUFFIXES as TEXT_SUFFIXES
 from skill_rsi.core.fs import win_long_path
 from skill_rsi.core.layout import (
     remote_pack_toml_rel,
@@ -19,22 +20,6 @@ from skill_rsi.core.layout import (
 
 from .assets import get_configs_dir, get_package_root, get_runners_dir
 from .config import HostConfig, PackConfig
-
-TEXT_SUFFIXES = {
-    ".py",
-    ".sh",
-    ".md",
-    ".json",
-    ".toml",
-    ".yaml",
-    ".yml",
-    ".rs",
-    ".lock",
-    ".txt",
-    ".cfg",
-    ".js",
-    ".ts",
-}
 
 
 def add_normalized_tree_to_tar(tar: tarfile.TarFile, src_dir: Path, arc_prefix: str) -> None:
@@ -305,6 +290,13 @@ class WslExecutor(BaseExecutor):
 def make_executor(host: HostConfig) -> BaseExecutor:
     mode = host.resolved_backend()
     return WslExecutor(host) if mode == "wsl" else LocalExecutor(host)
+
+
+def meta_secrets_source_cmd(pack: PackConfig) -> str:
+    sec = pack.meta_llm.secrets_env_file.strip() or pack.host.secrets_env_file.strip()
+    if not sec:
+        return ""
+    return f"if [ -f {sec!r} ]; then set -a && . {sec!r} && set +a; fi\n"
 
 
 def sync_pack_workspace(

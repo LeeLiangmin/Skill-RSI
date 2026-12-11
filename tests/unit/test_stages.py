@@ -33,7 +33,7 @@ LEGAL: dict[str, dict[str, str]] = {
     "dev check": dict.fromkeys((*_DEV_LOOP, "rejected"), "dev_checked"),
     "dev optimize": dict.fromkeys((*_DEV_LOOP, "rejected"), "candidate_ready"),
     "dev evolve": dict.fromkeys((*_DEV_LOOP, "rejected"), "candidate_ready"),
-    "dev iterate": dict.fromkeys((*_DEV_LOOP, "rejected"), "candidate_ready"),
+    "dev iterate": dict.fromkeys(("dataset_locked", *_DEV_LOOP, "rejected"), "candidate_ready"),
     "dev verify": {"dev_checked": "dev_verified", "dev_verified": "dev_verified"},
     "release freeze": {"dev_verified": "frozen"},
     "release ship": {"frozen": "accepted", "holdout_done": "accepted"},

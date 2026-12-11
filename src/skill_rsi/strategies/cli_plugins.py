@@ -9,7 +9,6 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-from skill_rsi.evaluation.preflight import run_preflight
 from skill_rsi.evaluation.static_gate import evaluate_static_gate
 
 from .protocol import GeneratedSuiteResult, OptimizedCandidateResult
@@ -82,17 +81,13 @@ class ExternalGeneratorPlugin:
         if proc.returncode != 0:
             raise RuntimeError(f"外部出题插件执行失败 (rc={proc.returncode}): {self.plugin_cmd}")
 
-        rc, pf_res = run_preflight(skill=skill, datasets_dir=out_ds, verbose=False)
-        if rc != 0:
-            raise RuntimeError(f"外部出题插件产出未通过 L3 预检: {pf_res['errors']}")
-
         manifest_p = out_ds / "manifest.json"
         return GeneratedSuiteResult(
             skill=skill,
             datasets_dir=out_ds,
             manifest_path=manifest_p,
             strategy_name=self.name,
-            metadata={"plugin_cmd": self.plugin_cmd, "preflight": pf_res},
+            metadata={"plugin_cmd": self.plugin_cmd},
         )
 
 

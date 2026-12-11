@@ -8,12 +8,17 @@ import os
 import shlex
 import sys
 from collections.abc import Callable
+from dataclasses import asdict
+from functools import partial
 from pathlib import Path
 from typing import Any
 
 from skill_rsi.core import io as fio
 from skill_rsi.core.defaults import DEFAULT_API_BASE, DEFAULT_META_MODEL, DEFAULT_SUBJECT_MODEL
+from skill_rsi.core.evidence import compute_dir_tree_sha256, fingerprint
 from skill_rsi.core.layout import SUMMARY_FILE, attempts_tag, skill_layout
+from skill_rsi.core.models import PackConfig
+from skill_rsi.evaluation.dev_session import collect_dev_comparison, evaluate_dev_suite
 from skill_rsi.evaluation.diagnosis import build_dev_diagnosis_payload, render_dev_diagnosis
 from skill_rsi.evaluation.gate import evaluate_six_rule_gate
 from skill_rsi.evaluation.judge import judge_holdout_pair
@@ -27,26 +32,34 @@ from skill_rsi.execution.suite_runner import (
     runner_execution_eval_fn,
 )
 from skill_rsi.runtime.agents import resolve_harbor_agent_invocation
-from skill_rsi.runtime.config import resolve_skill_goal
 from skill_rsi.runtime.executor import make_executor, sync_pack_workspace
 from skill_rsi.strategies.cli_plugins import ExternalOptimizerPlugin
 from skill_rsi.strategies.diagnosis_rewriter import DiagnosisGuidedRewriter
 from skill_rsi.strategies.gepa import call_reflector_llm, run_gepa_evolution
 from skill_rsi.workflow.admin_flow import load_json, load_pack_from_args, resolve_rev_arg, run_preflight_local
-from skill_rsi.workflow.state import has_holdout_result, verify_holdout_lock
+from skill_rsi.workflow.state import effective_skill_goal, has_holdout_result, load_skill_state, verify_dev_lock
+
+
+def dev_context(pack: PackConfig, skill: str) -> str:
+    """Scope reusable evidence to the reviewed dataset, original and target settings."""
+    lock = load_skill_state(pack, skill).get("dataset_lock") or {}
+    return fingerprint([
+        lock.get("dev_scope_sha256"), compute_dir_tree_sha256(pack.resolve_upstream_skill_dir(skill)),
+        asdict(pack.target), pack.base_image, pack.base_image_digest,
+    ])
 
 
 def cmd_freeze(args: argparse.Namespace) -> int:
     pack = load_pack_from_args(args)
     rev = resolve_rev_arg(args, required=True)
-    lock_ok, lock_msg = verify_holdout_lock(pack, args.skill)
+    lock_ok, lock_msg = verify_dev_lock(pack, args.skill)
     if not lock_ok:
         print(f"ERROR: {lock_msg}", file=sys.stderr)
         return 1
 
     orig_dir = pack.resolve_upstream_skill_dir(args.skill)
     cand_dir = pack.resolve_candidate_dir(args.skill, rev)
-    goal = resolve_skill_goal(pack, args.skill)
+    goal = effective_skill_goal(pack, args.skill)
     manifest_p = pack.datasets_dir / args.skill / "manifest.json"
     anchor_args: list[str] = []
     if manifest_p.is_file():
@@ -64,6 +77,10 @@ def cmd_freeze(args: argparse.Namespace) -> int:
         return 1
 
     lay = skill_layout(pack, args.skill)
+    dev_scope = (load_skill_state(pack, args.skill).get("dataset_lock") or {}).get("dev_scope_sha256")
+    if dev_scope and getattr(args, "allow_unverified", False):
+        print("ERROR: 已审阅的锁版题集需要通过开发集复核才能冻结。", file=sys.stderr)
+        return 3
     if not getattr(args, "allow_unverified", False):
         dev_gate_p = lay.dev_gate_file(cand_dir.name)
         if not dev_gate_p.is_file():
@@ -73,6 +90,17 @@ def cmd_freeze(args: argparse.Namespace) -> int:
             )
             return 3
         dev_gate_doc = load_json(dev_gate_p)
+        if dev_scope and (
+            dev_gate_doc.get("dev_scope_sha256") != dev_scope
+            or dev_gate_doc.get("dev_context") != dev_context(pack, args.skill)
+            or not dev_gate_doc.get("verification_passed")
+            or dev_gate_doc.get("attempts", 0) < 3
+        ):
+            print("ERROR: 当前锁版题集缺少有效的开发集复核。", file=sys.stderr)
+            return 3
+        if dev_gate_doc.get("candidate_sha256") and dev_gate_doc["candidate_sha256"] != compute_dir_tree_sha256(cand_dir):
+            print("ERROR: 候选内容已变化，请重新复核。", file=sys.stderr)
+            return 3
         verdict_code = ((dev_gate_doc.get("gate") or {}).get("verdict_code")) or ""
         if verdict_code != "adopt":
             print(
@@ -116,12 +144,14 @@ def cmd_dev(
     *,
     executor_factory: Callable[..., Any] = make_executor,
     run_suite_fn: Callable[..., Path] = run_single_suite,
+    pack_config: PackConfig | None = None,
 ) -> int:
-    pack = load_pack_from_args(args)
+    pack = pack_config or load_pack_from_args(args)
+    run_suite_fn = partial(evaluate_dev_suite, execute=run_suite_fn)
     skill = args.skill
 
     if args.dev_action == "baseline":
-        rc = run_preflight_local(pack, skill)
+        rc = run_preflight_local(pack, skill, dev_only=True)
         if rc != 0:
             return rc
         tag = attempts_tag(args.attempts)
@@ -147,7 +177,7 @@ def cmd_dev(
             no_skill_sum = load_json(ns_p)
 
         exec_sum = load_json(exec_sum_p)
-        goal = resolve_skill_goal(pack, skill)
+        goal = effective_skill_goal(pack, skill)
         orig_dir = pack.resolve_upstream_skill_dir(skill)
         base_chars = int(measure_skill_text(orig_dir)["total_chars"])
         diag_payload = build_dev_diagnosis_payload(
@@ -164,8 +194,11 @@ def cmd_dev(
             cand_chars=base_chars,
             base_chars=base_chars,
             is_baseline_run=True,
+            artifacts_dir=exec_sum_p.parent / "artifacts",
         )
         diag_out = lay.diagnosis_file("original")
+        diag_payload["dev_context"] = dev_context(pack, skill)
+        diag_payload["attempts"] = args.attempts
         diag_payload = fio.write_record(diag_out, diag_payload, "diagnosis")
 
         print()
@@ -175,7 +208,7 @@ def cmd_dev(
 
     if args.dev_action == "check":
         rev = resolve_rev_arg(args, required=True)
-        rc = run_preflight_local(pack, skill, rev)
+        rc = run_preflight_local(pack, skill, rev, dev_only=True)
         if rc != 0:
             return rc
         tag = attempts_tag(args.attempts)
@@ -208,7 +241,7 @@ def cmd_dev(
             note = "" if base_sum_p.parent.name == same_attempts else "（attempts 与本次不同，对比仅供参考）"
             print(f"[BASELINE] 对比原版运行：{base_sum_p.parent.name}{note}")
         cand_sum = load_json(cand_sum_p)
-        goal = resolve_skill_goal(pack, skill)
+        goal = effective_skill_goal(pack, skill)
         base_chars = int(measure_skill_text(orig_dir)["total_chars"])
         cand_chars = int(measure_skill_text(cand_dir)["total_chars"])
         diag_payload = build_dev_diagnosis_payload(
@@ -224,8 +257,10 @@ def cmd_dev(
             max_tokens_budget=goal.max_tokens_budget,
             cand_chars=cand_chars,
             base_chars=base_chars,
+            artifacts_dir=cand_sum_p.parent / "artifacts",
         )
         diag_out = lay.diagnosis_file(rev)
+        diag_payload["dev_context"] = dev_context(pack, skill)
         diag_payload = fio.write_record(diag_out, diag_payload, "diagnosis")
 
         print()
@@ -235,38 +270,21 @@ def cmd_dev(
 
     if args.dev_action == "verify":
         rev = resolve_rev_arg(args, required=True)
-        rc = run_preflight_local(pack, skill, rev)
+        rc = run_preflight_local(pack, skill, rev, dev_only=True)
         if rc != 0:
             return rc
 
         orig_dir = pack.resolve_upstream_skill_dir(skill)
         cand_dir = pack.resolve_candidate_dir(skill, rev)
-        goal = resolve_skill_goal(pack, skill)
+        goal = effective_skill_goal(pack, skill)
         base_chars = int(measure_skill_text(orig_dir)["total_chars"])
         cand_chars = int(measure_skill_text(cand_dir)["total_chars"])
+        candidate_sha = compute_dir_tree_sha256(cand_dir)
 
         lay = skill_layout(pack, skill)
         tag = f"{args.attempts}x"
-        orig_exec_p = lay.summary_file(job_name("dev", "execution", "original", tag))
-        orig_trig_p = lay.summary_file(job_name("dev", "trigger", "original", tag))
-
-        synced = False
-        if args.rerun_original or not orig_exec_p.is_file():
-            orig_exec_p = run_suite_fn(
-                pack, skill, split="dev", track="execution", arm="original", attempts=args.attempts, tag=tag, sync_first=True
-            )
-            synced = True
-        if args.rerun_original or not orig_trig_p.is_file():
-            orig_trig_p = run_suite_fn(
-                pack, skill, split="dev", track="trigger", arm="original", attempts=args.attempts, tag=tag, sync_first=not synced
-            )
-            synced = True
-
-        cand_exec_p = run_suite_fn(
-            pack, skill, split="dev", track="execution", arm="candidate", revision=rev, attempts=args.attempts, tag=tag, sync_first=not synced
-        )
-        cand_trig_p = run_suite_fn(
-            pack, skill, split="dev", track="trigger", arm="candidate", revision=rev, attempts=args.attempts, tag=tag, sync_first=False
+        orig_exec_p, orig_trig_p, cand_exec_p, cand_trig_p = collect_dev_comparison(
+            pack, skill, rev, args.attempts, rerun_original=args.rerun_original, evaluate=run_suite_fn,
         )
 
         orig_exec = load_json(orig_exec_p)
@@ -286,7 +304,11 @@ def cmd_dev(
             max_tokens_budget=goal.max_tokens_budget,
         )
         gate_out = lay.dev_gate_file(rev)
-        payload = {"skill": skill, "revision": rev, "attempts": args.attempts, "gate": gate}
+        payload = {
+            "skill": skill, "revision": rev, "attempts": args.attempts, "gate": gate,
+            "candidate_sha256": candidate_sha, "verification_passed": False, "dev_context": dev_context(pack, skill),
+            "dev_scope_sha256": (load_skill_state(pack, skill).get("dataset_lock") or {}).get("dev_scope_sha256"),
+        }
         fio.write_record(gate_out, payload, "gate")
 
         diag_payload = build_dev_diagnosis_payload(
@@ -303,7 +325,12 @@ def cmd_dev(
             max_tokens_budget=goal.max_tokens_budget,
             cand_chars=cand_chars,
             base_chars=base_chars,
+            artifacts_dir=cand_exec_p.parent / "artifacts",
         )
+        payload["layered_quality"] = diag_payload.get("layered_quality")
+        payload["effective_cost"] = diag_payload.get("effective_cost")
+        payload["pareto"] = diag_payload.get("pareto")
+        fio.write_record(gate_out, payload, "gate")
         # verify 的诊断带 attempts 后缀，不覆盖 dev check 写的 diagnosis-<rev>.json
         diag_out = lay.diagnosis_file(rev, tag)
         diag_payload = fio.write_record(diag_out, diag_payload, "diagnosis")
@@ -351,6 +378,17 @@ def cmd_dev(
                 ex = executor_factory(pack.host)
                 r_root = ex.remote_root
                 r_runs = f"{r_root}/{lay.remote_runs_rel}"
+                # Ensure reused local original/candidate summaries and artifacts exist in WSL before remote judge.
+                push_items: list[tuple[Path, str]] = []
+                for job_summary in (orig_exec_p, cand_exec_p):
+                    if job_summary.is_file():
+                        jrel = f"{lay.remote_runs_rel}/{job_summary.parent.name}"
+                        push_items.append((job_summary, f"{jrel}/{SUMMARY_FILE}"))
+                        art_dir = job_summary.parent / "artifacts"
+                        if art_dir.is_dir():
+                            push_items.append((art_dir, f"{jrel}/artifacts"))
+                if push_items:
+                    ex.push_trees(push_items)
                 r_orig = f"{r_runs}/{orig_exec_p.parent.name}/{SUMMARY_FILE}"
                 r_cand = f"{r_runs}/{cand_exec_p.parent.name}/{SUMMARY_FILE}"
                 r_suite = f"{r_root}/{lay.remote_dataset_rel('dev')}/execution"
@@ -388,6 +426,9 @@ def cmd_dev(
             else:
                 print(f"[DEV_JUDGE] 跳过关键产物匿名对照（缺少环境变量 {pack.meta_llm.api_key_env}）")
 
+            if payload["dev_scope_sha256"] and (not dev_judge or not dev_judge.get("total_pairs")):
+                print("[DEV_JUDGE] 关键任务缺少匿名对照证据。")
+                judge_ok = False
             if dev_judge is not None:
                 regs = [str(r) for r in (dev_judge.get("reproducible_regressions") or [])]
                 print(
@@ -414,7 +455,10 @@ def cmd_dev(
                     judge_ok = False
                 diag_payload = fio.write_record(diag_out, diag_payload, "diagnosis")
 
-        return 0 if (gate["verdict_code"] == "adopt" and judge_ok) else 1
+        ok, _ = verify_dev_lock(pack, skill)
+        passed = ok and gate["verdict_code"] == "adopt" and judge_ok and candidate_sha == compute_dir_tree_sha256(cand_dir)
+        fio.write_record(gate_out, {**payload, "verification_passed": passed}, "gate")
+        return 0 if passed else 1
 
     if args.dev_action == "optimize":
         rev = resolve_rev_arg(args, required=True)
@@ -432,7 +476,7 @@ def cmd_dev(
 
         manifest_p = lay.dataset_dir / "manifest.json"
         anchors = list(load_json(manifest_p).get("required_anchors") or []) if manifest_p.is_file() else []
-        goal = resolve_skill_goal(pack, skill)
+        goal = effective_skill_goal(pack, skill)
 
         plugin_cmd = str(getattr(args, "plugin_cmd", "") or "").strip()
         if plugin_cmd:
@@ -714,6 +758,8 @@ def remote_rewrite_entry(argv: list[str] | None = None) -> int:
     parser.add_argument("--no-lock-frontmatter", action="store_true")
     parser.add_argument("--goal-mode", default="prune")
     parser.add_argument("--max-chars-budget", type=int, default=None)
+    parser.add_argument("--rejected-edits", type=Path, default=None)
+    parser.add_argument("--failure-layer", default="")
     args = parser.parse_args(argv)
 
     base_url = (
@@ -741,19 +787,32 @@ def remote_rewrite_entry(argv: list[str] | None = None) -> int:
         api_key=api_key,
         lock_frontmatter=not args.no_lock_frontmatter,
     )
-    rewriter.optimize(
-        skill=args.skill,
-        orig_dir=args.orig_dir,
-        out_cand_dir=args.out_cand_dir,
-        revision=args.revision,
-        diagnosis_path=args.diagnosis,
-        seed_cand_dir=args.seed_cand_dir,
-        extra={
-            "required_anchors": anchors,
-            "goal_mode": args.goal_mode,
-            "max_chars_budget": args.max_chars_budget,
-            "lock_frontmatter": not args.no_lock_frontmatter,
-            "dev_judge_path": args.dev_judge,
-        },
+    from skill_rsi.strategies.optimizer import RejectedEditBuffer
+
+    rejected_prompt = (
+        RejectedEditBuffer(args.rejected_edits).format_for_prompt()
+        if args.rejected_edits is not None and args.rejected_edits.is_file()
+        else ""
     )
+    try:
+        rewriter.optimize(
+            skill=args.skill,
+            orig_dir=args.orig_dir,
+            out_cand_dir=args.out_cand_dir,
+            revision=args.revision,
+            diagnosis_path=args.diagnosis,
+            seed_cand_dir=args.seed_cand_dir,
+            extra={
+                "required_anchors": anchors,
+                "goal_mode": args.goal_mode,
+                "max_chars_budget": args.max_chars_budget,
+                "lock_frontmatter": not args.no_lock_frontmatter,
+                "dev_judge_path": args.dev_judge,
+                "rejected_edits_prompt": rejected_prompt,
+                "failure_layer": args.failure_layer,
+            },
+        )
+    except ValueError as exc:
+        print(f"[PROPOSAL_REJECTED] {exc}", file=sys.stderr)
+        return 10
     return 0

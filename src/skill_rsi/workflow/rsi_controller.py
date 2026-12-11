@@ -10,9 +10,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from skill_rsi.core.errors import ExecutionEnvironmentError
+from skill_rsi.core.errors import ExecutionEnvironmentError, PreconditionError
+from skill_rsi.core.evidence import RejectedEdit
 from skill_rsi.core.layout import SUMMARY_FILE, attempts_tag, skill_layout
-from skill_rsi.evaluation.static_gate import evaluate_static_gate
+from skill_rsi.core.models import GoalSpec
+from skill_rsi.evaluation.static_gate import evaluate_static_gate, measure_skill_text
 from skill_rsi.execution.suite_runner import (
     job_name,
     meta_secrets_source_cmd,
@@ -21,15 +23,21 @@ from skill_rsi.execution.suite_runner import (
 )
 from skill_rsi.runtime.agents import resolve_harbor_agent_invocation
 from skill_rsi.runtime.assets import get_default_price_file, get_runners_dir
-from skill_rsi.runtime.config import PackConfig, resolve_skill_goal
+from skill_rsi.runtime.config import PackConfig
 from skill_rsi.runtime.executor import make_executor, sync_pack_workspace
 from skill_rsi.strategies.cli_plugins import ExternalOptimizerPlugin
 from skill_rsi.strategies.diagnosis_rewriter import DiagnosisGuidedRewriter
 from skill_rsi.strategies.gepa import GepaSkillOptimizer
+from skill_rsi.strategies.optimizer import RejectedEditBuffer, diagnose_failure_layer
 from skill_rsi.workflow.admin_flow import load_json
-from skill_rsi.workflow.dev_flow import cmd_dev, cmd_evolve
+from skill_rsi.workflow.dev_flow import cmd_dev, cmd_evolve, dev_context
 from skill_rsi.workflow.ledger import append_ledger_entry, generate_run_id, ledger_path, load_latest_checkpoint
-from skill_rsi.workflow.state import load_skill_state, verify_holdout_lock
+from skill_rsi.workflow.state import (
+    effective_skill_goal,
+    load_skill_state,
+    persist_effective_goal,
+    verify_dev_lock,
+)
 
 
 @dataclass
@@ -41,6 +49,7 @@ class IterateConfig:
     max_cost_usd: float | None = None
     patience: int = 2
     auto_verify: bool = False
+    auto_mode: bool = False
     plugin_cmd: str = ""
     seed_revision: str = ""
     resume_run_id: str = ""
@@ -113,7 +122,7 @@ def _default_baseline_fn(
         include_no_skill=False,
         skip_trigger=False,
     )
-    rc = cmd_dev(args, run_suite_fn=run_suite_fn)
+    rc = cmd_dev(args, run_suite_fn=run_suite_fn, pack_config=pack)
     if rc != 0:
         raise RuntimeError(f"dev baseline 运行失败 (rc={rc})")
     return skill_layout(pack, skill).diagnosis_file("original")
@@ -143,7 +152,7 @@ def _default_check_fn(
         skip_trigger=False,
         with_trigger=False,
     )
-    rc = cmd_dev(args, run_suite_fn=run_suite_fn)
+    rc = cmd_dev(args, run_suite_fn=run_suite_fn, pack_config=pack)
     if rc != 0:
         raise RuntimeError(f"dev check 运行失败 (revision={revision}, rc={rc})")
     return skill_layout(pack, skill).diagnosis_file(revision)
@@ -169,11 +178,11 @@ def _default_verify_fn(
         skill=skill,
         revision=revision,
         attempts=3,
-        rerun_original=False,
+        rerun_original=bool((load_skill_state(pack, skill).get("dataset_lock") or {}).get("dev_scope_sha256")),
         skip_dev_judge=False,
         judge_model="",
     )
-    return cmd_dev(args, run_suite_fn=run_suite_fn)
+    return cmd_dev(args, run_suite_fn=run_suite_fn, pack_config=pack)
 
 
 def _next_available_revision(cands_dir: Path, prefix: str, start_idx: int) -> str:
@@ -196,6 +205,8 @@ def _run_remote_rewrite_wsl(
     goal_mode: str,
     max_chars_budget: int | None,
     lock_frontmatter: bool,
+    rejected_edits_path: Path | None = None,
+    failure_layer: str = "",
     executor_factory: Callable[..., Any],
     sync_fn: Callable[..., int],
 ) -> None:
@@ -212,6 +223,11 @@ def _run_remote_rewrite_wsl(
         judge_rel = f"{lay.remote_runs_rel}/{dev_judge_path.name}"
         push_items.append((dev_judge_path, judge_rel))
         r_judge = f"{r_root}/{judge_rel}"
+    r_rejected = ""
+    if rejected_edits_path is not None and rejected_edits_path.is_file():
+        rej_rel = f"{lay.remote_runs_rel}/{rejected_edits_path.name}"
+        push_items.append((rejected_edits_path, rej_rel))
+        r_rejected = f"{r_root}/{rej_rel}"
     ex.push_trees(push_items)
 
     r_out_cand = f"{r_root}/{lay.remote_candidate_rel(rev)}"
@@ -245,6 +261,10 @@ def _run_remote_rewrite_wsl(
     ]
     if r_judge:
         cmd_parts.extend(["--dev-judge", r_judge])
+    if r_rejected:
+        cmd_parts.extend(["--rejected-edits", r_rejected])
+    if failure_layer:
+        cmd_parts.extend(["--failure-layer", failure_layer])
     if seed_dir is not None and seed_dir.is_dir():
         cmd_parts.extend(["--seed-cand-dir", f"{r_root}/{lay.remote_candidate_rel(seed_dir.name)}"])
     if not lock_frontmatter:
@@ -253,7 +273,13 @@ def _run_remote_rewrite_wsl(
         cmd_parts.extend(["--max-chars-budget", str(max_chars_budget)])
 
     secrets_src = meta_secrets_source_cmd(pack)
-    ex.run_bash(f"{secrets_src}PYTHONPATH={r_root} {shlex.join(cmd_parts)}")
+    res = ex.run_bash(f"{secrets_src}PYTHONPATH={r_root} {shlex.join(cmd_parts)}", check=False, capture=True)
+    if res.returncode == 10:
+        detail = res.stderr.decode("utf-8", errors="replace").strip() or res.stdout.decode("utf-8", errors="replace").strip()
+        raise ValueError(detail or "远端定向改写提案未通过静态门")
+    if res.returncode != 0:
+        detail = res.stderr.decode("utf-8", errors="replace").strip()
+        raise ExecutionEnvironmentError(f"远端定向改写执行失败 (rc={res.returncode}): {detail}")
     if not ex.pull_dir(r_out_cand, out_cand_dir):
         raise RuntimeError(f"无法从执行环境拉回定向改写候选目录: {r_out_cand}")
 
@@ -320,12 +346,16 @@ def run_rsi_iterate(
         raise PermissionError(
             f"安全拦截：技能 {skill!r} 尚未锁版，请先完成人工审题并运行 `skill-rsi dataset lock --workspace {pack.pack_dir} --skill {skill}`。"
         )
-    lock_ok, lock_msg = verify_holdout_lock(pack, skill)
+    lock_ok, lock_msg = verify_dev_lock(pack, skill)
     if not lock_ok:
         raise PermissionError(f"安全拦截：{lock_msg}")
 
+    reviewed = bool(lock_info.get("dev_scope_sha256"))
+    context = dev_context(pack, skill) if reviewed else ""
+    if reviewed and cfg.plugin_cmd:
+        raise PreconditionError("已审阅的自动改写流程使用内置开发集改写器。")
     orig_dir = pack.resolve_upstream_skill_dir(skill)
-    goal = resolve_skill_goal(pack, skill)
+    goal = effective_skill_goal(pack, skill)
     lay = skill_layout(pack, skill)
     runs_dir = lay.runs_dir
     manifest_p = pack.datasets_dir / skill / "manifest.json"
@@ -345,6 +375,8 @@ def run_rsi_iterate(
         ckpt = load_latest_checkpoint(runs_dir, cfg.resume_run_id)
         if ckpt is None:
             raise FileNotFoundError(f"未在 {ledger_path(runs_dir)} 中找到 run_id={cfg.resume_run_id!r} 的检查点")
+        if reviewed and ckpt.get("dev_context") != context:
+            raise PreconditionError("续跑记录与当前开发集锁版、原版或目标配置不一致。")
         run_id = cfg.resume_run_id
         rounds_executed = int(ckpt["rounds_executed"])
         total_tokens_used = int(ckpt["total_tokens_used"])
@@ -387,19 +419,24 @@ def run_rsi_iterate(
             seed_cand_dir = pack.resolve_candidate_dir(skill, seed_arg)
             seed_diag_p = lay.diagnosis_file(seed_cand_dir.name)
             b_doc = _ensure_dev_diagnosis_doc(seed_diag_p)
+            if reviewed and b_doc.get("dev_context") != context:
+                raise PreconditionError("种子候选缺少当前开发集的复测记录，请先运行 dev check。")
             current_diag_path = seed_diag_p
             best_revision = seed_cand_dir.name
             current_seed_revision = seed_cand_dir.name
         else:
             orig_diag_p = lay.diagnosis_file("original")
-            if not orig_diag_p.is_file():
+            existing = _ensure_dev_diagnosis_doc(orig_diag_p) if orig_diag_p.is_file() else None
+            if existing is None or (reviewed and (
+                existing.get("dev_context") != context or existing.get("attempts") != cfg.attempts
+            )):
                 orig_diag_p = do_baseline(pack, skill, cfg.attempts)
                 b_doc = _ensure_dev_diagnosis_doc(orig_diag_p)
                 btok, bcost = _extract_diag_usage(b_doc, runs_dir, "original", cfg.attempts)
                 total_tokens_used += btok
                 total_cost_usd += bcost
             else:
-                b_doc = _ensure_dev_diagnosis_doc(orig_diag_p)
+                b_doc = existing
             current_diag_path = orig_diag_p
 
         b_ability = b_doc.get("ability") or {}
@@ -418,6 +455,7 @@ def run_rsi_iterate(
                 "target_fingerprint": pack.target.fingerprint,
                 "goal_mode": goal.goal_mode,
                 "event": "started",
+                "dev_context": context,
                 "routing_hint": b_hint,
                 "rounds_executed": 0,
                 "total_tokens_used": total_tokens_used,
@@ -430,7 +468,30 @@ def run_rsi_iterate(
                 "no_improve_rounds": 0,
             },
         )
-        if b_hint in {"consider_deprecate", "switch_to_enhance"}:
+        if b_hint == "switch_to_enhance" and cfg.auto_mode:
+            orig_chars = int(measure_skill_text(orig_dir)["total_chars"])
+            new_budget = goal.max_chars_budget or max(orig_chars * 2, orig_chars + 2000)
+            prev_mode = goal.goal_mode
+            goal = GoalSpec(
+                goal_mode="enhance",
+                min_token_reduction_pct=goal.min_token_reduction_pct,
+                max_chars_budget=new_budget,
+                max_tokens_budget=goal.max_tokens_budget,
+            )
+            persist_effective_goal(pack, skill, goal, reason="auto_mode:baseline_switch_to_enhance")
+            append_ledger_entry(
+                runs_dir,
+                {
+                    "run_id": run_id,
+                    "event": "mode_switched",
+                    "from_mode": prev_mode,
+                    "to_mode": "enhance",
+                    "max_chars_budget": new_budget,
+                    "reason": "原版基线能力不足，自动切入 enhance 补强模式并锁定字符预算",
+                },
+            )
+            b_hint = "linear_fix"
+        elif b_hint in {"consider_deprecate", "switch_to_enhance"}:
             reason = f"基线诊断路由建议终止闭环: {b_hint}"
             append_ledger_entry(
                 runs_dir,
@@ -467,15 +528,31 @@ def run_rsi_iterate(
                 seed_judge_blocking = False
 
     best_diag_path: Path | None = current_diag_path
+    rejected_verifications: set[str] = set()
     while True:
         diag_doc = _ensure_dev_diagnosis_doc(current_diag_path)
         hint = str(diag_doc.get("routing_hint") or "linear_fix")
         if rounds_executed == 0 and seed_judge_blocking and hint == "ready_to_verify":
             hint = "linear_fix"
 
-        if hint == "ready_to_verify" and best_revision:
-            if cfg.auto_verify:
-                do_verify(pack, skill, best_revision)
+        round_revision = str(diag_doc.get("revision") or best_revision)
+        ready = hint == "ready_to_verify" and bool(round_revision) and round_revision != "original"
+        if ready and cfg.auto_verify:
+            rc = do_verify(pack, skill, round_revision)
+            if rc not in (0, 1):
+                raise PreconditionError(f"开发集复核未完成（退出码 {rc}）。")
+            if rc == 1:
+                rejected_verifications.add(round_revision)
+                append_ledger_entry(runs_dir, {"run_id": run_id, "event": "verification_rejected", "revision": round_revision})
+                verified_diag = lay.diagnosis_file(round_revision, "3x")
+                if verified_diag.is_file():
+                    current_diag_path = verified_diag
+                current_seed_revision = round_revision
+                hint = "linear_fix"
+                ready = False
+        if ready:
+            best_revision = round_revision
+            best_diag_path = current_diag_path
             reason = "已达目标收敛条件 (ready_to_verify)"
             append_ledger_entry(
                 runs_dir,
@@ -503,7 +580,31 @@ def run_rsi_iterate(
                 ledger_file=ledger_path(runs_dir),
             )
 
-        if hint in {"consider_deprecate", "switch_to_enhance"}:
+        if hint == "switch_to_enhance" and cfg.auto_mode:
+            if goal.goal_mode != "enhance":
+                orig_chars = int(measure_skill_text(orig_dir)["total_chars"])
+                new_budget = goal.max_chars_budget or max(orig_chars * 2, orig_chars + 2000)
+                prev_mode = goal.goal_mode
+                goal = GoalSpec(
+                    goal_mode="enhance",
+                    min_token_reduction_pct=goal.min_token_reduction_pct,
+                    max_chars_budget=new_budget,
+                    max_tokens_budget=goal.max_tokens_budget,
+                )
+                persist_effective_goal(pack, skill, goal, reason="auto_mode:loop_switch_to_enhance")
+                append_ledger_entry(
+                    runs_dir,
+                    {
+                        "run_id": run_id,
+                        "event": "mode_switched",
+                        "from_mode": prev_mode,
+                        "to_mode": "enhance",
+                        "max_chars_budget": new_budget,
+                        "reason": "迭代中触发 switch_to_enhance，自动切入 enhance 模式",
+                    },
+                )
+            hint = "linear_fix"
+        elif hint in {"consider_deprecate", "switch_to_enhance"}:
             reason = f"诊断路由建议止损或切档: {hint}"
             append_ledger_entry(
                 runs_dir,
@@ -546,6 +647,45 @@ def run_rsi_iterate(
             stop_reason = f"连续 {no_improve_rounds} 轮未取得有效改进，触发早停 (patience={cfg.patience})"
 
         if stop_status:
+            if cfg.auto_verify and best_revision and best_revision != "original" and best_revision not in rejected_verifications:
+                base_diag_p = lay.diagnosis_file("original")
+                base_rate = (
+                    float((load_json(base_diag_p).get("ability") or {}).get("overall_pass_rate") or 0.0)
+                    if base_diag_p.is_file()
+                    else 0.0
+                )
+                if best_pass_rate > base_rate + 1e-9 or (
+                    abs(best_pass_rate - base_rate) <= 1e-9
+                    and best_pass_rate > 0.0
+                    and (best_pass_rate >= 1.0 or (goal.goal_mode == "prune" and best_avg_tokens < float("inf")))
+                ):
+                    vrc = do_verify(pack, skill, best_revision)
+                    if vrc == 0:
+                        reason = f"已达迭代边界但最佳候选 {best_revision} 通过 3x 复核 ({stop_reason})"
+                        append_ledger_entry(
+                            runs_dir,
+                            {
+                                "run_id": run_id,
+                                "event": "converged",
+                                "status": "converged",
+                                "exit_reason": reason,
+                                "rounds_executed": rounds_executed,
+                                "best_revision": best_revision,
+                                "total_tokens_used": total_tokens_used,
+                                "total_cost_usd": round(total_cost_usd, 6),
+                            },
+                        )
+                        return IterateOutcome(
+                            run_id=run_id,
+                            status="converged",
+                            exit_reason=reason,
+                            rounds_executed=rounds_executed,
+                            best_revision=best_revision,
+                            best_diagnosis_path=best_diag_path,
+                            total_tokens_used=total_tokens_used,
+                            total_cost_usd=round(total_cost_usd, 6),
+                            ledger_file=ledger_path(runs_dir),
+                        )
             append_ledger_entry(
                 runs_dir,
                 {
@@ -571,6 +711,8 @@ def run_rsi_iterate(
                 ledger_file=ledger_path(runs_dir),
             )
 
+        if reviewed and hint == "run_gepa":
+            hint = "linear_fix"
         next_round = rounds_executed + 1
         cands_skill_dir = lay.candidates_dir
         rev = (
@@ -586,6 +728,9 @@ def run_rsi_iterate(
         seed_dev_judge = lay.dev_judge_file(seed_rev) if seed_rev else None
         if seed_dev_judge is not None and not seed_dev_judge.is_file():
             seed_dev_judge = None
+        rejected_buf = RejectedEditBuffer(lay.rejected_edits_file)
+        failure_layer = diagnose_failure_layer(diag_doc)
+        rejected_prompt = rejected_buf.format_for_prompt()
 
         try:
             if cfg.plugin_cmd:
@@ -667,6 +812,8 @@ def run_rsi_iterate(
                         goal_mode=goal.goal_mode,
                         max_chars_budget=goal.max_chars_budget,
                         lock_frontmatter=cfg.lock_frontmatter,
+                        rejected_edits_path=lay.rejected_edits_file,
+                        failure_layer=failure_layer,
                         executor_factory=executor_factory,
                         sync_fn=sync_fn,
                     )
@@ -693,6 +840,8 @@ def run_rsi_iterate(
                             "base_url": meta_base,
                             "api_key": meta_key,
                             "dev_judge_path": seed_dev_judge,
+                            "failure_layer": failure_layer,
+                            "rejected_edits_prompt": rejected_prompt,
                         },
                     )
         except ExecutionEnvironmentError:
@@ -700,6 +849,14 @@ def run_rsi_iterate(
         except Exception as exc:  # noqa: BLE001 — 策略提案失败只记入台账并计一轮，不中断迭代
             rounds_executed = next_round
             no_improve_rounds += 1
+            rejected_buf.record(
+                RejectedEdit(
+                    revision=rev,
+                    hypothesis=f"{failure_layer}:{hint}",
+                    change_summary="策略提案异常",
+                    failure_reason=str(exc)[:200],
+                )
+            )
             append_ledger_entry(
                 runs_dir,
                 {
@@ -737,6 +894,14 @@ def run_rsi_iterate(
             if sg.get("missing_anchors"):
                 reasons.append(f"缺失必留词条: {sg['missing_anchors']}")
             reason_txt = "；".join(reasons) or "静态门控未通过"
+            rejected_buf.record(
+                RejectedEdit(
+                    revision=rev,
+                    hypothesis=f"{failure_layer}:{hint}",
+                    change_summary="静态门前置拦截",
+                    failure_reason=reason_txt[:200],
+                )
+            )
             append_ledger_entry(
                 runs_dir,
                 {
@@ -778,11 +943,27 @@ def run_rsi_iterate(
             best_avg_tokens = cand_avg
             best_diag_path = new_diag_p
             current_seed_revision = rev
+            current_diag_path = new_diag_p
             no_improve_rounds = 0
         else:
             no_improve_rounds += 1
+            if best_diag_path is not None and best_diag_path.is_file():
+                current_diag_path = best_diag_path
+            failed_t = tuple(
+                str(ft.get("task") or "")
+                for ft in (ability.get("failed_tasks") or [])
+                if isinstance(ft, dict) and ft.get("task")
+            )
+            rejected_buf.record(
+                RejectedEdit(
+                    revision=rev,
+                    hypothesis=f"{failure_layer}:{hint}",
+                    change_summary=f"dev 评测未优于最佳候选 ({best_revision or 'original'})",
+                    failure_reason=f"pass_rate={cand_rate:.2%}, avg_tokens={cand_avg if cand_avg != float('inf') else 'n/a'}",
+                    failed_tasks=failed_t,
+                )
+            )
 
-        current_diag_path = new_diag_p
         rounds_executed = next_round
         append_ledger_entry(
             runs_dir,
@@ -790,6 +971,7 @@ def run_rsi_iterate(
                 "run_id": run_id,
                 "round": next_round,
                 "revision": rev,
+                "failure_layer": failure_layer,
                 "routing_hint": str(new_diag_doc.get("routing_hint") or ""),
                 "event": "round_evaluated",
                 "improved": improved,

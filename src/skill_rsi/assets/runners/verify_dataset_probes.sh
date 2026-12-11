@@ -9,6 +9,8 @@ SMOKE_ONLY=0
 REQUIRE_ORACLE=0
 REQUIRE_FLAWED=0
 INCLUDE_TASK=""
+SELECT_TASKS=""
+RAW_ONLY=0
 VENV_DIR="/srv/pilot/venv"
 
 while [[ $# -gt 0 ]]; do
@@ -20,6 +22,8 @@ while [[ $# -gt 0 ]]; do
     --require-oracle) REQUIRE_ORACLE=1; shift 1 ;;
     --require-flawed) REQUIRE_FLAWED=1; shift 1 ;;
     --include-task) INCLUDE_TASK="$2"; shift 2 ;;
+    --select-tasks) SELECT_TASKS="$2"; shift 2 ;;
+    --raw) RAW_ONLY=1; shift ;;
     --venv-dir) VENV_DIR="$2"; shift 2 ;;
     *) echo "Unknown arg: $1" >&2; exit 2 ;;
   esac
@@ -41,7 +45,7 @@ WORK_TMP="$(mktemp -d)"
 trap 'rm -rf "$WORK_TMP"' EXIT
 RAW_JSON="${WORK_TMP}/raw_probes.json"
 
-"$PY_BIN" - "$DATASETS_DIR" "$BASE_IMAGE" "$RUNNERS_ROOT" "$RAW_JSON" "$SMOKE_ONLY" "$INCLUDE_TASK" <<'PY'
+"$PY_BIN" - "$DATASETS_DIR" "$BASE_IMAGE" "$RUNNERS_ROOT" "$RAW_JSON" "$SMOKE_ONLY" "$INCLUDE_TASK" "$SELECT_TASKS" <<'PY'
 import io
 import json
 import re
@@ -56,6 +60,7 @@ runners_root = Path(sys.argv[3])
 raw_out = Path(sys.argv[4])
 smoke_only = sys.argv[5] == "1"
 include_task = sys.argv[6].strip()
+selected = set(filter(None, sys.argv[7].split(",")))
 
 graders_dir = runners_root / "graders"
 TEXT_EXTS = {".py", ".sh", ".md", ".json", ".toml", ".yaml", ".yml", ".rs", ".txt", ".cfg"}
@@ -161,7 +166,9 @@ for split in ("dev", "holdout"):
     if not exec_dir.is_dir():
         continue
     task_dirs = sorted(p for p in exec_dir.iterdir() if p.is_dir() and (p / "task.toml").is_file())
-    if include_task:
+    if selected:
+        task_dirs = [t for t in task_dirs if f"{split}/{t.name}" in selected]
+    elif include_task:
         task_dirs = [t for t in task_dirs if t.name == include_task]
     elif smoke_only and task_dirs:
         task_dirs = task_dirs[:1]
@@ -201,6 +208,12 @@ for split in ("dev", "holdout"):
 
 raw_out.write_text(json.dumps({"tasks": records}, ensure_ascii=False, indent=2), encoding="utf-8")
 PY
+
+if [ "$RAW_ONLY" -eq 1 ]; then
+  mkdir -p "$(dirname "$OUT_REPORT")"
+  cp "$RAW_JSON" "$OUT_REPORT"
+  exit 0
+fi
 
 REQ_FLAGS=()
 [ "$REQUIRE_ORACLE" -eq 1 ] && REQ_FLAGS+=(--require-oracle)

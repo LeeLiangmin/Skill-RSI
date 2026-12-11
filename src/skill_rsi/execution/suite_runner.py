@@ -9,6 +9,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from skill_rsi.core import io as fio
 from skill_rsi.core.defaults import DEFAULT_API_BASE, DEFAULT_SUBJECT_MODEL, DEFAULT_SUBJECT_PRESET
 from skill_rsi.core.errors import ExecutionEnvironmentError
 from skill_rsi.core.layout import (
@@ -19,8 +20,10 @@ from skill_rsi.core.layout import (
     skill_layout,
 )
 from skill_rsi.core.models import PackConfig, slugify_fingerprint
+from skill_rsi.execution.trial_cache import build_summary_from_trials, merge_trials_maps
 from skill_rsi.runtime.agents import resolve_harbor_agent_invocation
 from skill_rsi.runtime.executor import make_executor, sync_pack_workspace
+from skill_rsi.runtime.executor import meta_secrets_source_cmd as meta_secrets_source_cmd
 
 DEFAULT_FINGERPRINT = slugify_fingerprint(DEFAULT_SUBJECT_PRESET, DEFAULT_SUBJECT_MODEL)
 
@@ -69,13 +72,6 @@ def common_remote_flags(pack: PackConfig, inv: dict[str, Any]) -> list[str]:
     for ak in inv["ak_flags"]:
         flags.extend(["--ak", ak])
     return flags
-
-
-def meta_secrets_source_cmd(pack: PackConfig) -> str:
-    sec = pack.meta_llm.secrets_env_file.strip() or pack.host.secrets_env_file.strip()
-    if not sec:
-        return ""
-    return f"if [ -f {sec!r} ]; then set -a && . {sec!r} && set +a; fi\n"
 
 
 _job_name = job_name  # run_single_suite 的参数名 job_name 会遮蔽同名函数
@@ -209,6 +205,83 @@ def run_single_suite(
             print(f"[PULLED] {local_job_dir / 'artifacts'}")
     print(f"[PULLED] {local_summary}")
     return local_summary
+
+
+def run_suite_with_early_stop(
+    pack: PackConfig,
+    skill: str,
+    *,
+    split: str,
+    track: str,
+    arm: str,
+    revision: str = "",
+    version: str = "v1",
+    attempts: int = 3,
+    tag: str = "",
+    include_tasks: list[str] | None = None,
+    sync_first: bool = True,
+    stop_if: Callable[[dict[str, Any]], str | None] | None = None,
+    run_suite_fn: Callable[..., Path] = run_single_suite,
+) -> tuple[Path, str]:
+    """Run a suite attempt-by-attempt when `stop_if` is provided, halting on deterministic redline veto."""
+    if stop_if is None or attempts <= 1:
+        summary_path = run_suite_fn(
+            pack,
+            skill,
+            split=split,
+            track=track,
+            arm=arm,
+            revision=revision,
+            version=version,
+            attempts=attempts,
+            tag=tag,
+            include_tasks=include_tasks,
+            sync_first=sync_first,
+        )
+        reason = stop_if(fio.read_json(summary_path)) if stop_if is not None else ""
+        return summary_path, str(reason or "")
+
+    lay = skill_layout(pack, skill)
+    arm_tag = revision if arm == "candidate" else (f"release-{version}" if arm == "release" else arm)
+    final_job = _job_name(split, track, arm_tag, tag or f"{attempts}x")
+    merged_trials: dict[str, list[dict[str, Any]]] = {}
+    stop_reason = ""
+
+    for idx in range(1, attempts + 1):
+        step_tag = f"{tag or f'{attempts}x'}-a{idx}"
+        step_path = run_suite_fn(
+            pack,
+            skill,
+            split=split,
+            track=track,
+            arm=arm,
+            revision=revision,
+            version=version,
+            attempts=1,
+            tag=step_tag,
+            include_tasks=include_tasks,
+            sync_first=sync_first and idx == 1,
+        )
+        step_summary = fio.read_json(step_path)
+        incoming = {
+            tname: list(tinfo.get("trials") or [])
+            for tname, tinfo in (step_summary.get("tasks") or {}).items()
+            if isinstance(tinfo, dict)
+        }
+        merged_trials = merge_trials_maps(merged_trials, incoming)
+        current_summary = build_summary_from_trials(merged_trials, include_tasks=include_tasks)
+        reason = stop_if(current_summary)
+        if reason:
+            stop_reason = str(reason)
+            break
+
+    final_summary = build_summary_from_trials(merged_trials, include_tasks=include_tasks)
+    if stop_reason:
+        final_summary["early_stopped"] = True
+        final_summary["early_stop_reason"] = stop_reason
+    final_path = lay.summary_file(final_job)
+    fio.write_json(final_path, final_summary)
+    return final_path, stop_reason
 
 
 def runner_execution_eval_fn(

@@ -10,41 +10,12 @@ from typing import Any
 
 from skill_rsi.core import io as fio
 from skill_rsi.core.errors import PreconditionError
+from skill_rsi.core.evidence import compute_dir_tree_sha256 as compute_dir_tree_sha256
 from skill_rsi.core.layout import SUMMARY_FILE, skill_layout
-from skill_rsi.runtime.config import PackConfig
-from skill_rsi.runtime.executor import TEXT_SUFFIXES
+from skill_rsi.core.models import GoalSpec
+from skill_rsi.runtime.config import PackConfig, resolve_skill_goal
 
 EXCLUDED_TEXT_DIRS = {"scripts", "evals", "__pycache__", ".git"}
-
-
-def compute_dir_tree_sha256(root: Path) -> str:
-    """Compute deterministic LF-normalized SHA-256 across all non-transient files under `root`.
-
-    遍历顺序与操作系统无关：按逐级路径分量小写排序（与历史上在 Windows 锁版时的顺序一致，
-    使既有哈希锁在 Linux / macOS 上同样可校验），分量仅大小写不同时再以原文兜底。
-    """
-    if not root.is_dir():
-        return ""
-
-    def _order_key(path: Path) -> tuple[tuple[str, ...], tuple[str, ...]]:
-        parts = path.relative_to(root).parts
-        return tuple(x.lower() for x in parts), parts
-
-    h = hashlib.sha256()
-    for p in sorted(root.rglob("*"), key=_order_key):
-        if "__pycache__" in p.parts or ".git" in p.parts or p.name == ".gitkeep":
-            continue
-        rel = p.relative_to(root).as_posix()
-        if p.is_dir():
-            h.update(f"D:{rel}\n".encode())
-        elif p.is_file():
-            raw = p.read_bytes()
-            if p.suffix.lower() in TEXT_SUFFIXES or p.name in {"Dockerfile", "Makefile"}:
-                raw = raw.replace(b"\r\n", b"\n")
-            h.update(f"F:{rel}:".encode())
-            h.update(raw)
-            h.update(b"\0")
-    return h.hexdigest()
 
 
 class ImmutableArtifactError(PreconditionError):
@@ -78,10 +49,50 @@ def save_skill_state(pack: PackConfig, skill: str, state: dict[str, Any]) -> Pat
     return p
 
 
+def effective_skill_goal(pack: PackConfig, skill: str) -> GoalSpec:
+    """Resolve active GoalSpec, honoring any persisted auto-switched `effective_goal` in state."""
+    base = resolve_skill_goal(pack, skill)
+    state = load_skill_state(pack, skill)
+    override = state.get("effective_goal")
+    if isinstance(override, dict) and override.get("goal_mode"):
+        spec = GoalSpec(
+            goal_mode=str(override["goal_mode"]),
+            min_token_reduction_pct=float(override.get("min_token_reduction_pct", base.min_token_reduction_pct)),
+            max_chars_budget=(
+                int(override["max_chars_budget"]) if override.get("max_chars_budget") is not None else base.max_chars_budget
+            ),
+            max_tokens_budget=(
+                int(override["max_tokens_budget"]) if override.get("max_tokens_budget") is not None else base.max_tokens_budget
+            ),
+        )
+        spec.validate()
+        return spec
+    return base
+
+
+def persist_effective_goal(pack: PackConfig, skill: str, goal: GoalSpec, *, reason: str = "") -> None:
+    """Persist an auto-switched GoalSpec into `state/<skill>.json` so downstream verify/freeze/ship stay aligned."""
+    goal.validate()
+    state = load_skill_state(pack, skill)
+    state["effective_goal"] = {
+        "goal_mode": goal.goal_mode,
+        "min_token_reduction_pct": goal.min_token_reduction_pct,
+        "max_chars_budget": goal.max_chars_budget,
+        "max_tokens_budget": goal.max_tokens_budget,
+        "reason": reason,
+        "switched_at_utc": datetime.now(UTC).isoformat(),
+    }
+    save_skill_state(pack, skill, state)
+
+
 def lock_skill_dataset(
     pack: PackConfig,
     skill: str,
     smoke_passed: bool = False,
+    *,
+    review_id: str = "",
+    dataset_sha256: str = "",
+    probe_sha256: str = "",
 ) -> dict[str, Any]:
     """Freeze dev/ and holdout/ hashes into `<workspace>/state/<skill>.json`."""
     ds_dir = skill_layout(pack, skill).dataset_dir
@@ -106,10 +117,29 @@ def lock_skill_dataset(
         "eval_profile": eval_profile,
         "smoke_passed": bool(smoke_passed),
     }
+    if review_id:
+        if not dataset_sha256 or not probe_sha256 or compute_dir_tree_sha256(ds_dir) != dataset_sha256:
+            raise PreconditionError("待锁版题集与审题证据不一致。")
+        lock_info.update(
+            review_id=review_id, dataset_sha256=dataset_sha256, probe_sha256=probe_sha256,
+            dev_scope_sha256=compute_dir_tree_sha256(ds_dir, omit_root=frozenset({"holdout"})),
+        )
     state = load_skill_state(pack, skill)
     state["dataset_lock"] = lock_info
     save_skill_state(pack, skill, state)
     return lock_info
+
+
+def verify_dev_lock(pack: PackConfig, skill: str) -> tuple[bool, str]:
+    """Verify the locked development scope without opening holdout."""
+    lock = load_skill_state(pack, skill).get("dataset_lock") or {}
+    if not lock.get("dev_scope_sha256"):
+        return verify_holdout_lock(pack, skill)
+    dataset = skill_layout(pack, skill).dataset_dir
+    digest = compute_dir_tree_sha256(dataset, omit_root=frozenset({"holdout"}))
+    if digest != lock["dev_scope_sha256"]:
+        return False, "开发集或共用判据自审题锁版后已变化。"
+    return True, "开发集与共用判据哈希一致。"
 
 
 def verify_holdout_lock(pack: PackConfig, skill: str) -> tuple[bool, str]:
@@ -119,8 +149,11 @@ def verify_holdout_lock(pack: PackConfig, skill: str) -> tuple[bool, str]:
     if not isinstance(lock_info, dict) or not lock_info.get("holdout_sha256"):
         return True, "未锁版（建议先执行 skill-rsi dataset lock）"
 
+    dataset = skill_layout(pack, skill).dataset_dir
+    if lock_info.get("dataset_sha256") and compute_dir_tree_sha256(dataset) != lock_info["dataset_sha256"]:
+        return False, "题集或判据自审题锁版后已变化。"
     locked_sha = str(lock_info["holdout_sha256"])
-    cur_sha = compute_dir_tree_sha256(skill_layout(pack, skill).dataset_dir / "holdout")
+    cur_sha = compute_dir_tree_sha256(dataset / "holdout")
     if cur_sha == locked_sha:
         return True, f"holdout 哈希锁一致 ({cur_sha[:12]})"
     return (
@@ -177,7 +210,7 @@ def rotate_holdout_to_dev(
         d_doc["evals"] = d_evals
         fio.write_json(d_evals_p, d_doc)
         h_doc["evals"] = []
-        h_doc["notes"] = f"已于 {rot_id} 迁入 dev/（原备份位于 {backup_dir.name}），请补充全新留出集触发用例后重新 lock-dataset。"
+        h_doc["notes"] = f"已于 {rot_id} 迁入 dev/（原备份位于 {backup_dir.name}），请补充全新留出集触发用例后重新执行 prepare 与 dataset lock。"
         fio.write_json(h_evals_p, h_doc)
 
     migrated_exec = 0

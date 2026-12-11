@@ -184,6 +184,7 @@ def run_preflight(
     goal_mode: str = "prune",
     max_chars_budget: int | None = None,
     verbose: bool = True,
+    dev_only: bool = False,
 ) -> tuple[int, dict[str, Any]]:
     errors: list[str] = []
     warnings: list[str] = []
@@ -207,7 +208,7 @@ def run_preflight(
                 errors.append(f"manifest.json 解析失败: {exc}")
 
         split_families: dict[str, set[str]] = {}
-        for split in ("dev", "holdout"):
+        for split in (("dev",) if dev_only else ("dev", "holdout")):
             check_trigger_file(ds / split / "trigger" / "evals.json", skill, errors, notes)
             split_families[split] = check_execution_dir(
                 ds / split / "execution", errors, warnings, notes, global_hashes
@@ -228,6 +229,8 @@ def run_preflight(
                 ("dev", profile_min["dev_trig"], profile_min["dev_exec"]),
                 ("holdout", profile_min["holdout_trig"], profile_min["holdout_exec"]),
             ):
+                if dev_only and split != "dev":
+                    continue
                 trig_p = ds / split / "trigger" / "evals.json"
                 if trig_p.is_file():
                     try:

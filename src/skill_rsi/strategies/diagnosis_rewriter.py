@@ -134,6 +134,11 @@ class DiagnosisGuidedRewriter:
         te = diag_doc.get("tool_efficiency") or {}
         routing_hint = str(diag_doc.get("routing_hint") or "linear_fix")
         failed_tasks = list(ability.get("failed_tasks") or [])
+        failure_evidence = [
+            ev
+            for ev in (ability.get("failure_evidence") or [])
+            if isinstance(ev, dict) and not str(ev.get("task") or "").lower().startswith("holdout")
+        ]
         spike_warnings = list(tokens.get("spike_warnings") or [])
 
         raw_dj = opts.get("dev_judge_path")
@@ -161,7 +166,9 @@ class DiagnosisGuidedRewriter:
                     f"\n精简目标（重要）：要求总物理 Token 净降幅 >= {min_red:.1f}% 且总字符数严格低于 {char_cap}。"
                     f"当前通过率={'100%' if pass_rate_val >= 0.999 else f'{pass_rate_val:.1%}'}，"
                     "请勿只做微调：优先删除冗余 Mermaid 流程图、合并重复说明段落与啰嗦示例表、"
-                    "简化导致低效 `--help`/`--version` 探测的繁琐前置指令，建议将总字符数实质性压低 15%–30%（同时保留全部必留词条与禁止越界硬规则）。"
+                    "明确引导 Agent 在收到确认后用单条紧凑的 `python3 -c` 命令一次性完成全部解析、脱敏并写出所有目标产物文件（避免先探索目录、反复读写文件或拆分多次脚本调用导致对话轮次膨胀），"
+                    "并保持产物结构精炼（仅输出任务/规范必需字段，严禁发明原版未要求的嵌套明细数组或额外字段）；"
+                    "建议将总字符数实质性压低 25%–45%（保留全部必留词条与禁止越界硬规则）。"
                 )
 
         judge_block = ""
@@ -171,12 +178,23 @@ class DiagnosisGuidedRewriter:
                 + json.dumps(dev_judge_feedback, ensure_ascii=False, indent=2)
                 + "\n"
             )
+        rejected_prompt = str(opts.get("rejected_edits_prompt") or "").strip()
+        rejected_block = f"\n{rejected_prompt}\n" if rejected_prompt else ""
+        evidence_block = ""
+        if failure_evidence:
+            evidence_block = (
+                "\n=== 开发集失败试次真实产物与回复片段（仅 dev，用于精确定位字段/格式偏差） ===\n"
+                + json.dumps(failure_evidence, ensure_ascii=False, indent=2)
+                + "\n"
+            )
+        failure_layer = str(opts.get("failure_layer") or "").strip()
+        layer_line = f" | 优先失效层：{failure_layer}" if failure_layer else ""
 
         user_prompt = (
             f"技能名称：{skill}\n"
-            f"目标模式：{goal_mode} | 路由建议：{routing_hint}\n"
+            f"目标模式：{goal_mode} | 路由建议：{routing_hint}{layer_line}\n"
             f"当前版本字符数：{src_chars}（原版字符数：{base_chars}，本次上限：{char_cap}）{prune_hint}\n"
-            f"单轮编辑预算：优先输出 `edits` 局部补丁列表（最多 {max_edits} 处），"
+            f"单轮编辑预算：优先输出 `edits` 局部补丁列表（最多 {max_edits} 处），严禁破坏已通过任务的行为，仅针对失败检查项做最小增量修补；\n"
             f"可编辑文件：{json.dumps(editable_files, ensure_ascii=False)}{fm_guard}；\n"
             f"必留词条（必须全部保留）：{json.dumps(anchors, ensure_ascii=False)}\n\n"
             f"=== 开发集诊断摘要 ===\n"
@@ -186,7 +204,7 @@ class DiagnosisGuidedRewriter:
             f"delta_task_avg_pct={tokens.get('delta_task_avg_pct')}\n"
             f"- 高开销告警：{json.dumps(spike_warnings, ensure_ascii=False)}\n"
             f"- 低效工具调用：{json.dumps(te.get('wasted_by_rule') or {}, ensure_ascii=False)}\n"
-            f"{judge_block}\n"
+            f"{judge_block}{evidence_block}{rejected_block}\n"
             f"=== 当前 SKILL.md ===\n{read_skill_md(src_dir)}\n"
             f"{refs_block}"
         )
@@ -196,29 +214,54 @@ class DiagnosisGuidedRewriter:
 
         with tempfile.TemporaryDirectory() as tmp:
             stage_dir = Path(tmp) / revision
-            edits_list = ref_out.get("edits")
-            if edits_list:
-                ok, modified_files, patch_err = apply_bounded_edits(src_dir, stage_dir, edits_list, max_edits=max_edits)
-                if not ok:
-                    raise ValueError(f"定向补丁应用失败：{patch_err}")
-                edit_mode = "patch"
-            elif ref_out.get("skill_md"):
-                materialize_candidate(src_dir, stage_dir, str(ref_out["skill_md"]))
-                modified_files = ["SKILL.md"]
-                edit_mode = "full"
-            else:
-                raise ValueError("反思模型未返回有效 edits 或 skill_md")
+            last_err = ""
+            for attempt_idx in range(2):
+                if stage_dir.exists():
+                    fio.remove_tree(stage_dir)
+                edits_list = ref_out.get("edits")
+                if edits_list:
+                    ok, modified_files, patch_err = apply_bounded_edits(src_dir, stage_dir, edits_list, max_edits=max_edits)
+                    if not ok:
+                        last_err = f"定向补丁应用失败：{patch_err}"
+                    else:
+                        edit_mode = "patch"
+                        last_err = ""
+                elif ref_out.get("skill_md"):
+                    materialize_candidate(src_dir, stage_dir, str(ref_out["skill_md"]))
+                    modified_files = ["SKILL.md"]
+                    edit_mode = "full"
+                    last_err = ""
+                else:
+                    last_err = "反思模型未返回有效 edits 或 skill_md"
 
-            sg_ok, cand_chars, _, missing, sg_reason = validate_candidate_static_gate(
-                stage_dir,
-                orig_dir,
-                anchors,
-                locked_frontmatter=locked_fm,
-                goal_mode=goal_mode,
-                max_chars_budget=eff_budget,
-            )
-            if not sg_ok:
-                raise ValueError(f"定向改写未通过静态门：{sg_reason}")
+                if not last_err:
+                    sg_ok, cand_chars, _, missing, sg_reason = validate_candidate_static_gate(
+                        stage_dir,
+                        orig_dir,
+                        anchors,
+                        locked_frontmatter=locked_fm,
+                        goal_mode=goal_mode,
+                        max_chars_budget=eff_budget,
+                    )
+                    if sg_ok:
+                        break
+                    last_err = f"定向改写未通过静态门：{sg_reason}"
+
+                if attempt_idx == 0:
+                    retry_prompt = (
+                        f"{user_prompt}\n\n"
+                        f"=== 上一次提案被静态门拒绝，请立刻修正后重新输出合法 JSON ===\n"
+                        f"拒绝原因：{last_err}\n"
+                        f"注意：所有必留词条必须逐字出现在 SKILL.md 正文中：{json.dumps(anchors, ensure_ascii=False)}；"
+                        f"且总字符数不得超过 {char_cap}。"
+                    )
+                    ref_out, retry_tok = reflect_fn(base_url, api_key, reflect_model, REFLECT_SYSTEM_PROMPT, retry_prompt)
+                    ref_tok = {
+                        "prompt_tokens": int(ref_tok.get("prompt_tokens") or 0) + int(retry_tok.get("prompt_tokens") or 0),
+                        "completion_tokens": int(ref_tok.get("completion_tokens") or 0) + int(retry_tok.get("completion_tokens") or 0),
+                    }
+                else:
+                    raise ValueError(last_err)
 
             fio.remove_tree(out_cand_dir)
             fio.copy_tree(stage_dir, out_cand_dir)

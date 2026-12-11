@@ -16,10 +16,8 @@ TOP_LEVEL_ALIASES: dict[str, list[str]] = {
     "evolve": ["dev", "evolve"],
     "freeze": ["release", "freeze"],
     "ship": ["release", "ship"],
-    "decide": ["release", "decide"],
     "deliver": ["release", "deliver"],
     "batch-matrix": ["release", "batch-matrix"],
-    "run": ["tool", "run"],
     "diagnose": ["tool", "diagnose"],
     "static-gate": ["tool", "static-gate"],
     "accept": ["tool", "accept"],
@@ -36,10 +34,16 @@ FLAG_ALIASES: dict[str, str] = {
 }
 
 
+_LEGACY_TOOL_RUN_FLAGS = ("--target", "--arm", "--split", "--track")
+
+
 def normalize_argv(argv: list[str]) -> list[str]:
     """把弃用的命令名与参数名改写为新写法，每种弃用名称输出一行提示。"""
     out = list(argv)
-    if out and out[0] in TOP_LEVEL_ALIASES:
+    if out and out[0] == "run" and any(tok.partition("=")[0] in _LEGACY_TOOL_RUN_FLAGS for tok in out[1:]):
+        deprecation_notice("命令 `run`（单套执行）已弃用，请改用 `skill-rsi tool run`")
+        out = ["tool", "run", *out[1:]]
+    elif out and out[0] in TOP_LEVEL_ALIASES:
         new = TOP_LEVEL_ALIASES[out[0]]
         deprecation_notice(f"命令 `{out[0]}` 已弃用，请改用 `skill-rsi {' '.join(new)}`")
         out = [*new, *out[1:]]

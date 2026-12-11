@@ -103,6 +103,53 @@ class DraftGeneratorTest(unittest.TestCase):
             py_part = test_sh_txt.split("<<'PY'\n", 1)[1].rsplit("\nPY\n", 1)[0]
             ast.parse(py_part)
 
+    def test_corpus_puts_skill_md_first_and_keeps_all_references(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            up = root / "upstream" / "s"
+            (up / "references").mkdir(parents=True)
+            (up / "SKILL.md").write_text("---\nname: s\n---\n# s\nSKILL_BODY\n", encoding="utf-8")
+            # 小写目录在 Windows 不区分大小写的排序下会排到 SKILL.md 之前
+            for i in range(4):
+                (up / "references" / f"r{i}.md").write_text(f"REF_{i}\n" + "x" * 6000, encoding="utf-8")
+            captured: dict[str, str] = {}
+
+            def _capture(*args):
+                captured["user_prompt"] = args[4]
+                return _mock_draft_payload()
+
+            DraftTaskGenerator(llm_fn=_capture).generate(
+                pack_name="p", skill="s", upstream_skill_dir=up, datasets_dir=root / "ds", profile="lite"
+            )
+            prompt = captured["user_prompt"]
+            self.assertLess(prompt.index("SKILL_BODY"), prompt.index("REF_0"))
+            self.assertIn("REF_3", prompt)
+            self.assertNotIn("[已截断]", prompt)
+
+    def test_rendered_test_sh_provides_run_cmd(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            up = root / "upstream" / "py-log-audit"
+            up.mkdir(parents=True)
+            (up / "SKILL.md").write_text("---\nname: py-log-audit\n---\n# s\n", encoding="utf-8")
+            res = DraftTaskGenerator(llm_fn=_mock_draft_payload).generate(
+                pack_name="p", skill="py-log-audit", upstream_skill_dir=up, datasets_dir=root / "ds", profile="lite"
+            )
+            test_sh = (res.datasets_dir / "dev" / "execution" / "dev-exec-01-read-only" / "tests" / "test.sh").read_text(
+                encoding="utf-8"
+            )
+            import ast
+
+            py_part = test_sh.split("<<'PY'\n", 1)[1].rsplit("\nPY\n", 1)[0]
+            fn = next(n for n in ast.parse(py_part).body if isinstance(n, ast.FunctionDef) and n.name == "run_cmd")
+            run_cmd_src = ast.get_source_segment(py_part, fn)
+            ns: dict = {"os": os, "ws": root}
+            exec(run_cmd_src, ns)
+            rc, out = ns["run_cmd"]([sys.executable, "-c", "import os; print(os.getcwd())"])
+            self.assertEqual(rc, 0)
+            self.assertEqual(Path(out.strip()).resolve(), root.resolve())
+            self.assertEqual(ns["run_cmd"](["definitely-missing-binary-xyz"])[0], 127)
+
     def test_draft_generator_rejects_path_traversal(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

@@ -28,12 +28,12 @@ from skill_rsi.execution.suite_runner import (
     meta_secrets_source_cmd,
 )
 from skill_rsi.runtime.agents import resolve_harbor_agent_invocation
-from skill_rsi.runtime.config import resolve_skill_goal
 from skill_rsi.runtime.executor import make_executor, sync_pack_workspace
 from skill_rsi.workflow.admin_flow import load_pack_from_args
 from skill_rsi.workflow.state import (
     ImmutableArtifactError,
     deliver_release_patch,
+    effective_skill_goal,
     record_decision,
     verify_holdout_lock,
 )
@@ -52,7 +52,7 @@ def cmd_accept(
 
     orig_dir = pack.resolve_upstream_skill_dir(args.skill)
     rel_dir = pack.resolve_release_dir(args.skill, args.version)
-    goal = resolve_skill_goal(pack, args.skill)
+    goal = effective_skill_goal(pack, args.skill)
     base_chars = int(measure_skill_text(orig_dir)["total_chars"])
     cand_chars = int(measure_skill_text(rel_dir)["total_chars"])
     static_reasons = build_objective(goal).check_static(

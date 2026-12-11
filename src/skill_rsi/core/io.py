@@ -25,6 +25,23 @@ CURRENT_SCHEMA_VERSION = 1
 HEADER_KEYS = ("schema", "schema_version", "engine_version")
 
 
+@contextmanager
+def exclusive_file(path: Path) -> Iterator[None]:
+    """A process-scoped, nonblocking lock released even if the process exits."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(win_long_path(path), "a+b") as handle:
+        if os.name == "nt":
+            import msvcrt
+
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        yield
+
+
 class RecordVersionError(ValueError):
     """记录的 `schema_version` 高于引擎支持的版本，或 `schema` 与预期不符。"""
 
