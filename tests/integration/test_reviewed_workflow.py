@@ -169,6 +169,27 @@ def test_prepare_revise_recheck_review_and_lock(workflow, monkeypatch, capsys):
     assert not verify_holdout_lock(layout.pack, layout.skill)[0]
 
 
+def test_prepare_rejects_evidence_missing_declared_calibration(workflow, monkeypatch):
+    cli, layout, _ = workflow
+    capture = dataset_assessment.capture_probes
+
+    def incomplete(*args):
+        rows = capture(*args)
+        for row in rows:
+            if row["task"] == "dev-exec-04":
+                row.pop("equivalent_calibration_required")
+                row["equivalent_samples"][0]["reward"] = {"overall": 1.0}
+                row["flawed_samples"][0]["reward"] = {"overall": 0.0, "side_effect": 0.0}
+        return rows
+
+    monkeypatch.setattr(dataset_assessment, "capture_probes", incomplete)
+    assert cli("prepare") == 1
+    review_id = progress(layout)["review"]
+    review = fio.read_json(review_dir(layout, review_id) / "review.json")
+    assert review["errors"] == ["dev/dev-exec-04 等价合理解样本与探针证据不一致。"]
+    assert cli("dataset", "lock", "--review", review_id) == 3
+
+
 def test_changed_review_snapshot_cannot_be_locked(workflow):
     cli, layout, _ = workflow
     assert cli("prepare") == 1

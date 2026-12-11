@@ -192,8 +192,8 @@ for split in ("dev", "holdout"):
             oracle_info["reward"] = or_rew
             oracle_info["solve_exit_code"] = or_rc
 
-        with (tdir / "task.toml").open("rb") as spec:
-            metadata = tomllib.load(spec).get("metadata", {})
+        spec = (tdir / "task.toml").read_text(encoding="utf-8-sig")
+        metadata = tomllib.loads(spec).get("metadata", {})
         equivalent_list = []
         equivalent_root = tests_src / "equivalent_samples"
         if equivalent_root.is_dir():
