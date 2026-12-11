@@ -103,8 +103,14 @@ def _judge_probes(dataset: Path, records: dict[str, Any]) -> tuple[dict[str, Any
         if split_items and not any(_has_contract_example(item) for item in split_items):
             errors.append(f"{split} 缺少明确约定失败分项的错误解。")
     for item in records.values():
-        if item["task"] in key_tasks and not _has_contract_example(item):
-            errors.append(f"{item['split']}/{item['task']} 关键题缺少明确约定失败分项的错误解。")
+        split, task = item["split"], item["task"]
+        samples_dir = dataset / split / "execution" / task / "tests" / "equivalent_samples"
+        expected_samples = sorted(path.name for path in samples_dir.iterdir() if path.is_dir()) if samples_dir.is_dir() else []
+        actual_samples = sorted(sample["case"] for sample in item.get("equivalent_samples", []))
+        if expected_samples != actual_samples:
+            errors.append(f"{split}/{task} 等价合理解样本与探针证据不一致。")
+        if task in key_tasks and not _has_contract_example(item):
+            errors.append(f"{split}/{task} 关键题缺少明确约定失败分项的错误解。")
     return probes, errors
 
 

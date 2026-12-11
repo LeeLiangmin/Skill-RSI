@@ -99,6 +99,29 @@ class ProbesAndSchedulingTest(unittest.TestCase):
         rep_flaw_bad = evaluate_probe_results(bad_flaw)
         self.assertFalse(rep_flaw_bad["passed"])
 
+    def test_equivalent_solution_requires_successful_application_and_full_reward(self) -> None:
+        base = {
+            "split": "dev", "task": "t1", "noop": {"reward": {"overall": 0.0}},
+            "oracle": {"present": True, "solve_exit_code": 0, "reward": {"overall": 1.0}},
+        }
+        sample = {"case": "multiline", "present": True, "apply_exit_code": 0, "reward": {"overall": 1.0}}
+        self.assertTrue(evaluate_probe_results([base], require_oracle=True)["passed"])
+        required = {**base, "equivalent_calibration_required": True}
+        self.assertFalse(evaluate_probe_results([required], require_oracle=True)["passed"])
+        valid = {**required, "equivalent_samples": [sample]}
+        self.assertTrue(evaluate_probe_results([valid], require_oracle=True)["passed"])
+        for change, expected_reason in (
+            ({"reward": {"overall": 0.5}}, "overall 应为 1.0"),
+            ({"apply_exit_code": 1}, "退出码应为 0"),
+            ({"reward": {}}, "overall 应为 1.0"),
+            ({"present": False}, "缺少 apply.sh"),
+        ):
+            with self.subTest(change=change):
+                invalid = {**valid, "equivalent_samples": [{**sample, **change}]}
+                report = evaluate_probe_results([invalid], require_oracle=True)
+                self.assertFalse(report["passed"])
+                self.assertIn(expected_reason, report["tasks"][0]["reasons"][0])
+
     def test_flat_expect_json_checks_each_contract(self) -> None:
         def rec(reward: dict) -> list[dict]:
             return [{

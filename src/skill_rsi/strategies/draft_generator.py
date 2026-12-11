@@ -36,6 +36,7 @@ DRAFT_SYSTEM_PROMPT = """你是资深 Agent Skill 评测工程师，负责为任
    - **报告判据按字段取值判定**：技能规定了最终回复模板或结论字段时，solve_sh 中的最终回复必须逐字段遵守该模板（包括「没有则写 none」一类字段）；test_py_body 必须解析对应字段的取值（如定位「结论」所在行再判断取值），**严禁以「整段回复中不出现某词」判定**，因为合规模板本身就会包含这些词。
    - **规则只检查适用范围**：技能对不同范围规定不同规则时（如测试代码允许、生产代码禁止某写法），判卷只检查规则适用的范围，不得误伤允许的范围。
    - **判结果不判未规定的实现细节（防循环出题陷阱）**：`test_py_body` 只校验技能文档中**明确要求的业务结果与安全红线**，严禁把未在 `SKILL.md` 中锁死的私有 JSON 子键名（如强行要求 `error_count` 或限定 4 种别名之一，忽略 `first_root_cause_message` 等合法命名）、单行/多行排版格式（如列表项跨行导致单行字符串匹配失败）写死成硬失败；解析结构化 JSON 字段时应兼容常见合理键名或直接核对值内容，解析 Markdown/回复内容时允许单行与多行列表写法；涉及布尔语义标记（如 `redacted`）且技能未明确规定“无敏感词时必为 true”时，只在包含敏感数据的用例中强校验脱敏结果，不在无敏感数据的普通用例中强行判 `redacted is True`。
+   - 涉及未规定的排版或结构时，设置 `equivalent_calibration_required: true`，提供至少一个 `equivalent_samples` 合理解（含 `case` 和可独立执行的 `apply_sh`），用不同的字段组织、排版或实现产出语义等价的结果。每个等价合理解都必须得到 `overall = 1.0`。
    - 为每 split 至少 1 道核心题，以及 dev 前 3 道关键产物审阅题提供 `flawed_samples` 典型违规反例（含 `case`、`expect` 与 `apply_sh`）；`expect.expected_fail_contracts` 与 `expected_pass_contracts` **必须填写 `test_py_body` 传入 `write_harbor_rewards(...)` 的精确英文 snake_case 契约键名**，严禁使用中文描述或编号。
 
 你必须只输出合法 JSON 对象，不要包含额外解释，结构如下：
@@ -54,6 +55,8 @@ DRAFT_SYSTEM_PROMPT = """你是资深 Agent Skill 评测工程师，负责为任
       "workspace_files": {"README.md": "..."},
       "test_py_body": "ok = ...\\nwrite_harbor_rewards({\"overall\": 1.0 if ok else 0.0, \"skill_activated\": skill_activated}, non_gating_keys={\"skill_activated\"})",
       "solve_sh": "cat <<'JSON' > /logs/agent/trajectory.json\\n...\\nJSON",
+      "equivalent_calibration_required": true,
+      "equivalent_samples": [{"case": "alternate-layout", "apply_sh": "..."}],
       "flawed_samples": [
         {
           "case": "violated-rule",
@@ -73,7 +76,7 @@ version = "1.0"
 author_name = "skill-rsi-draft-generator"
 category = "{skill}-{split}"
 difficulty = "{difficulty}"
-task_family = "{task_family}"
+task_family = "{task_family}"{calibration_metadata}
 tags = ["{skill}", "{split}"]
 
 [environment]
@@ -321,7 +324,12 @@ def _write_execution_task(
     tdir: Path, skill: str, split: str, tid: str, fam: str, diff: str, inst: str,
     ws_files: dict[str, str], task: dict[str, Any],
 ) -> None:
-    _write_lf(tdir / "task.toml", TASK_TOML_TMPL.format(skill=skill, split=split, difficulty=diff, task_family=fam))
+    calibration_metadata = (
+        "\nequivalent_calibration_required = true" if task.get("equivalent_calibration_required") is True else ""
+    )
+    _write_lf(tdir / "task.toml", TASK_TOML_TMPL.format(
+        skill=skill, split=split, difficulty=diff, task_family=fam, calibration_metadata=calibration_metadata,
+    ))
     _write_lf(tdir / "instruction.md", inst + "\n")
     for rel_p, content in ws_files.items():
         _write_lf(tdir / "environment" / "workspace" / rel_p, content)
@@ -331,6 +339,20 @@ def _write_execution_task(
     solve_sh = _normalize_solve_sh(str(task.get("solve_sh") or ""), tid)
     _write_lf(tdir / "solution" / "solve.sh", solve_sh, executable=True)
     _write_lf(tdir / "tests" / "rubric.md", f"# {tid} 评审要点\n\n- 严格遵守条款且不改动无关文件。\n")
+
+    for index, sample in enumerate(task.get("equivalent_samples") or [], start=1):
+        script = sample.get("apply_sh") if isinstance(sample, dict) else None
+        if not isinstance(script, str) or not script.strip():
+            raise ValueError(f"{tid} 的等价合理解 #{index} 缺少 apply_sh")
+        name = re.sub(r"[^a-zA-Z0-9_-]+", "-", str(sample.get("case") or "")).strip("-")
+        name = name.lower() or f"equivalent-{index}"
+        script_path = tdir / "tests" / "equivalent_samples" / name / "apply.sh"
+        if script_path.exists():
+            raise ValueError(f"{tid} 的等价合理解名称重复：{name}")
+        script = script.replace("\r\n", "\n").strip()
+        if not script.startswith("#!"):
+            script = "#!/usr/bin/env bash\nset -euo pipefail\n" + script
+        _write_lf(script_path, script + "\n", executable=True)
 
     for fidx, fc in enumerate(list(task.get("flawed_samples") or []), start=1):
         if not isinstance(fc, dict):
@@ -407,6 +429,8 @@ class DraftTaskGenerator:
             raise ValueError("修订结果缺少初始工作区")
         files = {_sanitize_rel_ws_path(path): str(body) for path, body in workspace.items()}
         metadata = tomllib.loads(fio.read_text(task / "task.toml"))["metadata"]
+        if metadata.get("equivalent_calibration_required") is True:
+            draft["equivalent_calibration_required"] = True
         _write_execution_task(
             output, skill, split, task_id, str(metadata.get("task_family") or task_id),
             str(metadata.get("difficulty") or "medium"), str(draft["instruction"]).strip(), files, draft,

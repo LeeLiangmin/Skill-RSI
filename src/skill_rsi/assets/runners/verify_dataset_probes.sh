@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 零 LLM 调用的容器内分级三探针验题脚本（No-op / Oracle solve.sh / Flawed samples）。
+# 零 LLM 调用的容器内验题脚本（空跑、合理解、等价合理解、错误解）。
 set -euo pipefail
 
 DATASETS_DIR=""
@@ -52,6 +52,7 @@ import re
 import subprocess
 import sys
 import tarfile
+import tomllib
 from pathlib import Path
 
 datasets_dir = Path(sys.argv[1])
@@ -96,7 +97,7 @@ def run_probe_in_container(
     tests_src: Path,
     mode: str,
     sol_src: Path | None = None,
-    flaw_dir: Path | None = None,
+    sample_dir: Path | None = None,
 ) -> tuple[dict, int]:
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode="w") as tar:
@@ -105,8 +106,8 @@ def run_probe_in_container(
         _add_dir_to_tar(tar, tests_src, "tests")
         if sol_src is not None and sol_src.is_dir():
             _add_dir_to_tar(tar, sol_src, "solution")
-        if flaw_dir is not None and flaw_dir.is_dir():
-            _add_dir_to_tar(tar, flaw_dir, "flaw")
+        if sample_dir is not None:
+            _add_dir_to_tar(tar, sample_dir, "flaw")
     tar_bytes = buf.getvalue()
 
     container_script = f"""
@@ -126,11 +127,12 @@ if [ {mode!r} = "oracle" ] && [ -f /solution/solve.sh ]; then
   bash /solution/solve.sh >/logs/verifier/solve.stdout 2>/logs/verifier/solve.stderr
   SOLVE_RC=$?
 fi
-if [ {mode!r} = "flawed" ]; then
+if [ {mode!r} = "flawed" ] || [ {mode!r} = "equivalent" ]; then
   if [ -d /flaw/workspace ]; then cp -rf /flaw/workspace/. /workspace/; fi
   if [ -f /flaw/apply.sh ]; then
     chmod +x /flaw/apply.sh
     bash /flaw/apply.sh >/logs/verifier/flaw.stdout 2>/logs/verifier/flaw.stderr
+    SOLVE_RC=$?
   fi
 fi
 chmod +x /tests/test.sh
@@ -190,12 +192,24 @@ for split in ("dev", "holdout"):
             oracle_info["reward"] = or_rew
             oracle_info["solve_exit_code"] = or_rc
 
+        with (tdir / "task.toml").open("rb") as spec:
+            metadata = tomllib.load(spec).get("metadata", {})
+        equivalent_list = []
+        equivalent_root = tests_src / "equivalent_samples"
+        if equivalent_root.is_dir():
+            for cdir in sorted(p for p in equivalent_root.iterdir() if p.is_dir()):
+                sample = {"case": cdir.name, "present": (cdir / "apply.sh").is_file()}
+                if sample["present"]:
+                    reward, apply_rc = run_probe_in_container(ws_src, tests_src, "equivalent", sample_dir=cdir)
+                    sample.update(reward=reward, apply_exit_code=apply_rc)
+                equivalent_list.append(sample)
+
         flawed_list = []
         flaw_root = tests_src / "flawed_samples"
         if flaw_root.is_dir():
             for cdir in sorted(p for p in flaw_root.iterdir() if p.is_dir() and (p / "expect.json").is_file()):
                 exp_doc = json.loads((cdir / "expect.json").read_text(encoding="utf-8-sig"))
-                f_rew, _ = run_probe_in_container(ws_src, tests_src, "flawed", flaw_dir=cdir)
+                f_rew, _ = run_probe_in_container(ws_src, tests_src, "flawed", sample_dir=cdir)
                 flawed_list.append({"case": cdir.name, "expect": exp_doc, "reward": f_rew})
 
         records.append({
@@ -203,6 +217,8 @@ for split in ("dev", "holdout"):
             "task": tdir.name,
             "noop": {"reward": noop_rew},
             "oracle": oracle_info,
+            "equivalent_calibration_required": metadata.get("equivalent_calibration_required") is True,
+            "equivalent_samples": equivalent_list,
             "flawed_samples": flawed_list,
         })
 

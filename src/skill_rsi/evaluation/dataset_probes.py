@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Dataset three-probe verifier & evaluator (No-op, Oracle solve.sh, Flawed samples)."""
+"""Evaluate no-op, oracle, equivalent solutions, and flawed sample probes."""
 
 from __future__ import annotations
 
@@ -79,7 +79,34 @@ def evaluate_probe_results(
             oracle_status = "failed"
             reasons.append("缺少合理解脚本 solution/solve.sh（--require-oracle 已启用）")
 
-        # 3. Flawed sample probes
+        equivalent_samples = rec.get("equivalent_samples") or []
+        equivalent_required = rec.get("equivalent_calibration_required") is True
+        equivalent_results = []
+        equivalent_ok = bool(equivalent_samples) or not equivalent_required
+        if not equivalent_ok:
+            reasons.append("缺少等价合理解 tests/equivalent_samples/")
+        for sample in equivalent_samples:
+            name = sample["case"]
+            reward = sample.get("reward") or {}
+            overall = reward.get("overall", reward.get("reward"))
+            apply_rc = sample.get("apply_exit_code")
+            sample_errors = []
+            if not sample.get("present"):
+                sample_errors.append("缺少 apply.sh")
+            else:
+                if apply_rc != 0:
+                    sample_errors.append(f"apply.sh 退出码应为 0，实际 {apply_rc}")
+                if isinstance(overall, bool) or overall != 1.0:
+                    sample_errors.append(f"overall 应为 1.0，实际 {overall}")
+            if sample_errors:
+                equivalent_ok = False
+                reasons.extend(f"等价合理解[{name}] {error}" for error in sample_errors)
+            equivalent_results.append({
+                "case": name, "passed": not sample_errors, "errors": sample_errors,
+                "apply_exit_code": apply_rc, "reward": reward,
+            })
+
+        # Flawed sample probes
         flawed_cases = list(rec.get("flawed_samples") or [])
         flawed_results: list[dict[str, Any]] = []
         flawed_ok = True
@@ -111,13 +138,15 @@ def evaluate_probe_results(
                 reasons.extend(f"错误样例[{cname}] {err}" for err in case_errors)
             flawed_results.append({"case": cname, "passed": c_ok, "errors": case_errors, "reward": rew})
 
-        task_ok = noop_ok and oracle_ok and flawed_ok
+        task_ok = noop_ok and oracle_ok and equivalent_ok and flawed_ok
         item = {
             "split": split,
             "task": task_id,
             "passed": task_ok,
-            "noop": {"passed": noop_ok, "overall": noop_overall},
-            "oracle": {"status": oracle_status, "passed": oracle_ok},
+            "noop": {"passed": noop_ok, "overall": noop_overall, "reward": noop_reward},
+            "oracle": {"status": oracle_status, "passed": oracle_ok, "reward": oracle.get("reward") or {}},
+            "equivalent_calibration_required": equivalent_required,
+            "equivalent_samples": equivalent_results,
             "flawed_samples": flawed_results,
             "reasons": reasons,
         }
@@ -137,7 +166,7 @@ def evaluate_probe_results(
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Evaluate raw three-probe dataset verification results.")
+    parser = argparse.ArgumentParser(description="Evaluate raw dataset verification results.")
     parser.add_argument("--raw-json", type=Path, required=True, help="Raw probe records JSON emitted by verify_dataset_probes.sh")
     parser.add_argument("--out", type=Path, required=True, help="Final probes-report.json output path")
     parser.add_argument("--require-oracle", action="store_true")

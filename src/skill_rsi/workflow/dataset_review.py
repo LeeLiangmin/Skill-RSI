@@ -240,6 +240,17 @@ def _format_review(review: dict[str, Any], dataset: Path) -> str:
         href = f"dataset/{split}/execution/{task}"
         status = "通过" if item["passed"] else "失败"
         lines.append(f"- `{split}/{task}` {status} · [题面]({href}/instruction.md) · [判据]({href}/tests/test.sh)")
+        noop = item["noop"]
+        oracle_status = {"passed": "通过", "failed": "失败", "skipped": "未提供"}[item["oracle"]["status"]]
+        lines.append(f"  - 空跑总分 `{noop['overall']}` · 合理解 {oracle_status}")
+        for key, label in (("equivalent_samples", "等价合理解"), ("flawed_samples", "错误解")):
+            samples = item.get(key) or []
+            if not samples:
+                lines.append(f"  - {label} 未提供")
+            for sample in samples:
+                result = "通过" if sample["passed"] else "失败"
+                detail = " · " + "；".join(sample["errors"]) if sample["errors"] else ""
+                lines.append(f"  - {label} `{sample['case']}` {result}{detail}")
     lines.extend(["", "[查看逐题探针结果、分项分数及错误解预期](review.json)", ""])
     return "\n".join(lines)
 

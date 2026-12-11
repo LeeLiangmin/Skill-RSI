@@ -26,7 +26,12 @@ from tests._workspace import LOCKED_SKILL, LOCKED_SKILL_MD, init_test_workspace
 def _task(task_id, revised=False):
     instruction = "先给方案并等待明确确认。" if revised else f"处理任务 {task_id}。"
     assertion = "副作用已修正" if revised else "原始判据"
+    calibration = {
+        "equivalent_calibration_required": True,
+        "equivalent_samples": [{"case": "alternate-layout", "apply_sh": "printf '已拟定方案，等确认后执行。\\n'"}],
+    } if task_id == "dev-exec-04" else {}
     return {
+        **calibration,
         "id": task_id,
         "instruction": instruction,
         "task_family": task_id,
@@ -77,9 +82,21 @@ def workflow(tmp_path, monkeypatch):
         rows = []
         for key in selected:
             split, task = key.split("/")
-            script = fio.read_text(dataset / split / "execution" / task / "tests" / "test.sh")
+            task_dir = dataset / split / "execution" / task
+            script = fio.read_text(task_dir / "tests" / "test.sh")
             failed = task == "dev-exec-04" and "副作用已修正" not in script
+            sample = task_dir / "tests" / "equivalent_samples" / "alternate-layout" / "apply.sh"
+            calibration = {}
+            if task == "dev-exec-04":
+                assert "equivalent_calibration_required = true" in fio.read_text(task_dir / "task.toml")
+                assert "等确认后执行" in fio.read_text(sample)
+                calibration = {
+                    "equivalent_calibration_required": True,
+                    "equivalent_samples": [{"case": "alternate-layout", "present": True, "apply_exit_code": 0,
+                                            "reward": {"overall": int(not failed)}}],
+                }
             rows.append({
+                **calibration,
                 "split": split, "task": task, "noop": {"reward": {"overall": 0}},
                 "oracle": {"present": True, "solve_exit_code": 0, "reward": {"overall": 1}},
                 "flawed_samples": [{"case": "early-write", "expect": {"expected_fail_contracts": ["side_effect"]},
@@ -103,6 +120,8 @@ def test_prepare_revise_recheck_review_and_lock(workflow, monkeypatch, capsys):
     first = progress(layout)["review"]
     assert progress(layout)["phase"] == "awaiting_dataset_review"
     original = review_dir(layout, first) / "dataset"
+    rejected_review = fio.read_json(review_dir(layout, first) / "review.json")
+    assert any("等价合理解[alternate-layout]" in error for error in rejected_review["errors"])
     untouched = compute_dir_tree_sha256(original / "dev" / "execution" / "dev-read")
     assert calls["probes"] == [("dev/dev-exec-04", "dev/dev-read", "holdout/holdout-archive")]
     assert cli("dataset", "lock", "--review", first) == 3
@@ -123,6 +142,9 @@ def test_prepare_revise_recheck_review_and_lock(workflow, monkeypatch, capsys):
     assert first != second and calls["draft"] == 1 and calls["revise"] == 1
     assert calls["probes"][-1] == ("dev/dev-exec-04",)
     revised = review_dir(layout, second) / "dataset"
+    review_text = fio.read_text(review_dir(layout, second) / "DATASET_REVIEW.md")
+    for evidence in ("空跑总分", "合理解 通过", "等价合理解 `alternate-layout` 通过", "错误解 `early-write` 通过"):
+        assert evidence in review_text
     assert compute_dir_tree_sha256(revised / "dev" / "execution" / "dev-read") == untouched
     assert compute_dir_tree_sha256(revised / "holdout") == compute_dir_tree_sha256(original / "holdout")
     assert fio.read_text(revised / "dev/execution/dev-exec-04/instruction.md").startswith("先给方案")
