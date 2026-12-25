@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 990" width="1240" height="990" role="img" aria-labelledby="title desc">
+<title id="title">Skill RSI 双循环目标架构</title>
+<desc id="desc">五问指导业务优化和系统学习。业务循环经过人工审题，在开发集上反复实验，冻结一个合格候选后独立终验，人工采用才交付。中长期系统学习只接收获准开发证据，审核后的策略仅供新运行使用。</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#526780"/></marker></defs>
+<style>text{font-family:"Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif} .link{fill:none;stroke:#526780;stroke-width:2;marker-end:url(#arrow)}</style>
+<rect x="0" y="0" width="1240" height="990" rx="0" fill="#f9fbfe" stroke="#f9fbfe"/>
+<text x="40" y="49" font-size="29" fill="#132d46" font-weight="700" text-anchor="start">Skill RSI    /    双循环目标架构</text>
+<text x="1200" y="48" font-size="18" fill="#516780" font-weight="500" text-anchor="end">Prune 近期聚焦单个 Skill 的正文精简</text>
+<rect x="30" y="73" width="1180" height="62" rx="14" fill="#132d46" stroke="#132d46"/>
+<text x="152" y="111" font-size="20" fill="white" font-weight="600" text-anchor="middle">01   优化目标</text>
+<text x="386" y="111" font-size="20" fill="white" font-weight="600" text-anchor="middle">02   评测体系</text>
+<text x="620" y="111" font-size="20" fill="white" font-weight="600" text-anchor="middle">03   优化策略</text>
+<text x="854" y="111" font-size="20" fill="white" font-weight="600" text-anchor="middle">04   独立验收</text>
+<text x="1088" y="111" font-size="20" fill="white" font-weight="600" text-anchor="middle">05   递归自改进</text>
+<rect x="30" y="158" width="1180" height="478" rx="14" fill="#e9f6f3" stroke="#b7ded6"/>
+<text x="55" y="197" font-size="25" fill="#086859" font-weight="700" text-anchor="start">Loop A    业务优化循环</text>
+<text x="1182" y="196" font-size="17" fill="#086859" font-weight="500" text-anchor="end">运行内固定策略版本    /    两处人工决策</text>
+<rect x="60" y="217" width="200" height="72" rx="10" fill="white" stroke="#92c9bc"/>
+<text x="160" y="247" font-size="19" fill="#086859" font-weight="700" text-anchor="middle">输入</text>
+<text x="160" y="272" font-size="15" fill="#455971" font-weight="500" text-anchor="middle">Skill、目标、范围与预算</text>
+<path class="link" d="M262 253h25"/>
+<rect x="290" y="217" width="200" height="72" rx="10" fill="white" stroke="#92c9bc"/>
+<text x="390" y="247" font-size="19" fill="#086859" font-weight="700" text-anchor="middle">优化契约</text>
+<text x="390" y="272" font-size="15" fill="#455971" font-weight="500" text-anchor="middle">保护项与收益判据</text>
+<path class="link" d="M492 253h25"/>
+<rect x="520" y="217" width="200" height="72" rx="10" fill="white" stroke="#92c9bc"/>
+<text x="620" y="247" font-size="19" fill="#086859" font-weight="700" text-anchor="middle">评测规划</text>
+<text x="620" y="272" font-size="15" fill="#455971" font-weight="500" text-anchor="middle">双集、方法与校准</text>
+<path class="link" d="M722 253h25"/>
+<rect x="750" y="217" width="200" height="72" rx="10" fill="#fff2d7" stroke="#d79526"/>
+<text x="850" y="247" font-size="19" fill="#924b03" font-weight="700" text-anchor="middle">人审① · 审题</text>
+<text x="850" y="272" font-size="15" fill="#455971" font-weight="500" text-anchor="middle">批准并锁版后继续</text>
+<path class="link" d="M952 253h25"/>
+<rect x="980" y="217" width="200" height="72" rx="10" fill="white" stroke="#92c9bc"/>
+<text x="1080" y="247" font-size="19" fill="#086859" font-weight="700" text-anchor="middle">开发基线</text>
+<text x="1080" y="272" font-size="15" fill="#455971" font-weight="500" text-anchor="middle">原版质量与实际开销</text>
+<rect x="47" y="325" width="1146" height="153" rx="14" fill="#d7eee8" stroke="#9acdc0"/>
+<text x="61" y="354" font-size="18" fill="#086859" font-weight="700" text-anchor="start">P4  多轮优化</text>
+<text x="1180" y="354" font-size="18" fill="#086859" font-weight="700" text-anchor="end">P3  单轮实验</text>
+<rect x="60" y="367" width="200" height="72" rx="10" fill="white" stroke="#92c9bc"/>
+<text x="160" y="397" font-size="19" fill="#086859" font-weight="700" text-anchor="middle">实验记忆</text>
+<text x="160" y="422" font-size="15" fill="#455971" font-weight="500" text-anchor="middle">结果、成本与不确定性</text>
+<path class="link" d="M288 403h-25"/>
+<rect x="290" y="367" width="200" height="72" rx="10" fill="white" stroke="#92c9bc"/>
+<text x="390" y="397" font-size="19" fill="#086859" font-weight="700" text-anchor="middle">开发验证</text>
+<text x="390" y="422" font-size="15" fill="#455971" font-weight="500" text-anchor="middle">初筛与完整复核</text>
+<path class="link" d="M518 403h-25"/>
+<rect x="520" y="367" width="200" height="72" rx="10" fill="white" stroke="#92c9bc"/>
+<text x="620" y="397" font-size="19" fill="#086859" font-weight="700" text-anchor="middle">候选生成</text>
+<text x="620" y="422" font-size="15" fill="#455971" font-weight="500" text-anchor="middle">定向改写或局部消融</text>
+<path class="link" d="M748 403h-25"/>
+<rect x="750" y="367" width="200" height="72" rx="10" fill="white" stroke="#92c9bc"/>
+<text x="850" y="397" font-size="19" fill="#086859" font-weight="700" text-anchor="middle">优化假设</text>
+<text x="850" y="422" font-size="15" fill="#455971" font-weight="500" text-anchor="middle">预期变化与保护项</text>
+<path class="link" d="M978 403h-25"/>
+<rect x="980" y="367" width="200" height="72" rx="10" fill="white" stroke="#92c9bc"/>
+<text x="1080" y="397" font-size="19" fill="#086859" font-weight="700" text-anchor="middle">诊断</text>
+<text x="1080" y="422" font-size="15" fill="#455971" font-weight="500" text-anchor="middle">轨迹、开销与风险</text>
+<path class="link" d="M1080 290V365"/>
+<path class="link" d="M160 440V459H1080V441"/>
+<rect x="455" y="445" width="330" height="27" rx="14" fill="#d7eee8" stroke="#d7eee8"/>
+<text x="620" y="464" font-size="16" fill="#086859" font-weight="500" text-anchor="middle">继续或回退 · 选择父版本与下一项假设</text>
+<path class="link" d="M160 479V507"/>
+<path d="M160 460V480" stroke="#526780" stroke-width="2"/>
+<rect x="60" y="510" width="200" height="72" rx="10" fill="white" stroke="#92c9bc"/>
+<text x="160" y="540" font-size="19" fill="#086859" font-weight="700" text-anchor="middle">停止与选择</text>
+<text x="160" y="565" font-size="15" fill="#455971" font-weight="500" text-anchor="middle">只选已通过复核的版本</text>
+<path class="link" d="M262 546h25"/>
+<rect x="290" y="510" width="200" height="72" rx="10" fill="white" stroke="#92c9bc"/>
+<text x="390" y="540" font-size="19" fill="#086859" font-weight="700" text-anchor="middle">冻结候选</text>
+<text x="390" y="565" font-size="15" fill="#455971" font-weight="500" text-anchor="middle">固定一个候选与指纹</text>
+<path class="link" d="M492 546h25"/>
+<rect x="520" y="510" width="200" height="72" rx="10" fill="white" stroke="#92c9bc"/>
+<text x="620" y="540" font-size="19" fill="#086859" font-weight="700" text-anchor="middle">独立终验</text>
+<text x="620" y="565" font-size="15" fill="#455971" font-weight="500" text-anchor="middle">留出集配对验证</text>
+<path class="link" d="M722 546h25"/>
+<rect x="750" y="510" width="200" height="72" rx="10" fill="#fff2d7" stroke="#d79526"/>
+<text x="850" y="540" font-size="19" fill="#924b03" font-weight="700" text-anchor="middle">人审② · 验收</text>
+<text x="850" y="565" font-size="15" fill="#455971" font-weight="500" text-anchor="middle">查看证据并决定采用</text>
+<path class="link" d="M952 546h25"/>
+<rect x="980" y="510" width="200" height="72" rx="10" fill="white" stroke="#92c9bc"/>
+<text x="1080" y="540" font-size="19" fill="#086859" font-weight="700" text-anchor="middle">交付</text>
+<text x="1080" y="565" font-size="15" fill="#455971" font-weight="500" text-anchor="middle">导出补丁，上游只读</text>
+<text x="61" y="615" font-size="17" fill="#086859" font-weight="500" text-anchor="start">无合格候选或人工退回时保留原版。终验反馈不得直接用于下一轮改写。</text>
+<rect x="30" y="702" width="1180" height="160" rx="14" fill="#f0edfb" stroke="#d2c8f2"/>
+<path class="link" d="M160 637V700" stroke-dasharray="6 5"/>
+<path class="link" d="M1080 701V638" stroke-dasharray="6 5"/>
+<text x="185" y="675" font-size="17" fill="#584495" font-weight="600" text-anchor="start">仅限获准、脱敏的开发证据</text>
+<text x="1054" y="675" font-size="17" fill="#584495" font-weight="600" text-anchor="end">经审核的策略与经验版本仅供后续新运行使用</text>
+<text x="56" y="736" font-size="24" fill="#584495" font-weight="700" text-anchor="start">Loop B    系统学习循环</text>
+<text x="1180" y="736" font-size="17" fill="#584495" font-weight="500" text-anchor="end">中长期规划    /    独立于业务运行</text>
+<rect x="60" y="757" width="200" height="72" rx="10" fill="white" stroke="#c9bfed"/>
+<text x="160" y="787" font-size="19" fill="#584495" font-weight="700" text-anchor="middle">经验提炼</text>
+<text x="160" y="812" font-size="15" fill="#455971" font-weight="500" text-anchor="middle">适用条件与反例</text>
+<path class="link" d="M262 793h25"/>
+<rect x="290" y="757" width="200" height="72" rx="10" fill="white" stroke="#c9bfed"/>
+<text x="390" y="787" font-size="19" fill="#584495" font-weight="700" text-anchor="middle">跨任务验证</text>
+<text x="390" y="812" font-size="15" fill="#455971" font-weight="500" text-anchor="middle">未参与提炼的 Skill</text>
+<path class="link" d="M492 793h25"/>
+<rect x="520" y="757" width="200" height="72" rx="10" fill="white" stroke="#c9bfed"/>
+<text x="620" y="787" font-size="19" fill="#584495" font-weight="700" text-anchor="middle">策略改进</text>
+<text x="620" y="812" font-size="15" fill="#455971" font-weight="500" text-anchor="middle">生成策略候选版本</text>
+<path class="link" d="M722 793h25"/>
+<rect x="750" y="757" width="200" height="72" rx="10" fill="white" stroke="#c9bfed"/>
+<text x="850" y="787" font-size="19" fill="#584495" font-weight="700" text-anchor="middle">独立基准验收</text>
+<text x="850" y="812" font-size="15" fill="#455971" font-weight="500" text-anchor="middle">同预算对照新旧策略</text>
+<path class="link" d="M952 793h25"/>
+<rect x="980" y="757" width="200" height="72" rx="10" fill="white" stroke="#c9bfed"/>
+<text x="1080" y="787" font-size="19" fill="#584495" font-weight="700" text-anchor="middle">审核与发布</text>
+<text x="1080" y="812" font-size="15" fill="#455971" font-weight="500" text-anchor="middle">保留可回退版本</text>
+<path class="link" d="M850 830V845H160V831"/>
+<rect x="407" y="832" width="196" height="25" rx="14" fill="#f0edfb" stroke="#f0edfb"/>
+<text x="505" y="850" font-size="15" fill="#584495" font-weight="500" text-anchor="middle">未通过则重新提炼</text>
+<rect x="30" y="882" width="1180" height="89" rx="14" fill="#132d46" stroke="#132d46"/>
+<text x="58" y="917" font-size="20" fill="white" font-weight="700" text-anchor="start">共用工程基础设施</text>
+<text x="58" y="950" font-size="18" fill="#e3edf6" font-weight="500" text-anchor="start">L5 工作流与交付     →     L4 出题与改写     →     L3 独立评测     →     L2 执行与取证     →     L1 运行环境适配</text>
+<text x="1180" y="917" font-size="17" fill="#bcd6ee" font-weight="500" text-anchor="end">core  共享契约与基础类型</text>
+</svg>

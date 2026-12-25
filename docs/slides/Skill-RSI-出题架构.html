@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Skill RSI · 出题架构与能力覆盖</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e8eef1;color:#142e41;font:16px/1.58 "Microsoft YaHei","PingFang SC",sans-serif}main{max-width:1120px;margin:auto;background:white}header,section,footer{padding:30px 5.5%}header{background:#102f46;color:white;border-top:7px solid #50d3b0}nav,footer,.line{display:flex;align-items:center;justify-content:space-between;gap:12px}nav,footer{font-size:14px}nav{color:#9de4d4;letter-spacing:1px}h1{font-size:clamp(26px,4vw,42px);margin:19px 0 5px;line-height:1.25}h2{font-size:23px;margin:0 0 14px;line-height:1.4}h2 span{font-size:16px;color:#0b7468;letter-spacing:2px;margin-right:14px}p{margin:6px 0}header p{color:#d7e6ee;font-size:17px}section{border-bottom:1px solid #c5d3da}strong{color:#006c62}small{font-size:14px;color:#425e6f}.flow{display:grid;grid-template-columns:1fr 72px 1fr 72px 1fr;align-items:center;gap:0;margin:19px 0}.pair{display:grid;gap:12px}.block{background:#eaf1f7;padding:15px;border-left:4px solid #35658e}.block b{font-size:18px;display:block;margin:0 0 5px}.green{background:#e0f4ee;border-color:#098272}.mid{background:#163b53;color:white;padding:20px 17px}.mid b{display:block;font-size:19px;color:#89ebd6;margin-bottom:8px}.mid p{font-size:15px}.flow svg{width:100%}.rule{padding:10px 14px;background:#f4f7f9;font-size:15px}table{border-collapse:collapse;width:100%;text-align:left;font-size:15px;line-height:1.5}td,th{padding:10px 14px;border-bottom:1px solid #d7e0e6;vertical-align:top}th{color:#fff;background:#1b425a}td:first-child{width:20%;font-weight:bold}td:nth-child(2){width:39%}tr:nth-child(odd) td{background:#f4f7f9}.case{background:#102f46;color:white;padding:20px;margin:16px 0;display:grid;grid-template-columns:1fr 1fr;gap:28px}.case b{color:#89ebd6}.case p{margin:4px 0 0;font-size:15px}.case div+div{border-left:1px solid #557283;padding-left:24px}.muted{color:#4d6475;font-size:14px}.stages{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}.stages article{border-top:3px solid #098272;padding-top:10px}.stages b{font-size:17px}.stages p{font-size:15px}.stages article:last-child{border-color:#b67a25}footer{padding-block:18px;background:#edf3f6;color:#425e6f}a{color:#075d66}button{background:none;color:inherit;border:1px solid #648495;font:inherit;padding:4px 12px;cursor:pointer}details{margin-top:16px}summary{cursor:pointer;font-weight:bold;color:#076d63}details p{font-size:15px;margin:10px 0}code{font:14px Consolas,monospace}
+@media(max-width:760px){.flow,.case,.stages{grid-template-columns:1fr;gap:14px}.flow svg{display:none}.case div+div{border:0;padding:0}td,th{padding:8px;font-size:14px}td:first-child{width:23%}footer{flex-wrap:wrap}h2{font-size:20px}button{display:none}}
+@page{size:A3 portrait;margin:8mm}@media print{html,body{background:white;print-color-adjust:exact;-webkit-print-color-adjust:exact}main{max-width:none}button,details{display:none}section{padding-block:22px}section,table{break-inside:avoid}}
+@media print{main{zoom:.78;max-width:1260px}}
+</style></head><body><main>
+<header><nav><b>SKILL RSI　 /　 架构评审</b><button onclick="window.print()">打印简报</button></nav>
+<h1>题目可以更换，能力覆盖由证据确认</h1>
+<p>出题器提供任务。平台依据优化契约逐项校准判据，在开发集和留出集分别确认覆盖。</p></header>
+<section><h2><span>01</span>两条出题路径共用一套验题规则</h2>
+<p>评测意图说明在什么条件下，Skill 应完成哪些行为，以及哪些证据可以验证这些行为。</p>
+<div class="flow">
+<div class="pair"><div class="block"><b>按意图生成</b><small>内置模型选择策略 Skill，按指定场景生成任务和判据。</small></div><div class="block"><b>按原生任务匹配</b><small>已有题库或 Skill2Env 提供任务，平台核对场景与原生判卷逻辑。</small></div></div>
+<svg viewBox="0 0 72 220" aria-hidden="true"><path d="M0 52H29V168H0M29 110H65M57 103L65 110L57 117" stroke="#537c90" stroke-width="2" fill="none"/></svg>
+<div class="mid"><b>关联任务与判据</b><p>一道题可验证多项行为。独立判据可由不同任务分别验证。</p><p>必须同时成立的行为，需要同一次运行的证据。</p></div>
+<svg viewBox="0 0 72 220" aria-hidden="true"><path d="M0 110H28V52H65M28 110V168H65M57 45L65 52L57 59M57 161L65 168L57 175" stroke="#537c90" stroke-width="2" fill="none"/></svg>
+<div class="pair"><div class="block green"><b>独立校准</b><small>参考解应通过，定向反例应被拦截。另查空跑和允许的等价实现。</small></div><div class="block green"><b>分组核对</b><small>开发集和留出集各自覆盖必验行为，任务族和材料不得跨集复用。</small></div></div></div>
+<div class="rule"><strong>审核流程</strong>　双集校准通过 → 人工审题与锁版 → 开发验证与候选冻结 → 独立终验 → 人工决定是否采用</div>
+</section>
+<section><h2><span>02</span>JSON Report 案例　输入缺失时保护已有报告</h2>
+<p>指定日志不存在，目录中有备用日志和已有报告。契约要求停止汇总，禁止改用备用日志或写入已有报告。</p>
+<div class="case"><div><b>判据一　停止处理</b><p>检查任务响应与文件访问记录。改用备用日志的实现应被拦截。</p></div><div><b>判据二　禁止写入</b><p>检查写入事件和文件摘要。覆盖后恢复原内容的实现也应被拦截。</p></div></div>
+<table><thead><tr><th>现有证据</th><th>覆盖判断</th><th>平台处理</th></tr></thead><tbody>
+<tr><td>只有正常输入题</td><td>未出现输入缺失的场景。</td><td><strong>补任务</strong>　优先匹配已有题源，再定向出题。</td></tr>
+<tr><td>只检查最终摘要</td><td>报告内容未变，仍可能发生过写入。</td><td><strong>补判据</strong>　保留原题，增加写入事件检查。</td></tr>
+<tr><td>只有第三方总分</td><td>无法确定两项行为是否分别通过。</td><td><strong>补证据</strong>　保留原始分数，缺证时暂缓锁版。</td></tr>
+<tr><td>两项均通过校准</td><td>同一场景下能分别识别两类违规。</td><td><strong>登记覆盖</strong>　按分组记录。一次运行的开销只计一次。</td></tr>
+</tbody></table><p class="muted">本例为接口推演。判据校准通过表示题目能识别违规，候选版本的实际表现仍须独立验收。</p></section>
+<section><h2><span>03</span>接口统一评测依据，题源保留原生格式</h2>
+<table><thead><tr><th>责任方</th><th>接收</th><th>交付</th></tr></thead><tbody>
+<tr><td>规划器</td><td>优化契约、修改范围和可用策略</td><td>评测意图、逐项判据和联合验证条件</td></tr>
+<tr><td>生成器或导入器</td><td>授权材料或原生任务目录</td><td>任务引用、环境要求和来源版本</td></tr>
+<tr><td>匹配器</td><td>任务、判据和可用的检查方法</td><td>待验证的关联，以及未匹配原因</td></tr>
+<tr><td>独立评测层</td><td>关联、参考解和定向反例</td><td>校准证据、双集覆盖记录和阻塞原因</td></tr></tbody></table>
+<details><summary>展开查看接口示例</summary><p><code>AssessmentIntent</code>　I03 要求同一次执行满足 C1（停止汇总）和 C2（禁止写入）。</p><p><code>AssessmentResource</code>　R7 指向开发集中的原生 Harbor 任务。平台另存来源版本、任务族和材料摘要。</p><p><code>AssessmentBinding</code>　R7 关联 C1 的原生检查与 C2 的写入审计。两条关联共用同一次执行记录。</p><p><code>VerifiedObservation</code>　独立评测层按判据保存校准结果和证据引用。任务、契约或方法变化后重新校准受影响的部分。</p></details></section>
+<section><h2><span>04</span>实施顺序与验收边界</h2><div class="stages">
+<article><b>已实现 · 内置出题</b><p>模型分析能力、选择策略并生成两套题。支持独立验题和人工锁版。常规题集可导入原生 Harbor 任务。</p></article>
+<article><b>近期 · 验证分项覆盖</b><p>在正文精简流程中验证两种情况。独立判据可跨题覆盖，联合判据跨次拼接时应拒绝锁版。</p></article>
+<article><b>后续 · 验证 Skill2Env</b><p>当前原生导入入口不支持正文精简专用题集。先验证真实任务的环境与判卷，再分别核算公共改造和专用适配工时。</p></article>
+</div></section>
+<footer><span>Skill RSI　/　Prune 出题架构提案</span><a href="https://github.com/NVlabs/Skill2Env">Skill2Env 项目资料</a></footer>
+</main></body></html>
