@@ -10,6 +10,26 @@ from .common import add_global_target_flags
 
 
 def register_flow_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+    analyze = sub.add_parser("analyze", help="离线生成正文精简目标，可选评测规划")
+    target = analyze.add_mutually_exclusive_group(required=True)
+    target.add_argument("skill", nargs="?", help="上游 Skill 名称")
+    target.add_argument("--from-run", metavar="DIR", help="离线读取已有批次，输出报告，不调用模型")
+    analyze.add_argument("--debug", action="store_true", help="额外保存各阶段的请求与模型输出")
+    analyze.add_argument("--report", action="store_true", help="额外导出 Markdown 报告")
+    analyze.add_argument("--summary", action="store_true", help="额外导出审核摘要 JSON")
+    analyze.add_argument("--workspace", default="")
+    analyze.add_argument("--host-config", default="")
+    analyze.add_argument("--mode", choices=["prune"], default="prune")
+    analyze.add_argument("--analysis-model", help="分析 API 模型 ID，默认使用项目 reflect_model")
+    analyze.add_argument("--requirement",action="append",default=[],help="附加保护要求，可重复")
+    analyze.add_argument("--max-tasks",type=int,help="规划的题量上限")
+    analyze.add_argument("--no-thinking", action="store_true", help="分析服务支持时显式请求关闭思考模式")
+    analyze.add_argument("--plan", action="store_true", help="基于初始目标生成评测规划草案，不出题或锁版")
+    analyze.add_argument("--goal", help="正文精简目标的附加说明")
+    analyze.add_argument("--min-saving-pct", type=float, help="完整任务 Token 降幅下限（百分数）")
+    analyze.add_argument("--max-calls", type=int, choices=range(1, 10), default=2, help="规划调用上限，含一次格式修正")
+    analyze.add_argument("--max-tokens", type=int, help="每次调用前检查累计物理 Token，单次可能超出")
+
     sp_run = sub.add_parser("run", help="门禁 1 至门禁 2 全自动可续跑闭环（锁版、开发集迭代复核、定稿与留出终验）")
     add_global_target_flags(sp_run)
     sp_run.add_argument("--skill", required=True)

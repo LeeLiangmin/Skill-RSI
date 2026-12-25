@@ -165,6 +165,7 @@ def load_host_config(explicit_path: Path | None = None) -> HostConfig:
         hc.secrets_env_file = str(ex.get("secrets_env_file", hc.secrets_env_file))
         hc.container_uid = int(ex.get("container_uid", hc.container_uid))
         hc.container_user = str(ex.get("container_user", hc.container_user))
+        hc.llm_api_key = str(ex.get("llm_api_key", hc.llm_api_key))
         raw_pf = str(ex.get("price_file") or "").strip()
         if raw_pf:
             pp = Path(raw_pf)

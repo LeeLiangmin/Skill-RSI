@@ -19,6 +19,7 @@ from skill_rsi.execution.trial_cache import (
     build_trial_cache_key,
     load_cached_trials,
     merge_summary_into_cache,
+    merge_trials_maps,
     missing_attempts_by_task,
 )
 
@@ -33,6 +34,7 @@ def evaluate_dev_suite(pack: PackConfig, skill: str, *, execute: Callable[..., P
 def collect_dev_comparison(
     pack: PackConfig, skill: str, revision: str, attempts: int, *,
     rerun_original: bool, evaluate: Callable[..., Path],
+    checkpoint: Callable[[str, str, Callable[[], Path]], Path] | None = None,
 ) -> tuple[Path, Path, Path, Path]:
     """Collect matching trigger and execution trials for both arms."""
     layout = skill_layout(pack, skill)
@@ -42,11 +44,18 @@ def collect_dev_comparison(
     for arm in ("original", "candidate"):
         for track in ("execution", "trigger"):
             path = layout.summary_file(job_name("dev", track, "original", tag))
-            if arm == "candidate" or rerun_original or not path.is_file():
-                path = evaluate(pack, skill, split="dev", track=track, arm=arm,
-                                revision=revision if arm == "candidate" else "",
-                                attempts=attempts, tag=tag, sync_first=not synced)
+            def execute(arm: str = arm, track: str = track) -> Path:
+                nonlocal synced
+                result = evaluate(pack, skill, split="dev", track=track, arm=arm,
+                                  revision=revision if arm == "candidate" else "",
+                                  attempts=attempts, tag=tag, sync_first=not synced)
                 synced = True
+                return result
+
+            if checkpoint is not None:
+                path = checkpoint(arm, track, execute)
+            elif arm == "candidate" or rerun_original or not path.is_file():
+                path = execute()
             paths[arm, track] = path
     return (paths["original", "execution"], paths["original", "trigger"],
             paths["candidate", "execution"], paths["candidate", "trigger"])
@@ -273,3 +282,39 @@ def run_adaptive_dev_verification(
         "adaptive_rounds": adaptive_rounds,
         "quality": quality,
     }
+
+
+def collect_paired_execution_batch(
+    pack: PackConfig,
+    skill: str,
+    revision: str,
+    original: dict[str, Any],
+    candidate: dict[str, Any],
+    *,
+    tasks: list[str],
+    batch: int,
+    checkpoint: Callable[[str, str, Callable[[], Path]], Path],
+    evaluate: Callable[..., Path],
+) -> tuple[dict[str, Any], dict[str, Any], dict[str, str]]:
+    """Append the same task set and attempt count to both comparison arms."""
+    tag = f"paired-{batch}-{fingerprint([tasks, original, candidate, revision])[:16]}"
+    summaries = []
+    sources = {}
+    for arm, existing in (("original", original), ("candidate", candidate)):
+        def execute(arm: str = arm) -> Path:
+            return evaluate(pack, skill, split="dev", track="execution", arm=arm,
+                            revision=revision if arm == "candidate" else "", attempts=2,
+                            tag=tag, include_tasks=tasks, sync_first=arm == "original")
+
+        path = checkpoint(arm, f"execution-{tag}", execute)
+        additions = fio.read_json(path).get("tasks") or {}
+        if set(additions) != set(tasks) or any(len(item.get("trials") or []) != 2 for item in additions.values()):
+            raise PreconditionError("开发集配对补测缺少指定题目的完整试次。")
+        previous = {name: values["trials"] for name, values in existing["tasks"].items()}
+        incoming = {name: values["trials"] for name, values in additions.items()}
+        merged = merge_trials_maps(previous, incoming)
+        if any(len(merged[name]) != len(previous[name]) + 2 for name in tasks):
+            raise PreconditionError("开发集配对补测出现重复试次。")
+        summaries.append(build_summary_from_trials(merged))
+        sources[arm] = str(path)
+    return summaries[0], summaries[1], sources

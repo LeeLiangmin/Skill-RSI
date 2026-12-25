@@ -1,0 +1,340 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "objective_ref",
+    "intents",
+    "execution",
+    "blockers"
+  ],
+  "properties": {
+    "version": {
+      "const": "assessment-plan-v3"
+    },
+    "objective_ref": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "intents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "objective",
+          "focus",
+          "risk",
+          "priority",
+          "sources",
+          "requirements",
+          "evidence",
+          "depth",
+          "condition",
+          "expected",
+          "constraints",
+          "strategy_refs",
+          "reason",
+          "task"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$"
+          },
+          "objective": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "focus": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "risk": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "priority": {
+            "enum": [
+              "required",
+              "exploratory"
+            ]
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^S[0-9]{4,}$"
+            },
+            "minItems": 0,
+            "uniqueItems": true
+          },
+          "requirements": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^U[1-9][0-9]*$"
+            },
+            "minItems": 0,
+            "uniqueItems": true
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "depth": {
+            "enum": [
+              "direction",
+              "behavior",
+              "constraint"
+            ]
+          },
+          "condition": {
+            "type": "string"
+          },
+          "expected": {
+            "type": "string"
+          },
+          "constraints": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "uniqueItems": true
+          },
+          "strategy_refs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "reason": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "task": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "depth": {
+                  "enum": [
+                    "behavior",
+                    "constraint"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "condition": {
+                  "pattern": "\\S"
+                },
+                "expected": {
+                  "pattern": "\\S"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "depth": {
+                  "const": "constraint"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "constraints": {
+                  "minItems": 1
+                }
+              }
+            }
+          }
+        ]
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "providers",
+        "strategies",
+        "evaluation",
+        "budget",
+        "calibration",
+        "adaptation",
+        "status",
+        "capabilities",
+        "gaps"
+      ],
+      "properties": {
+        "providers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "ref",
+              "intent_ids"
+            ],
+            "properties": {
+              "ref": {
+                "const": "builtin"
+              },
+              "intent_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$"
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              }
+            }
+          },
+          "minItems": 1,
+          "uniqueItems": true,
+          "maxItems": 1
+        },
+        "strategies": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "evaluation": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "intent_ids",
+              "checks"
+            ],
+            "properties": {
+              "intent_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$"
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              },
+              "checks": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              }
+            }
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "budget": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "max_tasks",
+            "max_replans"
+          ],
+          "properties": {
+            "max_tasks": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1
+            },
+            "max_replans": {
+              "const": 0
+            }
+          }
+        },
+        "calibration": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "adaptation": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "status": {
+          "const": "proposed"
+        },
+        "capabilities": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        },
+        "gaps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "intent_id",
+              "missing"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "intent_id": {
+                "type": "string"
+              },
+              "missing": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "pattern": "\\S"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "blockers": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    }
+  }
+}

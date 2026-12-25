@@ -178,6 +178,8 @@ def call_draft_llm(
     timeout_s: int = 240,
     *,
     on_usage: Callable[[dict[str, Any]], None] | None = None,
+    on_content: Callable[[str], None] | None = None,
+    disable_thinking: bool = False,
 ) -> dict[str, Any]:
     """Call an OpenAI-compatible chat completion API and parse the structured draft JSON."""
     endpoint = base_url.rstrip("/") + "/chat/completions"
@@ -189,6 +191,8 @@ def call_draft_llm(
             {"role": "user", "content": user_prompt},
         ],
     }
+    if disable_thinking:
+        payload["thinking"] = {"type": "disabled"}
     req = urllib.request.Request(
         endpoint,
         data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
@@ -208,6 +212,8 @@ def call_draft_llm(
     if not choices:
         raise RuntimeError("出题模型返回为空")
     content = str(((choices[0].get("message") or {}).get("content")) or "")
+    if on_content is not None:
+        on_content(content)
     return _extract_json_object(content)
 
 

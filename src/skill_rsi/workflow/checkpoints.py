@@ -6,14 +6,20 @@ import re
 import sys
 from collections.abc import Callable, Iterator
 from contextlib import ExitStack, contextmanager
+from dataclasses import asdict
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+from uuid import uuid4
 
+from skill_rsi import __version__
 from skill_rsi.core import io as fio
 from skill_rsi.core.errors import ExecutionEnvironmentError, PreconditionError
-from skill_rsi.core.evidence import fingerprint
-from skill_rsi.core.layout import SkillLayout
+from skill_rsi.core.evidence import compute_dir_tree_sha256, file_fingerprint, fingerprint
+from skill_rsi.core.layout import SkillLayout, skill_layout
+from skill_rsi.core.models import PackConfig
+from skill_rsi.runtime.assets import get_runners_dir
+from skill_rsi.workflow.budget import measured, summary_usage
 
 
 @contextmanager
@@ -69,7 +75,7 @@ def _environment_blocker(exc: BaseException) -> str | None:
 
 def run_task(
     layout: SkillLayout, scope: str, name: str, inputs: Any, operation: Callable[[], Any],
-    *, valid: Callable[[Any], bool] | None = None,
+    *, valid: Callable[[Any], bool] | None = None, report_progress: bool = True,
 ) -> Any:
     """Reuse only a completed record matching its inputs and surviving outputs."""
     key = fingerprint([scope, name, inputs])
@@ -86,7 +92,8 @@ def run_task(
         "started_at": datetime.now(UTC).isoformat(), "prior_attempts": history,
     }
     fio.write_record(path, record, "workflow-task")
-    save_progress(layout, **{**progress(layout), "task": name, "blocker": ""})
+    if report_progress:
+        save_progress(layout, **{**progress(layout), "task": name, "blocker": ""})
     try:
         result = operation()
     except BaseException as exc:
@@ -101,8 +108,53 @@ def run_task(
             record["recovery_hint"] = hint
             print(f"[RECOVERY] 同一步骤 {name} 连续出现 {blocker}，未产生新有效结果。{hint}", file=sys.stderr)
         fio.write_record(path, record, "workflow-task")
-        save_progress(layout, **{**progress(layout), "blocker": type(exc).__name__})
+        if report_progress:
+            save_progress(layout, **{**progress(layout), "blocker": type(exc).__name__})
         raise
     fio.write_record(path, {**record, "status": "complete", "result": result}, "workflow-task")
-    save_progress(layout, **{**progress(layout), "task": "", "blocker": ""})
+    if report_progress:
+        save_progress(layout, **{**progress(layout), "task": "", "blocker": ""})
     return result
+
+
+class VerificationCheckpoint:
+    """Reuse completed suites within an interrupted verification session."""
+
+    def __init__(self, layout: SkillLayout, identity: str, *, kind: str = "verify") -> None:
+        self.layout = layout
+        self.path = layout.checkpoints_dir / f"{kind}-{identity}.json"
+        previous = fio.read_json(self.path) if self.path.is_file() else {}
+        self.session = previous.get("session") or uuid4().hex
+        fio.write_json(self.path, {"session": self.session})
+
+    def __call__(self, arm: str, track: str, execute: Callable[[], Path]) -> Path:
+        def run() -> dict[str, str]:
+            path = measured("verification", f"{arm}-{track}", execute, usage=summary_usage)
+            return {"path": str(path), "digest": compute_dir_tree_sha256(path.parent)}
+
+        def valid(result: dict[str, str]) -> bool:
+            path = Path(result["path"])
+            return path.is_file() and compute_dir_tree_sha256(path.parent) == result["digest"]
+
+        result = run_task(self.layout, self.session, f"{arm}-{track}", None, run,
+                          valid=valid, report_progress=False)
+        return Path(result["path"])
+
+    def finish(self) -> None:
+        fio.write_json(self.path, {})
+
+
+def verification_checkpoint(
+    pack: PackConfig, skill: str, revision: str, attempts: int, candidate_sha: str,
+    rerun_original: bool,
+) -> VerificationCheckpoint:
+    layout = skill_layout(pack, skill)
+    identity = fingerprint([
+        __version__, revision, attempts, candidate_sha, rerun_original,
+        file_fingerprint(pack.pack_toml_path), compute_dir_tree_sha256(get_runners_dir()),
+        pack.host.resolved_backend(), pack.host.wsl_distro, pack.host.container_uid,
+        compute_dir_tree_sha256(layout.dataset_dir, omit_root=frozenset({"holdout"})),
+        compute_dir_tree_sha256(pack.resolve_upstream_skill_dir(skill)),
+        asdict(pack.target), pack.base_image, pack.base_image_digest,
+    ])
+    return VerificationCheckpoint(layout, identity)

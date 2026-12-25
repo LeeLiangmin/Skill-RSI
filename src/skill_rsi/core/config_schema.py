@@ -98,6 +98,7 @@ HOST_SCHEMA: dict[str, dict[str, Field]] = {
         "container_uid": Field("int"),
         "container_user": _S,
         "price_file": _S,
+        "llm_api_key": _S,
     },
 }
 

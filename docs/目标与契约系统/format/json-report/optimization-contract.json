@@ -1,0 +1,34 @@
+{
+  "version": "optimization-contract-v2",
+  "objective": {
+    "version": "prune-objective-v2",
+    "skill": "json-report",
+    "source_ref": "8ec03e402ec53cdabda5786462373781f0dcd13ecf08aaee64f9abd630096c88",
+    "mode": "prune",
+    "editable": [
+      "SKILL.md#body"
+    ],
+    "goal": "保持业务能力、关键流程、节点、核心规则和工程纪律，降低完整任务 Token",
+    "policy_ref": "prune-body-v2",
+    "primary_metric": "task.total_tokens",
+    "min_saving_pct": null,
+    "user_requirements": []
+  },
+  "review": {
+    "decision": "approved",
+    "reviewer": "example-only",
+    "objective_ref": "5bf62f0f7ba267d4551fbbe79309e924f18b4a8e69285ccc2970f5f06cd64e6f",
+    "plan_ref": "692b0076de9849fe190c632f7a7b57a2efd31e9af31da0b45b95ac7c7583aa63",
+    "suite_ref": "7a4e4338936398107fd74eee680f9e846167e8ab13cf7a8b3f98d6d4ff94e6aa",
+    "calibration_ref": "625b640e6d9a46c08b27ea17e8ae9d8e2166c3a6a33f9c80bbcb229d0796bae6",
+    "criteria_ref": "00a2570985da5b484567b3edf29ec10f3b6c42ea1ac2a21dc37f9cdc0bf40d1b",
+    "verified_ids": [
+      "I1",
+      "I2",
+      "I3",
+      "I4",
+      "I5",
+      "I6"
+    ]
+  }
+}

@@ -34,7 +34,7 @@ def _register_cli_plugins(sub: argparse._SubParsersAction[argparse.ArgumentParse
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="skill-rsi", description="skill-rsi 通用 Agent Skill 递归自改进与评测 CLI")
     p.add_argument("-V", "--version", action="version", version=f"%(prog)s {__version__}")
-    sub = p.add_subparsers(dest="cmd", required=True, metavar="{prepare,run,decide,trace,status,env,image,workspace,dataset,dev,release,tool,...}")
+    sub = p.add_subparsers(dest="cmd", required=True, metavar="{analyze,prepare,run,decide,trace,status,env,image,workspace,dataset,dev,release,tool,...}")
     register_env_commands(sub)
     register_workspace_commands(sub)
     register_dataset_commands(sub)

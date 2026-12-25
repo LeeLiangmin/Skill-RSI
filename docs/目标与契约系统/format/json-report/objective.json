@@ -1,0 +1,14 @@
+{
+  "version": "prune-objective-v2",
+  "skill": "json-report",
+  "source_ref": "8ec03e402ec53cdabda5786462373781f0dcd13ecf08aaee64f9abd630096c88",
+  "mode": "prune",
+  "editable": [
+    "SKILL.md#body"
+  ],
+  "goal": "保持业务能力、关键流程、节点、核心规则和工程纪律，降低完整任务 Token",
+  "policy_ref": "prune-body-v2",
+  "primary_metric": "task.total_tokens",
+  "min_saving_pct": null,
+  "user_requirements": []
+}

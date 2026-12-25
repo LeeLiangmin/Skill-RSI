@@ -278,6 +278,10 @@ def command_name(args: argparse.Namespace) -> str:
 
 def dispatch_cli(args: argparse.Namespace) -> int:
     group = str(getattr(args, "cmd", ""))
+    if group == "analyze":
+        from .objective_analysis import cmd_analyze
+
+        return cmd_analyze(args)
     if group == "prepare":
         return cmd_prepare(args)
     if group == "run":

@@ -35,6 +35,8 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 skill_rsi = [
+  "assets/analysis/*/SKILL.md",
+  "assets/assessment/*/SKILL.md",
   "assets/configs/*",
   "assets/docker/base-agent/*",
   "assets/runners/*.sh",

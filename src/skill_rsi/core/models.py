@@ -53,6 +53,7 @@ class HostConfig:
     secrets_env_file: str = "/root/.pilot-secrets/llm.env"
     container_uid: int = 1000
     container_user: str = "pilot"
+    llm_api_key: str = ""
     price_file: Path = field(default_factory=_default_price_file)
     # 宿主机 `[paths]` 表：供 pack.toml 中 `${NAME}` 路径变量引用（环境变量优先）
     paths: dict[str, str] = field(default_factory=dict)
