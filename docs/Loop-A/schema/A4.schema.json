@@ -1,0 +1,351 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_ref",
+    "plan_ref",
+    "subject_ref",
+    "dataset_ref",
+    "group",
+    "phase",
+    "environment_ref",
+    "trials",
+    "capabilities",
+    "costs",
+    "limitations"
+  ],
+  "properties": {
+    "contract_ref": {
+      "$ref": "#/$defs/Text"
+    },
+    "plan_ref": {
+      "$ref": "#/$defs/Text"
+    },
+    "subject_ref": {
+      "$ref": "#/$defs/Text"
+    },
+    "dataset_ref": {
+      "$ref": "#/$defs/Text"
+    },
+    "group": {
+      "enum": [
+        "dev",
+        "holdout"
+      ]
+    },
+    "phase": {
+      "enum": [
+        "screen",
+        "full",
+        "final"
+      ]
+    },
+    "environment_ref": {
+      "$ref": "#/$defs/Text"
+    },
+    "trials": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Trial"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "capabilities": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/Id"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "passed",
+          "valid"
+        ],
+        "properties": {
+          "passed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "valid": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "costs": {
+      "$ref": "#/$defs/Costs"
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Text"
+      },
+      "minItems": 0
+    }
+  },
+  "if": {
+    "properties": {
+      "group": {
+        "const": "holdout"
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "phase": {
+        "const": "final"
+      }
+    }
+  },
+  "else": {
+    "properties": {
+      "phase": {
+        "enum": [
+          "screen",
+          "full"
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "Text": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "Id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+    },
+    "Trial": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "task_ref",
+        "repeat",
+        "status",
+        "checks",
+        "costs",
+        "evidence_ref"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "task_ref": {
+          "$ref": "#/$defs/Text"
+        },
+        "repeat": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "retry_of": {
+          "$ref": "#/$defs/Id"
+        },
+        "status": {
+          "enum": [
+            "PASS",
+            "FAIL",
+            "UNKNOWN",
+            "ERROR",
+            "N/A"
+          ]
+        },
+        "reason": {
+          "$ref": "#/$defs/Text"
+        },
+        "checks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CheckResult"
+          },
+          "minItems": 0
+        },
+        "costs": {
+          "$ref": "#/$defs/Costs"
+        },
+        "evidence_ref": {
+          "$ref": "#/$defs/Text"
+        }
+      },
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "UNKNOWN",
+              "ERROR",
+              "N/A"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "reason"
+        ]
+      }
+    },
+    "Costs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "input_tokens",
+        "output_tokens",
+        "total_tokens",
+        "model_requests",
+        "tool_calls",
+        "rounds",
+        "elapsed_s",
+        "fee_cny"
+      ],
+      "properties": {
+        "input_tokens": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "output_tokens": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "total_tokens": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "model_requests": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tool_calls": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rounds": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "elapsed_s": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fee_cny": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "CheckResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "check_id",
+        "status",
+        "raw"
+      ],
+      "properties": {
+        "check_id": {
+          "$ref": "#/$defs/Id"
+        },
+        "status": {
+          "enum": [
+            "PASS",
+            "FAIL",
+            "UNKNOWN",
+            "ERROR",
+            "N/A"
+          ]
+        },
+        "raw": {},
+        "reason": {
+          "$ref": "#/$defs/Text"
+        }
+      },
+      "if": {
+        "anyOf": [
+          {
+            "properties": {
+              "status": {
+                "enum": [
+                  "UNKNOWN",
+                  "ERROR",
+                  "N/A"
+                ]
+              }
+            }
+          },
+          {
+            "properties": {
+              "raw": {
+                "type": "null"
+              }
+            }
+          }
+        ]
+      },
+      "then": {
+        "required": [
+          "reason"
+        ]
+      }
+    }
+  }
+}

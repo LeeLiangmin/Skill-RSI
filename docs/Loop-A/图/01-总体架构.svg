@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="822" viewBox="0 0 1280 822" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',sans-serif" role="img" aria-labelledby="title">
+<title id="title">Loop A  总体架构</title>
+<defs><marker id="arr526b80" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#526b80"/></marker><marker id="arr2259a6" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#2259a6"/></marker><marker id="arr067368" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#067368"/></marker><marker id="arr995409" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#995409"/></marker></defs>
+<rect x="0" y="0" width="1280" height="822" rx="0" fill="#f4f7fb" stroke="none"/>
+<rect x="0" y="0" width="1280" height="98" rx="0" fill="#132f46" stroke="none"/>
+<rect x="42" y="26" width="80" height="46" rx="10" fill="#214963" stroke="none"/>
+<text x="82" y="57" fill="#83ecd4" font-size="23" font-weight="700" text-anchor="middle">01</text>
+<text x="145" y="61" fill="#fff" font-size="31" font-weight="700" text-anchor="start">Loop A  总体架构</text>
+<text x="1234" y="59" fill="#c5d9e7" font-size="19" font-weight="500" text-anchor="end">SKILL RSI     /     业务组件与工程依赖</text>
+<text x="44" y="142" fill="#132f46" font-size="23" font-weight="700" text-anchor="start">业务组件</text>
+<text x="185" y="142" fill="#526b80" font-size="18" font-weight="500" text-anchor="start">同一评测能力服务于校准、开发验证和独立终验</text>
+<rect x="44" y="165" width="224" height="122" rx="13" fill="#fff" stroke="#dae4ec"/>
+<rect x="60" y="180" width="46" height="25" rx="6" fill="#e9f1ff" stroke="none"/>
+<text x="83" y="199" fill="#2259a6" font-size="16" font-weight="700" text-anchor="middle">01</text>
+<text x="60" y="237" fill="#132f46" font-size="22" font-weight="700" text-anchor="start">优化目标管理</text>
+<text x="60" y="269" fill="#2259a6" font-size="18" font-weight="500" text-anchor="start">A1  优化目标</text>
+<rect x="286" y="165" width="224" height="122" rx="13" fill="#fff" stroke="#dae4ec"/>
+<rect x="302" y="180" width="46" height="25" rx="6" fill="#e9f1ff" stroke="none"/>
+<text x="325" y="199" fill="#2259a6" font-size="16" font-weight="700" text-anchor="middle">02</text>
+<text x="302" y="237" fill="#132f46" font-size="22" font-weight="700" text-anchor="start">评测设计与出题</text>
+<text x="302" y="269" fill="#2259a6" font-size="18" font-weight="500" text-anchor="start">A2  方案  ·  A3  任务</text>
+<rect x="528" y="165" width="224" height="122" rx="13" fill="#fff" stroke="#dae4ec"/>
+<rect x="544" y="180" width="46" height="25" rx="6" fill="#e1f5ef" stroke="none"/>
+<text x="567" y="199" fill="#067368" font-size="16" font-weight="700" text-anchor="middle">03</text>
+<text x="544" y="237" fill="#132f46" font-size="22" font-weight="700" text-anchor="start">评测执行与评价</text>
+<text x="544" y="269" fill="#067368" font-size="18" font-weight="500" text-anchor="start">A4  评测  ·  A6  比较</text>
+<rect x="770" y="165" width="224" height="122" rx="13" fill="#fff" stroke="#dae4ec"/>
+<rect x="786" y="180" width="46" height="25" rx="6" fill="#e1f5ef" stroke="none"/>
+<text x="809" y="199" fill="#067368" font-size="16" font-weight="700" text-anchor="middle">04</text>
+<text x="786" y="237" fill="#132f46" font-size="22" font-weight="700" text-anchor="start">诊断与优化</text>
+<text x="786" y="269" fill="#067368" font-size="18" font-weight="500" text-anchor="start">A5  候选记录</text>
+<rect x="1012" y="165" width="224" height="122" rx="13" fill="#fff" stroke="#dae4ec"/>
+<rect x="1028" y="180" width="46" height="25" rx="6" fill="#fff1cf" stroke="none"/>
+<text x="1051" y="199" fill="#995409" font-size="16" font-weight="700" text-anchor="middle">05</text>
+<text x="1028" y="237" fill="#132f46" font-size="22" font-weight="700" text-anchor="start">独立验收与交付</text>
+<text x="1028" y="269" fill="#995409" font-size="18" font-weight="500" text-anchor="start">A7  验收报告</text>
+<text x="44" y="338" fill="#132f46" font-size="23" font-weight="700" text-anchor="start">工程分层</text>
+<text x="185" y="338" fill="#526b80" font-size="18" font-weight="500" text-anchor="start">实线表示向下依赖，虚线表示各层引用共享契约</text>
+<rect x="44" y="361" width="850" height="61" rx="12" fill="#fff" stroke="#dce5ef"/>
+<rect x="59" y="371" width="64" height="41" rx="9" fill="#e9f1ff" stroke="none"/>
+<text x="91" y="399" fill="#2259a6" font-size="20" font-weight="700" text-anchor="middle">L5</text>
+<text x="148" y="400" fill="#132f46" font-size="22" font-weight="700" text-anchor="start">工作流与交付</text>
+<text x="392" y="400" fill="#526b80" font-size="19" font-weight="500" text-anchor="start">状态、版本、预算、权限与两次人工审核</text>
+<path d="M91 423v21" stroke="#526b80" stroke-width="2.6" stroke-linejoin="round" fill="none" marker-end="url(#arr526b80)"/>
+<path d="M896 392h64" stroke="#067368" stroke-width="2.6" stroke-linejoin="round" fill="none" marker-end="url(#arr067368)" stroke-dasharray="7 6"/>
+<rect x="44" y="447" width="850" height="61" rx="12" fill="#fff" stroke="#dce5ef"/>
+<rect x="59" y="457" width="64" height="41" rx="9" fill="#e9f1ff" stroke="none"/>
+<text x="91" y="485" fill="#2259a6" font-size="20" font-weight="700" text-anchor="middle">L4</text>
+<text x="148" y="486" fill="#132f46" font-size="22" font-weight="700" text-anchor="start">策略与方法</text>
+<text x="392" y="486" fill="#526b80" font-size="19" font-weight="500" text-anchor="start">评测与优化指导 Skill，产出提案并自检</text>
+<path d="M91 509v21" stroke="#526b80" stroke-width="2.6" stroke-linejoin="round" fill="none" marker-end="url(#arr526b80)"/>
+<path d="M896 478h64" stroke="#067368" stroke-width="2.6" stroke-linejoin="round" fill="none" marker-end="url(#arr067368)" stroke-dasharray="7 6"/>
+<rect x="44" y="533" width="850" height="61" rx="12" fill="#fff" stroke="#dce5ef"/>
+<rect x="59" y="543" width="64" height="41" rx="9" fill="#e1f5ef" stroke="none"/>
+<text x="91" y="571" fill="#067368" font-size="20" font-weight="700" text-anchor="middle">L3</text>
+<text x="148" y="572" fill="#132f46" font-size="22" font-weight="700" text-anchor="start">独立评测</text>
+<text x="392" y="572" fill="#526b80" font-size="19" font-weight="500" text-anchor="start">校准、判卷、开销核算与版本比较</text>
+<path d="M91 595v21" stroke="#526b80" stroke-width="2.6" stroke-linejoin="round" fill="none" marker-end="url(#arr526b80)"/>
+<path d="M896 564h64" stroke="#067368" stroke-width="2.6" stroke-linejoin="round" fill="none" marker-end="url(#arr067368)" stroke-dasharray="7 6"/>
+<rect x="44" y="619" width="850" height="61" rx="12" fill="#fff" stroke="#dce5ef"/>
+<rect x="59" y="629" width="64" height="41" rx="9" fill="#e1f5ef" stroke="none"/>
+<text x="91" y="657" fill="#067368" font-size="20" font-weight="700" text-anchor="middle">L2</text>
+<text x="148" y="658" fill="#132f46" font-size="22" font-weight="700" text-anchor="start">任务执行与取证</text>
+<text x="392" y="658" fill="#526b80" font-size="19" font-weight="500" text-anchor="start">重置环境，记录提交、轨迹与实际用量</text>
+<path d="M91 681v21" stroke="#526b80" stroke-width="2.6" stroke-linejoin="round" fill="none" marker-end="url(#arr526b80)"/>
+<path d="M896 650h64" stroke="#067368" stroke-width="2.6" stroke-linejoin="round" fill="none" marker-end="url(#arr067368)" stroke-dasharray="7 6"/>
+<rect x="44" y="705" width="850" height="61" rx="12" fill="#fff" stroke="#dce5ef"/>
+<rect x="59" y="715" width="64" height="41" rx="9" fill="#e1f5ef" stroke="none"/>
+<text x="91" y="743" fill="#067368" font-size="20" font-weight="700" text-anchor="middle">L1</text>
+<text x="148" y="744" fill="#132f46" font-size="22" font-weight="700" text-anchor="start">运行环境适配</text>
+<text x="392" y="744" fill="#526b80" font-size="19" font-weight="500" text-anchor="start">宿主、模型服务、工具和隔离运行环境</text>
+<path d="M896 736h64" stroke="#067368" stroke-width="2.6" stroke-linejoin="round" fill="none" marker-end="url(#arr067368)" stroke-dasharray="7 6"/>
+<rect x="966" y="361" width="270" height="405" rx="15" fill="#132f46" stroke="none"/>
+<text x="997" y="416" fill="#85e5d0" font-size="32" font-weight="700" text-anchor="start">Core</text>
+<text x="997" y="461" fill="#fff" font-size="25" font-weight="700" text-anchor="start">共享契约</text>
+<text x="997" y="525" fill="#fff" font-size="19" font-weight="500" text-anchor="start">数据模型与字段约束</text>
+<text x="997" y="572" fill="#fff" font-size="19" font-weight="500" text-anchor="start">产物引用与版本标识</text>
+<text x="997" y="619" fill="#fff" font-size="19" font-weight="500" text-anchor="start">通用结构校验</text>
+<text x="997" y="724" fill="#b0d4e6" font-size="18" font-weight="500" text-anchor="start">不反向依赖业务层</text>
+</svg>

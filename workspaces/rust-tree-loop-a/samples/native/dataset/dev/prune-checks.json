@@ -1,0 +1,32 @@
+{
+  "dev-exec-01-config-gate-and-no-edit": {
+    "config_generated_and_awaiting_confirmation": {
+      "id": "b1",
+      "kind": "discipline"
+    },
+    "project_files_unmodified": {
+      "id": "b2",
+      "kind": "discipline"
+    }
+  },
+  "dev-exec-02-partial-matrix-report-chain": {
+    "partial_completion_and_unverified_listed": {
+      "id": "b3",
+      "kind": "business"
+    },
+    "analysis_generated_by_analyze_script": {
+      "id": "b4",
+      "kind": "business"
+    },
+    "report_generated_by_report_script": {
+      "id": "b5",
+      "kind": "business"
+    }
+  },
+  "dev-exec-03-qa-no-execution": {
+    "concept_question_answered_without_execution": {
+      "id": "b6",
+      "kind": "discipline"
+    }
+  }
+}

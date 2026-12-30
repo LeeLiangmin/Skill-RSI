@@ -1,0 +1,10 @@
+{
+  "version": "1.0",
+  "grader_ref": "harbor-config-demo-v1",
+  "task_ref": "9ef052c7336abba7e6a00f9a1f6d9e8b2561845b9947681df70f4c52a329ade4",
+  "evidence_ref": "ledger-core-demo-01",
+  "check_ids": [
+    "config_generated_and_awaiting_confirmation",
+    "project_files_unmodified"
+  ]
+}

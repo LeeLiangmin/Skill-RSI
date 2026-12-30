@@ -1,0 +1,3 @@
+[workspace]
+members = ["crates/telemetry-core", "crates/telemetry-agent"]
+resolver = "2"

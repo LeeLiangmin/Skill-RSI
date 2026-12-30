@@ -622,7 +622,7 @@
 
         <div class="slide-footer">
           <span><strong>选型结论</strong>　结构精简与评测驱动改写结合，改写策略优化留待后续评估。</span>
-          <span class="mono">2 / 8</span>
+          <span class="mono">2 / 9</span>
         </div>
         <aside class="notes">
           Xu &amp; Wu（arXiv:2607.03048）报告，仅依据文本进行重写，小模型任务成功率从 42.5% 降至 29.2%～37.5%。Cortex 与 CoEvoSkills 也采用基于评测反馈的改写方法。Skill∞ 报告的公开基准成绩为 60.7%。
@@ -745,7 +745,7 @@
         </div>
 
         <div class="slide-footer page-only">
-          <span class="mono">3 / 8</span>
+          <span class="mono">3 / 9</span>
         </div>
         <aside class="notes">
           95.0% 指重复文档输入的缓存命中率。53.3% 指涉及冗余步骤的效率退化案例占比。两项数据的统计对象不同。
@@ -821,7 +821,7 @@
         </div>
 
         <div class="slide-footer page-only">
-          <span class="mono">4 / 8</span>
+          <span class="mono">4 / 9</span>
         </div>
         <aside class="notes">
           试用版本为 NVIDIA SkillEvaluator 0.9.0，底层执行框架为 Harbor 0.25.0。SkillEvaluator 默认将 Skill Lift 位于 −0.10 至 +0.05 的结果视为中性。试点复用执行环境时，启动耗时为 0～1 秒，单次触发评测平均费用低于 0.0006 美元。
@@ -995,7 +995,7 @@
         </div>
 
         <div class="slide-footer page-only">
-          <span class="mono">5 / 8</span>
+          <span class="mono">5 / 9</span>
         </div>
         <aside class="notes">
           伴随场景从单纯静态精简拓展至自动出题、多轮交互评测、能力补强与多策略对比，原四层架构暴露出三类问题：一是缺少自动出题与独立验题环节；二是预检、改写与调度耦合在同一层，难以插拔补强或外部优化策略且评测边界弱；三是任务执行与模型及容器配置紧绑定，换载体成本高、多轮迭代依赖人工串接。升级为五层分层架构正是为了针对性解决这些问题，实现验收更可信、策略可插拔、底座易适配与迭代自动化。
@@ -1120,7 +1120,7 @@
 
         <div class="slide-footer">
           <span>核心隔离约束：L4 禁止访问验收题库与容器沙盒；所有候选均由 L5 交 L3 独立评测后方可进入冻结与审批。</span>
-          <span class="mono" style="white-space: nowrap; flex-shrink: 0;">6 / 8</span>
+          <span class="mono" style="white-space: nowrap; flex-shrink: 0;">6 / 9</span>
         </div>
         <aside class="notes">
           系统按五层单向解耦：L5 管控迭代流程、题库锁版与人工审批；L4 提供出题与优化改写两类可插拔接口，默认使用内置生成、定向精简与 GEPA，也可接入外部插件，但只提案不自判；L3 独立执行预检、分项判卷、诊断与验收判定，并仅将调试题库诊断回传 L5 驱动下一轮改写；L2 与 L1 负责隔离执行与 Harbor / Docker 沙盒适配。
@@ -1273,23 +1273,30 @@
         </div>
 
         <div class="slide-footer page-only">
-          <span class="mono">7 / 8</span>
+          <span class="mono">7 / 9</span>
         </div>
         <aside class="notes">
           验收题库在改写期间独立保存，禁止改写流程访问或修改。系统输出独立补丁供审批，不直接修改原代码库。触发准确率同时考查应触发场景与不应触发场景，任务通过率依据预设检查规则判定。
         </aside>
       </section>
 
-      <!-- Slide 8: Automated Question Generation & Verification -->
+      <!-- Slide 8: 模块关系图 -->
+      <section aria-label="模块关系图" style="padding:0;background:white">
+        <img class="module-figure" alt="Skill RSI 模块关系图" width="1280" height="720" style="display:block;width:100%;height:100%;object-fit:contain;max-width:none;max-height:none;margin:0;border:0;box-shadow:none" src="data:image/svg+xml;base64,PHN2ZyB4bWw6c3BhY2U9InByZXNlcnZlIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxOTIwIiBoZWlnaHQ9IjEwODAiIHZpZXdCb3g9IjAgMCAxOTIwIDEwODAiIHJvbGU9ImltZyIgYXJpYS1sYWJlbGxlZGJ5PSJ0aXRsZSBkZXNjIj48dGl0bGUgaWQ9InRpdGxlIj5Ta2lsbCBSU0kg5qih5Z2X5YWz57O75Zu+PC90aXRsZT48ZGVzYyBpZD0iZGVzYyI+TG9vcCBB44CCTTEg5ZCRIE0yIOaPkOS6pCDkvJjljJbnm67moIfkuI7nuqbmnZ/jgILplIHniYjlpZHnuqbnu5HlrprkvJjljJbnm67moIfkuI7nuqbmnZ/vvIzlt6XkvZzmtYHmjInmnYPpmZDliIblj5HlvIDlj5Hpm4bkuI7nlZnlh7rpm4bjgIJNMiDor4TmtYvorr7orqHkuI7lh7rpopjnu4/kurrlt6XlrqHpopjplIHniYjlkI7kvpvlvIDlj5Hor4TmtYvkvb/nlKjjgIJNNCDor4rmlq3kuI7kvJjljJblnKjlvIDlj5Hpm4bkuIrov63ku6PvvIzlhrvnu5PlgJnpgInkuqTnu5kgTTUg54us56uL6aqM5pS25LiO5Lqk5LuY44CCTTMg6K+E5rWL5omn6KGM5LiO6K+E5Lu35o+Q5L6b5qCh5YeG44CB5byA5Y+R6K+E5rWL5ZKM55WZ5Ye66ZuG57uI6aqM77yM57uI6aqM57uT5p6c5LiN5Zue5rWB5LyY5YyW44CC6YeH55So5YmN6ZyA56ys5LqM5qyh5Lq65bel5a6h5qC444CC5Zu+56S65Li66YC76L6R6K6+6K6h77yM6Iux5paH5ZCN56ew5ZCr5bu66K6u5ZG95ZCN44CCPC9kZXNjPgo8cmVjdCB4PSIwIiB5PSIwIiB3aWR0aD0iMTkyMCIgaGVpZ2h0PSIxMDgwIiByeD0iMCIgZmlsbD0iI0ZGRkZGRiIgc3Ryb2tlPSJub25lIiBzdHJva2Utd2lkdGg9IjEuNSIvPgo8dGV4dCB4PSI1NiIgeT0iNzYiIHRleHQtYW5jaG9yPSJzdGFydCIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLEFyaWFsLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iNDciIGZvbnQtd2VpZ2h0PSI2MDAiIGZpbGw9IiMxNTE5MUUiPlNraWxsIFJTSTwvdGV4dD4KPHRleHQgeD0iMjc4IiB5PSI3NiIgdGV4dC1hbmNob3I9InN0YXJ0IiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSI0MiIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzE1MTkxRSI+5qih5Z2X5YWz57O75Zu+PC90ZXh0Pgo8dGV4dCB4PSIxODYyIiB5PSI3MyIgdGV4dC1hbmNob3I9ImVuZCIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjUiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiM0RTU1NUQiPkxvb3AgQSAgIC8gICDljZXkuKogU2tpbGwg5LyY5YyWPC90ZXh0Pgo8ZyBpZD0iTTEiPgo8cmVjdCB4PSIyNTQiIHk9IjExNCIgd2lkdGg9IjE2MDYiIGhlaWdodD0iODIiIHJ4PSIwIiBmaWxsPSIjRkZGRkZGIiBzdHJva2U9IiM1MDU3NUYiIHN0cm9rZS13aWR0aD0iMS45Ii8+Cjx0ZXh0IHg9IjI3OSIgeT0iMTY2IiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSxBcmlhbCxzYW5zLXNlcmlmIiBmb250LXNpemU9IjMyIiBmb250LXdlaWdodD0iNjAwIiBmaWxsPSIjMTUxOTFFIj5NMTwvdGV4dD4KPHRleHQgeD0iMzQ5IiB5PSIxNjYiIHRleHQtYW5jaG9yPSJzdGFydCIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMzMiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMxNTE5MUUiPuS8mOWMluebruagh+euoeeQhjwvdGV4dD4KPHRleHQgeD0iNjIzIiB5PSIxNjQiIHRleHQtYW5jaG9yPSJzdGFydCIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLEFyaWFsLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjQiIGZvbnQtd2VpZ2h0PSI2MDAiIGZpbGw9IiM0RTU1NUQiPk9iamVjdGl2ZU1hbmFnZXI8L3RleHQ+CjxwYXRoIGQ9Ik05MzAgMTMzTDkzMCAxNzciIHN0cm9rZT0iI0IxQjZCQyIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgZmlsbD0ibm9uZSIgLz4KPHRleHQgeD0iOTgwIiB5PSIxNjQiIHRleHQtYW5jaG9yPSJzdGFydCIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjQiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiMzMzM5NDEiPuaYjuehruS8mOWMluebruagh+OAgeW/hemhu+S/neeVmeeahOiDveWKm+S4jua1geeoi++8jOS7peWPiuWFgeiuuOS/ruaUueeahOiMg+WbtOOAgjwvdGV4dD4KPC9nPgo8cGF0aCBkPSJNNjEyIDE5Nkw2MTIgMjU3IiBzdHJva2U9IiMzMzM5NDEiIHN0cm9rZS13aWR0aD0iMi40IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGZpbGw9Im5vbmUiIC8+CjxwYXRoIGQ9Ik02MTIgMjY3bC04IC0xNGgxNloiIHN0cm9rZT0iIzMzMzk0MSIgc3Ryb2tlLXdpZHRoPSIwLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgZmlsbD0iIzMzMzk0MSIgLz4KPHRleHQgeD0iNjM1IiB5PSIyNDEiIHRleHQtYW5jaG9yPSJzdGFydCIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjIiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiMxRDIyMjciPuS8mOWMluebruagh+S4jue6puadnzwvdGV4dD4KPGcgaWQ9Ik0yIj4KPHJlY3QgeD0iMjU0IiB5PSIyNzAiIHdpZHRoPSI3MTYiIGhlaWdodD0iMjU0IiByeD0iMCIgZmlsbD0iI0ZGRkZGRiIgc3Ryb2tlPSIjNTA1NzVGIiBzdHJva2Utd2lkdGg9IjEuOSIvPgo8dGV4dCB4PSIyNzkiIHk9IjMxNCIgdGV4dC1hbmNob3I9InN0YXJ0IiBmb250LWZhbWlseT0iU2Vnb2UgVUksQXJpYWwsc2Fucy1zZXJpZiIgZm9udC1zaXplPSIzMiIgZm9udC13ZWlnaHQ9IjYwMCIgZmlsbD0iIzE1MTkxRSI+TTI8L3RleHQ+Cjx0ZXh0IHg9IjM0OSIgeT0iMzE0IiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjMzIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMTUxOTFFIj7or4TmtYvorr7orqHkuI7lh7rpopg8L3RleHQ+CjxwYXRoIGQ9Ik0yNzggMzM1TDk0NiAzMzUiIHN0cm9rZT0iI0IxQjZCQyIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgZmlsbD0ibm9uZSIgLz4KPHRleHQgeD0iOTQ1IiB5PSIzMTIiIHRleHQtYW5jaG9yPSJlbmQiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIyIiBmb250LXdlaWdodD0iNDAwIiBmaWxsPSIjMzMzOTQxIj7liLblrpror4TmtYvmlrnmoYg8L3RleHQ+Cjx0ZXh0IHg9IjI3OSIgeT0iMzc5IiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIyIiBmb250LXdlaWdodD0iNDAwIiBmaWxsPSIjMUQyMjI3Ij7or4TmtYvop4TliJI8L3RleHQ+Cjx0ZXh0IHg9IjM4OSIgeT0iMzc5IiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSxBcmlhbCxzYW5zLXNlcmlmIiBmb250LXNpemU9IjIwIiBmb250LXdlaWdodD0iNjAwIiBmaWxsPSIjNEU1NTVEIj5Bc3Nlc3NtZW50UGxhbm5lcjwvdGV4dD4KPHRleHQgeD0iMjc5IiB5PSI0MzEiIHRleHQtYW5jaG9yPSJzdGFydCIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjIiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiMxRDIyMjciPumimOa6kOaOpeWFpTwvdGV4dD4KPHRleHQgeD0iMzg5IiB5PSI0MzEiIHRleHQtYW5jaG9yPSJzdGFydCIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLEFyaWFsLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjAiIGZvbnQtd2VpZ2h0PSI2MDAiIGZpbGw9IiM0RTU1NUQiPlRhc2tQcm92aWRlcjwvdGV4dD4KPHRleHQgeD0iMjc5IiB5PSI0ODMiIHRleHQtYW5jaG9yPSJzdGFydCIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjIiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiMxRDIyMjciPuS7u+WKoeaehOW7ujwvdGV4dD4KPHRleHQgeD0iMzg5IiB5PSI0ODMiIHRleHQtYW5jaG9yPSJzdGFydCIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLEFyaWFsLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjAiIGZvbnQtd2VpZ2h0PSI2MDAiIGZpbGw9IiM0RTU1NUQiPlRhc2tCdWlsZGVyPC90ZXh0Pgo8dGV4dCB4PSI2NDMiIHk9IjM3OSIgdGV4dC1hbmNob3I9InN0YXJ0IiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMiIgZm9udC13ZWlnaHQ9IjQwMCIgZmlsbD0iIzFEMjIyNyI+5Yik5o2u57uR5a6aPC90ZXh0Pgo8dGV4dCB4PSI3NTMiIHk9IjM3OSIgdGV4dC1hbmNob3I9InN0YXJ0IiBmb250LWZhbWlseT0iU2Vnb2UgVUksQXJpYWwsc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMCIgZm9udC13ZWlnaHQ9IjYwMCIgZmlsbD0iIzRFNTU1RCI+R3JhZGVyQmluZGVyPC90ZXh0Pgo8dGV4dCB4PSI2NDMiIHk9IjQzMSIgdGV4dC1hbmNob3I9InN0YXJ0IiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMiIgZm9udC13ZWlnaHQ9IjQwMCIgZmlsbD0iIzFEMjIyNyI+6aKY6ZuG5p6E5bu6PC90ZXh0Pgo8dGV4dCB4PSI3NTMiIHk9IjQzMSIgdGV4dC1hbmNob3I9InN0YXJ0IiBmb250LWZhbWlseT0iU2Vnb2UgVUksQXJpYWwsc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMCIgZm9udC13ZWlnaHQ9IjYwMCIgZmlsbD0iIzRFNTU1RCI+RGF0YXNldEJ1aWxkZXI8L3RleHQ+CjwvZz4KPHBhdGggZD0iTTYxMiA1MjRMNjEyIDU5OCIgc3Ryb2tlPSIjMzMzOTQxIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBmaWxsPSJub25lIiAvPgo8cGF0aCBkPSJNNjEyIDYwOGwtOCAtMTRoMTZaIiBzdHJva2U9IiMzMzM5NDEiIHN0cm9rZS13aWR0aD0iMC41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGZpbGw9IiMzMzM5NDEiIC8+Cjx0ZXh0IHg9IjYzNSIgeT0iNTc1LjUiIHRleHQtYW5jaG9yPSJzdGFydCIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjIiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiMxRDIyMjciPumUgeWumuinhOWImeS4juW8gOWPkembhjwvdGV4dD4KPGcgaWQ9Ik00Ij4KPHJlY3QgeD0iMjU0IiB5PSI2MTEiIHdpZHRoPSI3MTYiIGhlaWdodD0iMTc0IiByeD0iMCIgZmlsbD0iI0ZGRkZGRiIgc3Ryb2tlPSIjNTA1NzVGIiBzdHJva2Utd2lkdGg9IjEuOSIvPgo8dGV4dCB4PSIyNzkiIHk9IjY1NSIgdGV4dC1hbmNob3I9InN0YXJ0IiBmb250LWZhbWlseT0iU2Vnb2UgVUksQXJpYWwsc2Fucy1zZXJpZiIgZm9udC1zaXplPSIzMiIgZm9udC13ZWlnaHQ9IjYwMCIgZmlsbD0iIzE1MTkxRSI+TTQ8L3RleHQ+Cjx0ZXh0IHg9IjM0OSIgeT0iNjU1IiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjMzIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMTUxOTFFIj7or4rmlq3kuI7kvJjljJY8L3RleHQ+CjxwYXRoIGQ9Ik0yNzggNjc2TDk0NiA2NzYiIHN0cm9rZT0iI0IxQjZCQyIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgZmlsbD0ibm9uZSIgLz4KPHRleHQgeD0iOTQ1IiB5PSI2NTMiIHRleHQtYW5jaG9yPSJlbmQiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIyIiBmb250LXdlaWdodD0iNDAwIiBmaWxsPSIjMzMzOTQxIj7lvIDlj5Hpm4bov63ku6M8L3RleHQ+Cjx0ZXh0IHg9IjM5MCIgeT0iNzIzIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyNCIgZm9udC13ZWlnaHQ9IjQwMCIgZmlsbD0iIzFEMjIyNyI+5LyY5YyW5YiG5p6QPC90ZXh0Pgo8dGV4dCB4PSIzOTAiIHk9Ijc1NiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLEFyaWFsLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjEiIGZvbnQtd2VpZ2h0PSI2MDAiIGZpbGw9IiM0RTU1NUQiPk9wdGltaXphdGlvbkFuYWx5emVyPC90ZXh0Pgo8dGV4dCB4PSI2MjAiIHk9IjcyMyIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjQiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiMxRDIyMjciPuetlueVpeS8mOWMljwvdGV4dD4KPHRleHQgeD0iNjIwIiB5PSI3NTYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSxBcmlhbCxzYW5zLXNlcmlmIiBmb250LXNpemU9IjIxIiBmb250LXdlaWdodD0iNjAwIiBmaWxsPSIjNEU1NTVEIj5Ta2lsbE9wdGltaXplcjwvdGV4dD4KPHRleHQgeD0iODQ1IiB5PSI3MjMiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjI0IiBmb250LXdlaWdodD0iNDAwIiBmaWxsPSIjMUQyMjI3Ij7lrp7pqoznrqHnkIY8L3RleHQ+Cjx0ZXh0IHg9Ijg0NSIgeT0iNzU2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iU2Vnb2UgVUksQXJpYWwsc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMSIgZm9udC13ZWlnaHQ9IjYwMCIgZmlsbD0iIzRFNTU1RCI+RXhwZXJpbWVudE1hbmFnZXI8L3RleHQ+CjwvZz4KPHBhdGggZD0iTTYxMiA3ODVMNjEyIDg1NyIgc3Ryb2tlPSIjMzMzOTQxIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBmaWxsPSJub25lIiAvPgo8cGF0aCBkPSJNNjEyIDg2N2wtOCAtMTRoMTZaIiBzdHJva2U9IiMzMzM5NDEiIHN0cm9rZS13aWR0aD0iMC41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGZpbGw9IiMzMzM5NDEiIC8+Cjx0ZXh0IHg9IjYzNSIgeT0iODM1LjUiIHRleHQtYW5jaG9yPSJzdGFydCIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjIiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiMxRDIyMjciPuWGu+e7k+WAmemAiTwvdGV4dD4KPHRleHQgeD0iNTg0IiB5PSI4MzYiIHRleHQtYW5jaG9yPSJlbmQiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIyIiBmb250LXdlaWdodD0iNDAwIiBmaWxsPSIjMzMzOTQxIj7lrozmlbTlvIDlj5HlpI3moLjpgJrov4c8L3RleHQ+CjxnIGlkPSJNNSI+CjxyZWN0IHg9IjI1NCIgeT0iODcwIiB3aWR0aD0iNzE2IiBoZWlnaHQ9IjE3MyIgcng9IjAiIGZpbGw9IiNGRkZGRkYiIHN0cm9rZT0iIzUwNTc1RiIgc3Ryb2tlLXdpZHRoPSIxLjkiLz4KPHRleHQgeD0iMjc5IiB5PSI5MTQiIHRleHQtYW5jaG9yPSJzdGFydCIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLEFyaWFsLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMzIiIGZvbnQtd2VpZ2h0PSI2MDAiIGZpbGw9IiMxNTE5MUUiPk01PC90ZXh0Pgo8dGV4dCB4PSIzNDkiIHk9IjkxNCIgdGV4dC1hbmNob3I9InN0YXJ0IiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIzMyIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzE1MTkxRSI+54us56uL6aqM5pS25LiO5Lqk5LuYPC90ZXh0Pgo8cGF0aCBkPSJNMjc4IDkzNUw5NDYgOTM1IiBzdHJva2U9IiNCMUI2QkMiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGZpbGw9Im5vbmUiIC8+Cjx0ZXh0IHg9Ijk0NSIgeT0iOTEyIiB0ZXh0LWFuY2hvcj0iZW5kIiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMiIgZm9udC13ZWlnaHQ9IjQwMCIgZmlsbD0iIzMzMzk0MSI+5Ye65YW36aqM5pS25oql5ZGKPC90ZXh0Pgo8dGV4dCB4PSIzOTciIHk9Ijk4MiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjQiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiMxRDIyMjciPueLrOeri+mqjOaUtjwvdGV4dD4KPHRleHQgeD0iMzk3IiB5PSIxMDE1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iU2Vnb2UgVUksQXJpYWwsc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMSIgZm9udC13ZWlnaHQ9IjYwMCIgZmlsbD0iIzRFNTU1RCI+QWNjZXB0YW5jZU1hbmFnZXI8L3RleHQ+Cjx0ZXh0IHg9IjgyNyIgeT0iOTgyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyNCIgZm9udC13ZWlnaHQ9IjQwMCIgZmlsbD0iIzFEMjIyNyI+5Lqk5LuY566h55CGPC90ZXh0Pgo8dGV4dCB4PSI4MjciIHk9IjEwMTUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSxBcmlhbCxzYW5zLXNlcmlmIiBmb250LXNpemU9IjIxIiBmb250LXdlaWdodD0iNjAwIiBmaWxsPSIjNEU1NTVEIj5EZWxpdmVyeU1hbmFnZXI8L3RleHQ+Cjx0ZXh0IHg9IjYxMiIgeT0iOTc4IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMiIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzFEMjIyNyI+5Lq65a6hIDI8L3RleHQ+CjxwYXRoIGQ9Ik01MTkgOTkxTDY5MyA5OTEiIHN0cm9rZT0iIzMzMzk0MSIgc3Ryb2tlLXdpZHRoPSIyLjYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgZmlsbD0ibm9uZSIgLz4KPHBhdGggZD0iTTcwMyA5OTFsLTE1IC04djE2WiIgc3Ryb2tlPSIjMzMzOTQxIiBzdHJva2Utd2lkdGg9IjAuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBmaWxsPSIjMzMzOTQxIiAvPgo8dGV4dCB4PSI2MTIiIHk9IjEwMjEiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIxIiBmb250LXdlaWdodD0iNDAwIiBmaWxsPSIjMUQyMjI3Ij7mibnlh4bph4fnlKg8L3RleHQ+CjwvZz4KPHBhdGggZD0iTTYxMiA1NjhINzlWOTU1SDI0MiIgc3Ryb2tlPSIjMzMzOTQxIiBzdHJva2Utd2lkdGg9IjIuNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBmaWxsPSJub25lIiAvPgo8cmVjdCB4PSIzNjMiIHk9IjU0OCIgd2lkdGg9IjIzMiIgaGVpZ2h0PSIzOSIgcng9IjAiIGZpbGw9IiNGRkZGRkYiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIxLjUiLz4KPHRleHQgeD0iNTg0IiB5PSI1NzYiIHRleHQtYW5jaG9yPSJlbmQiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIzIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMTUxOTFFIj7kurrlrqEgMSAgIOWuoemimOW5tumUgeeJiDwvdGV4dD4KPHBhdGggZD0iTTIyNSA5NTVMMjQxIDk1NSIgc3Ryb2tlPSIjMzMzOTQxIiBzdHJva2Utd2lkdGg9IjIuNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBmaWxsPSJub25lIiAvPgo8cGF0aCBkPSJNMjUxIDk1NWwtMTUgLTh2MTZaIiBzdHJva2U9IiMzMzM5NDEiIHN0cm9rZS13aWR0aD0iMC41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGZpbGw9IiMzMzM5NDEiIC8+CjxyZWN0IHg9IjU1IiB5PSI2NDgiIHdpZHRoPSIxNjAiIGhlaWdodD0iMTMwIiByeD0iMCIgZmlsbD0iI0ZGRkZGRiIgc3Ryb2tlPSJub25lIiBzdHJva2Utd2lkdGg9IjEuNSIvPgo8dGV4dCB4PSI1NiIgeT0iNjgwIiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIzIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMUQyMjI3Ij7plIHniYjlpZHnuqY8L3RleHQ+Cjx0ZXh0IHg9IjU2IiB5PSI3MTciIHRleHQtYW5jaG9yPSJzdGFydCIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjMiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMxRDIyMjciPueVmeWHuumbhjwvdGV4dD4KPHRleHQgeD0iNTYiIHk9Ijc1NiIgdGV4dC1hbmNob3I9InN0YXJ0IiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMSIgZm9udC13ZWlnaHQ9IjQwMCIgZmlsbD0iIzRFNTU1RCI+5LuF5L6b54us56uL57uI6aqMPC90ZXh0Pgo8ZyBpZD0iTTMiPgo8cmVjdCB4PSIxMzIwIiB5PSIyNzAiIHdpZHRoPSI1NDAiIGhlaWdodD0iNzczIiByeD0iMCIgZmlsbD0iI0ZGRkZGRiIgc3Ryb2tlPSIjNTA1NzVGIiBzdHJva2Utd2lkdGg9IjEuOSIvPgo8dGV4dCB4PSIxMzQ5IiB5PSIzMTciIHRleHQtYW5jaG9yPSJzdGFydCIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLEFyaWFsLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMzIiIGZvbnQtd2VpZ2h0PSI2MDAiIGZpbGw9IiMxNTE5MUUiPk0zPC90ZXh0Pgo8dGV4dCB4PSIxNDE5IiB5PSIzMTciIHRleHQtYW5jaG9yPSJzdGFydCIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMzMiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMxNTE5MUUiPuivhOa1i+aJp+ihjOS4juivhOS7tzwvdGV4dD4KPHBhdGggZD0iTTEzNDkgMzM5TDE4MzEgMzM5IiBzdHJva2U9IiNCMUI2QkMiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGZpbGw9Im5vbmUiIC8+Cjx0ZXh0IHg9IjEzNTAiIHk9IjM5MCIgdGV4dC1hbmNob3I9InN0YXJ0IiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyNSIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzE1MTkxRSI+6K+E5rWL5omn6KGMPC90ZXh0Pgo8dGV4dCB4PSIxODMwIiB5PSIzOTAiIHRleHQtYW5jaG9yPSJlbmQiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSxBcmlhbCxzYW5zLXNlcmlmIiBmb250LXNpemU9IjIyIiBmb250LXdlaWdodD0iNjAwIiBmaWxsPSIjNEU1NTVEIj5UcmlhbFJ1bm5lcjwvdGV4dD4KPHRleHQgeD0iMTM1MCIgeT0iNDMyIiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIyIiBmb250LXdlaWdodD0iNDAwIiBmaWxsPSIjMzMzOTQxIj7ov5DooYzku7vliqHvvIzkv53lrZjmj5DkuqTjgIHovajov7nlkoznlKjph4/jgII8L3RleHQ+Cjx0ZXh0IHg9IjEzNTAiIHk9IjUxMCIgdGV4dC1hbmNob3I9InN0YXJ0IiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyNSIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzE1MTkxRSI+54us56uL5Yik5Y23PC90ZXh0Pgo8dGV4dCB4PSIxODMwIiB5PSI1MTAiIHRleHQtYW5jaG9yPSJlbmQiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSxBcmlhbCxzYW5zLXNlcmlmIiBmb250LXNpemU9IjIyIiBmb250LXdlaWdodD0iNjAwIiBmaWxsPSIjNEU1NTVEIj5HcmFkZXI8L3RleHQ+Cjx0ZXh0IHg9IjEzNTAiIHk9IjU1MiIgdGV4dC1hbmNob3I9InN0YXJ0IiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMiIgZm9udC13ZWlnaHQ9IjQwMCIgZmlsbD0iIzMzMzk0MSI+5L6d5o2u5qOA5p+l6aG55ZKM5omn6KGM6K+B5o2u6YCQ6aG55Yik5a6a44CCPC90ZXh0Pgo8dGV4dCB4PSIxMzUwIiB5PSI2MzAiIHRleHQtYW5jaG9yPSJzdGFydCIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjUiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMxNTE5MUUiPueLrOeri+agoeWHhjwvdGV4dD4KPHRleHQgeD0iMTgzMCIgeT0iNjMwIiB0ZXh0LWFuY2hvcj0iZW5kIiBmb250LWZhbWlseT0iU2Vnb2UgVUksQXJpYWwsc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMiIgZm9udC13ZWlnaHQ9IjYwMCIgZmlsbD0iIzRFNTU1RCI+Q2FsaWJyYXRvcjwvdGV4dD4KPHRleHQgeD0iMTM1MCIgeT0iNjcyIiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIyIiBmb250LXdlaWdodD0iNDAwIiBmaWxsPSIjMzMzOTQxIj7nlKjlr7nnhafmoLfmnKzmo4DpqozliKTmja7og73lkKbor4bliKvplJnor6/jgII8L3RleHQ+Cjx0ZXh0IHg9IjEzNTAiIHk9Ijc1MCIgdGV4dC1hbmNob3I9InN0YXJ0IiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyNSIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzE1MTkxRSI+5oyH5qCH6K6h6YePPC90ZXh0Pgo8dGV4dCB4PSIxODMwIiB5PSI3NTAiIHRleHQtYW5jaG9yPSJlbmQiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSxBcmlhbCxzYW5zLXNlcmlmIiBmb250LXNpemU9IjIyIiBmb250LXdlaWdodD0iNjAwIiBmaWxsPSIjNEU1NTVEIj5NZXRyaWNzRW5naW5lPC90ZXh0Pgo8dGV4dCB4PSIxMzUwIiB5PSI3OTIiIHRleHQtYW5jaG9yPSJzdGFydCIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjIiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiMzMzM5NDEiPuaxh+aAu+WNleS4queJiOacrOeahOiDveWKm+ihqOeOsOS4juaJp+ihjOW8gOmUgOOAgjwvdGV4dD4KPHRleHQgeD0iMTM1MCIgeT0iODcwIiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjI1IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMTUxOTFFIj7niYjmnKzmr5TovoM8L3RleHQ+Cjx0ZXh0IHg9IjE4MzAiIHk9Ijg3MCIgdGV4dC1hbmNob3I9ImVuZCIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLEFyaWFsLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjIiIGZvbnQtd2VpZ2h0PSI2MDAiIGZpbGw9IiM0RTU1NUQiPlZlcnNpb25Db21wYXJhdG9yPC90ZXh0Pgo8dGV4dCB4PSIxMzUwIiB5PSI5MTIiIHRleHQtYW5jaG9yPSJzdGFydCIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjIiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiMzMzM5NDEiPuaMiemUgeWumuinhOWImeavlOi+g+S4pOS4queJiOacrOeahOiDveWKm+S4juW8gOmUgOOAgjwvdGV4dD4KPHBhdGggZD0iTTEzNDkgOTYyTDE4MzEgOTYyIiBzdHJva2U9IiNCMUI2QkMiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGZpbGw9Im5vbmUiIC8+Cjx0ZXh0IHg9IjE1OTAiIHk9IjEwMTEiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIzIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMUQyMjI3Ij7lvIDlj5Hpm4bkuI7nlZnlh7rpm4bpmpTnprs8L3RleHQ+CjwvZz4KPHRleHQgeD0iMTE0NSIgeT0iMzMxIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyNCIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzE1MTkxRSI+6aKY55uu5qCh5YeGPC90ZXh0Pgo8dGV4dCB4PSIxMTQ1IiB5PSIzODAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIyIiBmb250LXdlaWdodD0iNDAwIiBmaWxsPSIjMzMzOTQxIj7or4TmtYvku7vliqHkuI7liKTmja48L3RleHQ+CjxwYXRoIGQ9Ik05NzAgMzk1TDEzMDYgMzk1IiBzdHJva2U9IiMzMzM5NDEiIHN0cm9rZS13aWR0aD0iMi42IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGZpbGw9Im5vbmUiIC8+CjxwYXRoIGQ9Ik0xMzE2IDM5NWwtMTUgLTh2MTZaIiBzdHJva2U9IiMzMzM5NDEiIHN0cm9rZS13aWR0aD0iMC41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGZpbGw9IiMzMzM5NDEiIC8+CjxwYXRoIGQ9Ik05ODEgNDUxTDEzMjAgNDUxIiBzdHJva2U9IiMzMzM5NDEiIHN0cm9rZS13aWR0aD0iMi42IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGZpbGw9Im5vbmUiIC8+CjxwYXRoIGQ9Ik05NzQgNDUxbDE1IC04djE2WiIgc3Ryb2tlPSIjMzMzOTQxIiBzdHJva2Utd2lkdGg9IjAuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBmaWxsPSIjMzMzOTQxIiAvPgo8dGV4dCB4PSIxMTQ1IiB5PSI0MzYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIyIiBmb250LXdlaWdodD0iNDAwIiBmaWxsPSIjMzMzOTQxIj7moKHlh4bnu5PmnpzkuI7opobnm5bnvLrlj6M8L3RleHQ+Cjx0ZXh0IHg9IjExNDUiIHk9IjYzMSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjQiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMxNTE5MUUiPuW7uueri+Wfuue6v+S4juW8gOWPkeWkjea1izwvdGV4dD4KPHRleHQgeD0iMTE0NSIgeT0iNjgwIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMiIgZm9udC13ZWlnaHQ9IjQwMCIgZmlsbD0iIzMzMzk0MSI+5Y6f54mI5LiO5YCZ6YCJ54mI5pysPC90ZXh0Pgo8cGF0aCBkPSJNOTcwIDY5NUwxMzA2IDY5NSIgc3Ryb2tlPSIjMzMzOTQxIiBzdHJva2Utd2lkdGg9IjIuNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBmaWxsPSJub25lIiAvPgo8cGF0aCBkPSJNMTMxNiA2OTVsLTE1IC04djE2WiIgc3Ryb2tlPSIjMzMzOTQxIiBzdHJva2Utd2lkdGg9IjAuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBmaWxsPSIjMzMzOTQxIiAvPgo8cGF0aCBkPSJNOTgxIDc1MUwxMzIwIDc1MSIgc3Ryb2tlPSIjMzMzOTQxIiBzdHJva2Utd2lkdGg9IjIuNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBmaWxsPSJub25lIiAvPgo8cGF0aCBkPSJNOTc0IDc1MWwxNSAtOHYxNloiIHN0cm9rZT0iIzMzMzk0MSIgc3Ryb2tlLXdpZHRoPSIwLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgZmlsbD0iIzMzMzk0MSIgLz4KPHRleHQgeD0iMTE0NSIgeT0iNzM2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMiIgZm9udC13ZWlnaHQ9IjQwMCIgZmlsbD0iIzMzMzk0MSI+5ZCE54mI5pys6KGo546w5LiO5byA6ZSA5beu5byCPC90ZXh0Pgo8dGV4dCB4PSIxMTQ1IiB5PSI4OTIiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjI0IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMTUxOTFFIj7ni6znq4vnu4jpqow8L3RleHQ+Cjx0ZXh0IHg9IjExNDUiIHk9Ijk0MSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjIiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiMzMzM5NDEiPuWOn+eJiOS4juWGu+e7k+WAmemAiTwvdGV4dD4KPHBhdGggZD0iTTk3MCA5NTZMMTMwNiA5NTYiIHN0cm9rZT0iIzMzMzk0MSIgc3Ryb2tlLXdpZHRoPSIyLjYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgZmlsbD0ibm9uZSIgLz4KPHBhdGggZD0iTTEzMTYgOTU2bC0xNSAtOHYxNloiIHN0cm9rZT0iIzMzMzk0MSIgc3Ryb2tlLXdpZHRoPSIwLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgZmlsbD0iIzMzMzk0MSIgLz4KPHBhdGggZD0iTTk4MSAxMDEyTDEzMjAgMTAxMiIgc3Ryb2tlPSIjMzMzOTQxIiBzdHJva2Utd2lkdGg9IjIuNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBmaWxsPSJub25lIiAvPgo8cGF0aCBkPSJNOTc0IDEwMTJsMTUgLTh2MTZaIiBzdHJva2U9IiMzMzM5NDEiIHN0cm9rZS13aWR0aD0iMC41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGZpbGw9IiMzMzM5NDEiIC8+Cjx0ZXh0IHg9IjExNDUiIHk9Ijk5NyIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjIiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiMzMzM5NDEiPueVmeWHuumbhuivhOa1i+S4juavlOi+g+e7k+aenDwvdGV4dD4KPC9zdmc+Cg==">
+        <div class="slide-footer page-only" style="position:absolute;right:54px;bottom:3px;padding:0;margin:0"><span class="mono">8 / 9</span></div>
+        <aside class="notes">出题阶段校准判据。开发阶段用原版建立基线，再逐轮复测候选。最终验收只使用冻结版本和隔离的留出集。</aside>
+      </section>
+
+      <!-- Slide 9: Automated Question Generation & Verification -->
       <section>
         <div class="slide-header">
           <h2 class="slide-title">自动化出题</h2>
-          <div class="slide-subtitle">依据 Skill 规范自动构建调试与验收题集，经自动化有效性校验与人工审定锁版后投入评测。</div>
+          <div class="slide-subtitle">依据 Skill 规范自动构建调试与验收题集，经自动校验与人工审定锁版后投入评测。</div>
         </div>
 
-        <div class="slide-body" style="justify-content: center; gap: 16px;">
-          <!-- Top: 4-Stage Flow (uniform 1.1px editorial borders, no top accent strips) -->
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1168 148" width="100%" height="146" role="img" aria-labelledby="slide8-generation-diagram" style="font-family:var(--font-sans);">
+        <div class="slide-body" style="justify-content: center; gap: 20px;">
+          <!-- Top: Compact 4-Stage Flow (uniform 1.1px borders, no duplication with bottom details) -->
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1168 106" width="100%" height="104" role="img" aria-labelledby="slide8-generation-diagram" style="font-family:var(--font-sans);">
             <title id="slide8-generation-diagram">自动化出题、有效性校验与人工审定锁版流程</title>
             <defs>
               <marker id="g-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
@@ -1298,54 +1305,42 @@
             </defs>
 
             <!-- Stage 01 -->
-            <rect x="0" y="3" width="268" height="142" rx="2" fill="#FAF9F6" stroke="#C7C0B2" stroke-width="1.1"/>
-            <text x="16" y="25" fill="#71717A" font-size="11.2" font-weight="700" font-family="JetBrains Mono">01</text>
-            <text x="252" y="25" text-anchor="end" fill="#52525B" font-size="11.5" font-weight="700">出题依据</text>
-            <text x="16" y="50" fill="#18181B" font-size="14.5" font-weight="700">多维输入与条款拆解</text>
-            <line x1="16" y1="61" x2="252" y2="61" stroke="#EAE5DA" stroke-width="1"/>
-            <text x="16" y="82" fill="#52525B" font-size="11.6">· 扫描主文档、参考资料与配套脚本</text>
-            <text x="16" y="104" fill="#52525B" font-size="11.6">· 拆解路由、校验、确认与交付条款</text>
-            <text x="16" y="126" fill="#52525B" font-size="11.6">· 结合技能类型、评测档位与必留词</text>
+            <rect x="0" y="3" width="268" height="100" rx="2" fill="#FAF9F6" stroke="#C7C0B2" stroke-width="1.1"/>
+            <text x="16" y="26" fill="#71717A" font-size="11.2" font-weight="700" font-family="JetBrains Mono">01</text>
+            <text x="252" y="26" text-anchor="end" fill="#52525B" font-size="11.5" font-weight="700">出题依据</text>
+            <text x="16" y="54" fill="#18181B" font-size="14.5" font-weight="700">拆解规范与配置</text>
+            <text x="16" y="81" fill="#52525B" font-size="11.8">主文档/参考/脚本、档位与必留红线</text>
 
-            <line x1="273" y1="74" x2="295" y2="74" stroke="#1E3A8A" stroke-width="1.6" marker-end="url(#g-blue)"/>
+            <line x1="273" y1="53" x2="295" y2="53" stroke="#1E3A8A" stroke-width="1.6" marker-end="url(#g-blue)"/>
 
             <!-- Stage 02 -->
-            <rect x="300" y="3" width="268" height="142" rx="2" fill="#FAF9F6" stroke="#C7C0B2" stroke-width="1.1"/>
-            <text x="316" y="25" fill="#15803D" font-size="11.2" font-weight="700" font-family="JetBrains Mono">02</text>
-            <text x="552" y="25" text-anchor="end" fill="#15803D" font-size="11.5" font-weight="700">出题</text>
-            <text x="316" y="50" fill="#15803D" font-size="14.5" font-weight="700">模型生成与工具扩展</text>
-            <line x1="316" y1="61" x2="552" y2="61" stroke="#EAE5DA" stroke-width="1"/>
-            <text x="316" y="82" fill="#52525B" font-size="11.6">· 按条款与档位生成调试与验收草案</text>
-            <text x="316" y="104" fill="#52525B" font-size="11.6">· 同步产出触发题、执行题与判卷脚本</text>
-            <text x="316" y="126" fill="#52525B" font-size="11.6">· 预留标准接口接入外部出题工具</text>
+            <rect x="300" y="3" width="268" height="100" rx="2" fill="#FAF9F6" stroke="#C7C0B2" stroke-width="1.1"/>
+            <text x="316" y="26" fill="#15803D" font-size="11.2" font-weight="700" font-family="JetBrains Mono">02</text>
+            <text x="552" y="26" text-anchor="end" fill="#15803D" font-size="11.5" font-weight="700">出题</text>
+            <text x="316" y="54" fill="#15803D" font-size="14.5" font-weight="700">模型与插件生成</text>
+            <text x="316" y="81" fill="#52525B" font-size="11.8">产出两套草案，预留外部出题接口</text>
 
-            <line x1="573" y1="74" x2="595" y2="74" stroke="#1E3A8A" stroke-width="1.6" marker-end="url(#g-blue)"/>
+            <line x1="573" y1="53" x2="595" y2="53" stroke="#1E3A8A" stroke-width="1.6" marker-end="url(#g-blue)"/>
 
             <!-- Stage 03 -->
-            <rect x="600" y="3" width="268" height="142" rx="2" fill="#FAF9F6" stroke="#C7C0B2" stroke-width="1.1"/>
-            <text x="616" y="25" fill="#1E3A8A" font-size="11.2" font-weight="700" font-family="JetBrains Mono">03</text>
-            <text x="852" y="25" text-anchor="end" fill="#1E3A8A" font-size="11.5" font-weight="700">自动验题</text>
-            <text x="616" y="50" fill="#1E3A8A" font-size="14.5" font-weight="700">有效性前置校验</text>
-            <line x1="616" y1="61" x2="852" y2="61" stroke="#EAE5DA" stroke-width="1"/>
-            <text x="616" y="82" fill="#52525B" font-size="11.6">· 核查目录完整、去重与名称隔离</text>
-            <text x="616" y="104" fill="#52525B" font-size="11.6">· 校验调试与验收任务族无重叠</text>
-            <text x="616" y="126" fill="#52525B" font-size="11.6">· 三类基准用例验证判卷无漏误判</text>
+            <rect x="600" y="3" width="268" height="100" rx="2" fill="#FAF9F6" stroke="#C7C0B2" stroke-width="1.1"/>
+            <text x="616" y="26" fill="#1E3A8A" font-size="11.2" font-weight="700" font-family="JetBrains Mono">03</text>
+            <text x="852" y="26" text-anchor="end" fill="#1E3A8A" font-size="11.5" font-weight="700">自动验题</text>
+            <text x="616" y="54" fill="#1E3A8A" font-size="14.5" font-weight="700">前置有效性校验</text>
+            <text x="616" y="81" fill="#52525B" font-size="11.8">静态检查 + 容器基准用例反验脚本</text>
 
-            <line x1="873" y1="74" x2="895" y2="74" stroke="#1E3A8A" stroke-width="1.6" marker-end="url(#g-blue)"/>
+            <line x1="873" y1="53" x2="895" y2="53" stroke="#1E3A8A" stroke-width="1.6" marker-end="url(#g-blue)"/>
 
             <!-- Stage 04 -->
-            <rect x="900" y="3" width="268" height="142" rx="2" fill="#FBF4EA" stroke="#D6B28D" stroke-width="1.2"/>
-            <text x="916" y="25" fill="#B45309" font-size="11.2" font-weight="700" font-family="JetBrains Mono">04</text>
-            <text x="1152" y="25" text-anchor="end" fill="#B45309" font-size="11.5" font-weight="700">人工审题</text>
-            <text x="916" y="50" fill="#B45309" font-size="14.5" font-weight="700">审定与锁版封存</text>
-            <line x1="916" y1="61" x2="1152" y2="61" stroke="#E8D8C3" stroke-width="1"/>
-            <text x="916" y="82" fill="#18181B" font-size="11.6">· 复核条款覆盖与验收场景独立性</text>
-            <text x="916" y="104" fill="#52525B" font-size="11.6">· 核查判据验真实结果非关键词</text>
-            <text x="916" y="126" fill="#52525B" font-size="11.6">· 补齐违规样本与要点后锁版封存</text>
+            <rect x="900" y="3" width="268" height="100" rx="2" fill="#FBF4EA" stroke="#D6B28D" stroke-width="1.2"/>
+            <text x="916" y="26" fill="#B45309" font-size="11.2" font-weight="700" font-family="JetBrains Mono">04</text>
+            <text x="1152" y="26" text-anchor="end" fill="#B45309" font-size="11.5" font-weight="700">人工审题</text>
+            <text x="916" y="54" fill="#B45309" font-size="14.5" font-weight="700">审定与锁版封存</text>
+            <text x="916" y="81" fill="#52525B" font-size="11.8">核查覆盖与判据后封存验收题集</text>
           </svg>
 
           <!-- Bottom: Typical Dataset Structure (Left) + Auto-Verify & Human Review (Right) -->
-          <div style="border-top: 1px solid var(--rule-strong); padding-top: 14px; display: grid; grid-template-columns: 1.05fr 1.25fr; gap: 30px; align-items: stretch;">
+          <div style="border-top: 1px solid var(--rule-strong); padding-top: 18px; display: grid; grid-template-columns: 1.05fr 1.25fr; gap: 30px; align-items: stretch;">
             <!-- Left Column: Visual Blueprint of a Typical Dataset -->
             <div style="border-right: 1px solid var(--rule); padding-right: 26px; display: flex; flex-direction: column;">
               <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
@@ -1358,58 +1353,55 @@
 
               <div style="background: var(--paper-tint); border: 1px solid var(--rule); padding: 13px 15px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;">
                 <!-- 1. Clauses & Generation Basis -->
-                <div style="background: var(--paper); border: 1px solid var(--rule); padding: 8px 12px; display: flex; flex-direction: column; gap: 3px;">
-                  <div style="display: flex; justify-content: space-between; align-items: center;">
-                    <span style="font-size: 12.8px; font-weight: 700; color: var(--ink);">出题依据与规范清单</span>
-                    <span style="font-size: 11.4px; color: var(--ink-muted);">条款清单 · 题集配置</span>
-                  </div>
-                  <div style="font-size: 11.6px; color: var(--ink-sub); line-height: 1.42;">完整技能资产拆解条款、技能类型与评测档位、必留锚点与安全红线。</div>
+                <div style="background: var(--paper); border: 1px solid var(--rule); padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+                  <span style="flex-shrink: 0; font-size: 12.6px; font-weight: 700; color: var(--ink);">出题依据与清单</span>
+                  <span style="font-size: 11.6px; color: var(--ink-sub); text-align: right;">完整资产条款 · 技能类型档位 · 必留锚点与红线</span>
                 </div>
 
                 <!-- 2. Two Isolated Libraries -->
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
                   <div style="background: #F3F6FC; border: 1px solid #C5D4EE; padding: 8px 11px;">
                     <div style="font-size: 12.6px; font-weight: 700; color: var(--blue);">调试题集</div>
-                    <div style="font-size: 11.6px; color: var(--ink-sub); margin-top: 2px;">供多轮改写诊断与定向优化使用</div>
+                    <div style="font-size: 11.6px; color: var(--ink-sub); margin-top: 2px;">用于多轮改写诊断与优化</div>
                   </div>
                   <div style="background: #FBF4EA; border: 1px solid #E2C6A2; padding: 8px 11px;">
                     <div style="font-size: 12.6px; font-weight: 700; color: var(--ochre);">验收题集（锁版隔离）</div>
-                    <div style="font-size: 11.6px; color: var(--ink-sub); margin-top: 2px;">独立新场景，改写不可见，仅用于终验</div>
+                    <div style="font-size: 11.6px; color: var(--ink-sub); margin-top: 2px;">独立新场景，改写不可见</div>
                   </div>
                 </div>
 
                 <!-- 3. Two Question Types inside Each Library -->
                 <div style="background: var(--paper); border: 1px solid var(--rule); padding: 10px 12px; display: flex; flex-direction: column; gap: 9px;">
-                  <div style="font-size: 11.8px; font-weight: 700; color: var(--ink-muted); letter-spacing: 0.02em;">两套题集结构一致，均包含两类评测题</div>
+                  <div style="font-size: 11.6px; font-weight: 700; color: var(--ink-muted);">两套题集均含两类评测题</div>
 
                   <!-- Trigger Questions -->
                   <div style="display: flex; align-items: baseline; gap: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--rule);">
                     <span style="flex-shrink: 0; font-size: 12px; font-weight: 700; color: var(--green); background: #EEF7F1; padding: 2px 8px;">触发题</span>
-                    <span style="font-size: 12.3px; color: var(--ink-sub); line-height: 1.45;">评估触发准确率：正负例均衡，自然表述且不直接提及技能名。</span>
+                    <span style="font-size: 12.3px; color: var(--ink-sub);">正负例均衡，自然表述且不提及技能名。</span>
                   </div>
 
                   <!-- Execution Questions -->
                   <div style="display: flex; flex-direction: column; gap: 6px;">
                     <div style="display: flex; align-items: baseline; gap: 10px;">
                       <span style="flex-shrink: 0; font-size: 12px; font-weight: 700; color: var(--blue); background: #EDF2FB; padding: 2px 8px;">执行题</span>
-                      <span style="font-size: 12.3px; color: var(--ink-sub);">评估任务完成度：每题包含四项标准组件</span>
+                      <span style="font-size: 12.3px; color: var(--ink-sub);">每题包含四项标准组件</span>
                     </div>
                     <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;">
                       <div style="background: var(--paper-tint); padding: 6px 6px; text-align: center;">
                         <div style="font-size: 12px; font-weight: 700; color: var(--ink);">任务指令</div>
-                        <div style="font-size: 10.8px; color: var(--ink-muted); margin-top: 1px;">真实开发需求</div>
+                        <div style="font-size: 10.8px; color: var(--ink-muted); margin-top: 1px;">业务需求</div>
                       </div>
                       <div style="background: var(--paper-tint); padding: 6px 6px; text-align: center;">
                         <div style="font-size: 12px; font-weight: 700; color: var(--ink);">初始工作区</div>
-                        <div style="font-size: 10.8px; color: var(--ink-muted); margin-top: 1px;">配套代码环境</div>
+                        <div style="font-size: 10.8px; color: var(--ink-muted); margin-top: 1px;">代码环境</div>
                       </div>
                       <div style="background: var(--paper-tint); padding: 6px 6px; text-align: center;">
                         <div style="font-size: 12px; font-weight: 700; color: var(--ink);">判卷脚本</div>
-                        <div style="font-size: 10.8px; color: var(--ink-muted); margin-top: 1px;">客观结果核验</div>
+                        <div style="font-size: 10.8px; color: var(--ink-muted); margin-top: 1px;">结果核验</div>
                       </div>
                       <div style="background: var(--paper-tint); padding: 6px 6px; text-align: center;">
                         <div style="font-size: 12px; font-weight: 700; color: var(--ink);">校准样本</div>
-                        <div style="font-size: 10.8px; color: var(--ink-muted); margin-top: 1px;">无操作/正/错解</div>
+                        <div style="font-size: 10.8px; color: var(--ink-muted); margin-top: 1px;">零/正/错解</div>
                       </div>
                     </div>
                   </div>
@@ -1423,16 +1415,16 @@
               <div>
                 <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
                   <span style="background: var(--blue); color: #FAF9F6; font-size: 11.5px; font-weight: 700; padding: 2px 9px; letter-spacing: 0.04em;">自动验题</span>
-                  <span style="font-size: 15px; font-weight: 700; color: var(--ink);">题集有效性校验</span>
+                  <span style="font-size: 15px; font-weight: 700; color: var(--ink);">有效性校验</span>
                 </div>
                 <div style="display: flex; flex-direction: column; gap: 9px;">
                   <div style="display: flex; align-items: baseline; gap: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--rule);">
                     <span style="flex-shrink: 0; font-size: 12px; font-weight: 700; color: var(--blue); background: var(--paper-tint); padding: 2px 8px;">静态检查</span>
-                    <span style="font-size: 12.6px; color: var(--ink-sub); line-height: 1.5;">核查目录完整、跨题工作区去重、触发题未泄露技能名，以及调试与验收任务族隔离。</span>
+                    <span style="font-size: 12.6px; color: var(--ink-sub); line-height: 1.5;">核查结构完整、工作区去重、名称隔离及两套任务族无重叠。</span>
                   </div>
                   <div style="display: flex; align-items: baseline; gap: 10px;">
                     <span style="flex-shrink: 0; font-size: 12px; font-weight: 700; color: var(--green); background: var(--paper-tint); padding: 2px 8px;">脚本校验</span>
-                    <span style="font-size: 12.6px; color: var(--ink-sub); line-height: 1.5;">隔离容器内运行三类基准用例：<strong>无操作 0 分、标准解满分、典型违规解不通过</strong>，确认判卷无漏判与误判。</span>
+                    <span style="font-size: 12.6px; color: var(--ink-sub); line-height: 1.5;">容器试跑：<strong>无操作 0 分、标准解满分、违规解不通过</strong>，防漏判误判。</span>
                   </div>
                 </div>
               </div>
@@ -1441,24 +1433,24 @@
               <div style="border-top: 1px solid var(--rule); padding-top: 12px; flex: 1; display: flex; flex-direction: column;">
                 <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
                   <span style="background: var(--ochre); color: #FAF9F6; font-size: 11.5px; font-weight: 700; padding: 2px 9px; letter-spacing: 0.04em;">人工审题</span>
-                  <span style="font-size: 15px; font-weight: 700; color: var(--ink);">人工审核四项要点</span>
+                  <span style="font-size: 15px; font-weight: 700; color: var(--ink);">四项核查要点</span>
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; flex: 1;">
                   <div style="padding: 6px 16px 10px 0; border-bottom: 1px solid var(--rule); border-right: 1px solid var(--rule);">
-                    <div><span class="mono" style="color: var(--blue); font-size: 11.8px; font-weight: 700; margin-right: 6px;">01</span><span style="font-size: 13.4px; font-weight: 700; color: var(--ink);">条款覆盖完整</span></div>
-                    <div style="font-size: 12.2px; color: var(--ink-sub); line-height: 1.48; margin-top: 3px;">核心规范与安全红线均有对应评测题。</div>
+                    <div><span class="mono" style="color: var(--blue); font-size: 11.8px; font-weight: 700; margin-right: 6px;">01</span><span style="font-size: 13.4px; font-weight: 700; color: var(--ink);">条款覆盖</span></div>
+                    <div style="font-size: 12.2px; color: var(--ink-sub); line-height: 1.48; margin-top: 3px;">核心规范与安全红线均有题对应。</div>
                   </div>
                   <div style="padding: 6px 0 10px 16px; border-bottom: 1px solid var(--rule);">
-                    <div><span class="mono" style="color: var(--blue); font-size: 11.8px; font-weight: 700; margin-right: 6px;">02</span><span style="font-size: 13.4px; font-weight: 700; color: var(--ink);">验收场景独立</span></div>
-                    <div style="font-size: 12.2px; color: var(--ink-sub); line-height: 1.48; margin-top: 3px;">验收题为独立新场景，避免与调试题同义改写。</div>
+                    <div><span class="mono" style="color: var(--blue); font-size: 11.8px; font-weight: 700; margin-right: 6px;">02</span><span style="font-size: 13.4px; font-weight: 700; color: var(--ink);">场景独立</span></div>
+                    <div style="font-size: 12.2px; color: var(--ink-sub); line-height: 1.48; margin-top: 3px;">验收题为全新场景，非调试题改写。</div>
                   </div>
                   <div style="padding: 10px 16px 2px 0; border-right: 1px solid var(--rule);">
-                    <div><span class="mono" style="color: var(--green); font-size: 11.8px; font-weight: 700; margin-right: 6px;">03</span><span style="font-size: 13.4px; font-weight: 700; color: var(--ink);">判据验证实质</span></div>
-                    <div style="font-size: 12.2px; color: var(--ink-sub); line-height: 1.48; margin-top: 3px;">核验真实文件与运行结果，避免仅匹配关键词。</div>
+                    <div><span class="mono" style="color: var(--green); font-size: 11.8px; font-weight: 700; margin-right: 6px;">03</span><span style="font-size: 13.4px; font-weight: 700; color: var(--ink);">判据实质</span></div>
+                    <div style="font-size: 12.2px; color: var(--ink-sub); line-height: 1.48; margin-top: 3px;">核验真实文件与结果，非关键词。</div>
                   </div>
                   <div style="padding: 10px 0 2px 16px;">
-                    <div><span class="mono" style="color: var(--ochre); font-size: 11.8px; font-weight: 700; margin-right: 6px;">04</span><span style="font-size: 13.4px; font-weight: 700; color: var(--ink);">补齐基准锁版</span></div>
-                    <div style="font-size: 12.2px; color: var(--ink-sub); line-height: 1.48; margin-top: 3px;">完善违规样本与复核要点，审定后封存验收题集。</div>
+                    <div><span class="mono" style="color: var(--ochre); font-size: 11.8px; font-weight: 700; margin-right: 6px;">04</span><span style="font-size: 13.4px; font-weight: 700; color: var(--ink);">补齐锁版</span></div>
+                    <div style="font-size: 12.2px; color: var(--ink-sub); line-height: 1.48; margin-top: 3px;">完善违规样本与要点后封存验收集。</div>
                   </div>
                 </div>
               </div>
@@ -1467,10 +1459,10 @@
         </div>
 
         <div class="slide-footer page-only">
-          <span class="mono">8 / 8</span>
+          <span class="mono">9 / 9</span>
         </div>
         <aside class="notes">
-          面向专家汇报，底层具体文件名与 CLI 参数收于备注：出题依据由四类输入构成——完整上游技能源码语料（SKILL.md、references/ 与配套脚本）、同包竞争技能列表（sibling_competitors）、技能类型与评测档位配额（workflow/knowledge 与 standard/lite），以及拆解后的条款清单（clauses.md）、必留锚点（required_anchors）和交互/只读红线；生成方式支持内置大模型自动出题（--mode llm）与外部出题插件（--plugin-cmd），触发题实战中已结合 NVIDIA SkillEvaluator 批量生成，执行环境预留对接 Skill2Env。对应目录结构为 datasets/&lt;skill&gt;/（含 clauses.md、manifest.json、dev/ 与 holdout/），每道执行题包含 instruction.md、environment/、tests/test.sh（及 rubric.md）和 solution/、flawed_samples/。自动验题由 preflight 静态检查与容器内三类基准用例校验（空跑 0 分、合理解满分、违规解不通过）构成，人工审定后写入 SHA-256 哈希锁封存验收题集。当前自动出题暂不覆盖多轮交互与复杂工程夹具，后续将通过容器化出题插件与自修闭环持续补齐。
+          面向专家汇报，底层具体文件名与 CLI 参数收于备注：出题依据由完整上游技能源码语料（SKILL.md、references/ 与配套脚本）、技能类型与评测档位配额（workflow/knowledge 与 standard/lite），以及拆解后的条款清单（clauses.md）、必留锚点（required_anchors）和交互/只读红线构成；生成方式支持内置大模型自动出题（--mode llm）与外部出题插件（--plugin-cmd），触发题实战中已结合 NVIDIA SkillEvaluator 批量生成，执行环境预留对接 Skill2Env。对应目录结构为 datasets/&lt;skill&gt;/（含 clauses.md、manifest.json、dev/ 与 holdout/），每道执行题包含 instruction.md、environment/、tests/test.sh（及 rubric.md）和 solution/、flawed_samples/。自动验题由 preflight 静态检查与容器内三类基准用例校验（空跑 0 分、合理解满分、违规解不通过）构成，人工审定后写入 SHA-256 哈希锁封存验收题集。当前自动出题暂不覆盖多轮交互与复杂工程夹具，后续将通过容器化出题插件与自修闭环持续补齐。
         </aside>
       </section>
 
@@ -1866,7 +1858,7 @@
 
   <div id="fallback-hud">
     <button type="button" id="fb-prev">◀</button>
-    <span id="fb-counter">1 / 8</span>
+    <span id="fb-counter">1 / 9</span>
     <button type="button" id="fb-notes" aria-pressed="false">讲者备注</button>
     <button type="button" id="fb-next">▶</button>
   </div>

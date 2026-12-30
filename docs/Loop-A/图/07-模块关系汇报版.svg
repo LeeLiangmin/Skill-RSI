@@ -1,0 +1,122 @@
+<svg xml:space="preserve" xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" role="img" aria-labelledby="title desc"><title id="title">Skill RSI 模块关系图</title><desc id="desc">Loop A。M1 向 M2 提交 优化目标与约束。锁版契约绑定优化目标与约束，工作流按权限分发开发集与留出集。M2 评测设计与出题经人工审题锁版后供开发评测使用。M4 诊断与优化在开发集上迭代，冻结候选交给 M5 独立验收与交付。M3 评测执行与评价提供校准、开发评测和留出集终验，终验结果不回流优化。采用前需第二次人工审核。图示为逻辑设计，英文名称含建议命名。</desc>
+<rect x="0" y="0" width="1920" height="1080" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<text x="56" y="76" text-anchor="start" font-family="Segoe UI,Arial,sans-serif" font-size="47" font-weight="600" fill="#15191E">Skill RSI</text>
+<text x="278" y="76" text-anchor="start" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="42" font-weight="700" fill="#15191E">模块关系图</text>
+<text x="1862" y="73" text-anchor="end" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="25" font-weight="400" fill="#4E555D">Loop A   /   单个 Skill 优化</text>
+<g id="M1">
+<rect x="254" y="114" width="1606" height="82" rx="0" fill="#FFFFFF" stroke="#50575F" stroke-width="1.9"/>
+<text x="279" y="166" text-anchor="start" font-family="Segoe UI,Arial,sans-serif" font-size="32" font-weight="600" fill="#15191E">M1</text>
+<text x="349" y="166" text-anchor="start" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="33" font-weight="700" fill="#15191E">优化目标管理</text>
+<text x="623" y="164" text-anchor="start" font-family="Segoe UI,Arial,sans-serif" font-size="24" font-weight="600" fill="#4E555D">ObjectiveManager</text>
+<path d="M930 133L930 177" stroke="#B1B6BC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<text x="980" y="164" text-anchor="start" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="24" font-weight="400" fill="#333941">明确优化目标、必须保留的能力与流程，以及允许修改的范围。</text>
+</g>
+<path d="M612 196L612 257" stroke="#333941" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M612 267l-8 -14h16Z" stroke="#333941" stroke-width="0.5" stroke-linecap="round" stroke-linejoin="round" fill="#333941" />
+<text x="635" y="241" text-anchor="start" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="400" fill="#1D2227">优化目标与约束</text>
+<g id="M2">
+<rect x="254" y="270" width="716" height="254" rx="0" fill="#FFFFFF" stroke="#50575F" stroke-width="1.9"/>
+<text x="279" y="314" text-anchor="start" font-family="Segoe UI,Arial,sans-serif" font-size="32" font-weight="600" fill="#15191E">M2</text>
+<text x="349" y="314" text-anchor="start" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="33" font-weight="700" fill="#15191E">评测设计与出题</text>
+<path d="M278 335L946 335" stroke="#B1B6BC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<text x="945" y="312" text-anchor="end" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="400" fill="#333941">制定评测方案</text>
+<text x="279" y="379" text-anchor="start" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="400" fill="#1D2227">评测规划</text>
+<text x="389" y="379" text-anchor="start" font-family="Segoe UI,Arial,sans-serif" font-size="20" font-weight="600" fill="#4E555D">AssessmentPlanner</text>
+<text x="279" y="431" text-anchor="start" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="400" fill="#1D2227">题源接入</text>
+<text x="389" y="431" text-anchor="start" font-family="Segoe UI,Arial,sans-serif" font-size="20" font-weight="600" fill="#4E555D">TaskProvider</text>
+<text x="279" y="483" text-anchor="start" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="400" fill="#1D2227">任务构建</text>
+<text x="389" y="483" text-anchor="start" font-family="Segoe UI,Arial,sans-serif" font-size="20" font-weight="600" fill="#4E555D">TaskBuilder</text>
+<text x="643" y="379" text-anchor="start" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="400" fill="#1D2227">判据绑定</text>
+<text x="753" y="379" text-anchor="start" font-family="Segoe UI,Arial,sans-serif" font-size="20" font-weight="600" fill="#4E555D">GraderBinder</text>
+<text x="643" y="431" text-anchor="start" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="400" fill="#1D2227">题集构建</text>
+<text x="753" y="431" text-anchor="start" font-family="Segoe UI,Arial,sans-serif" font-size="20" font-weight="600" fill="#4E555D">DatasetBuilder</text>
+</g>
+<path d="M612 524L612 598" stroke="#333941" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M612 608l-8 -14h16Z" stroke="#333941" stroke-width="0.5" stroke-linecap="round" stroke-linejoin="round" fill="#333941" />
+<text x="635" y="575.5" text-anchor="start" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="400" fill="#1D2227">锁定规则与开发集</text>
+<g id="M4">
+<rect x="254" y="611" width="716" height="174" rx="0" fill="#FFFFFF" stroke="#50575F" stroke-width="1.9"/>
+<text x="279" y="655" text-anchor="start" font-family="Segoe UI,Arial,sans-serif" font-size="32" font-weight="600" fill="#15191E">M4</text>
+<text x="349" y="655" text-anchor="start" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="33" font-weight="700" fill="#15191E">诊断与优化</text>
+<path d="M278 676L946 676" stroke="#B1B6BC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<text x="945" y="653" text-anchor="end" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="400" fill="#333941">开发集迭代</text>
+<text x="390" y="723" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="24" font-weight="400" fill="#1D2227">优化分析</text>
+<text x="390" y="756" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="21" font-weight="600" fill="#4E555D">OptimizationAnalyzer</text>
+<text x="620" y="723" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="24" font-weight="400" fill="#1D2227">策略优化</text>
+<text x="620" y="756" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="21" font-weight="600" fill="#4E555D">SkillOptimizer</text>
+<text x="845" y="723" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="24" font-weight="400" fill="#1D2227">实验管理</text>
+<text x="845" y="756" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="21" font-weight="600" fill="#4E555D">ExperimentManager</text>
+</g>
+<path d="M612 785L612 857" stroke="#333941" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M612 867l-8 -14h16Z" stroke="#333941" stroke-width="0.5" stroke-linecap="round" stroke-linejoin="round" fill="#333941" />
+<text x="635" y="835.5" text-anchor="start" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="400" fill="#1D2227">冻结候选</text>
+<text x="584" y="836" text-anchor="end" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="400" fill="#333941">完整开发复核通过</text>
+<g id="M5">
+<rect x="254" y="870" width="716" height="173" rx="0" fill="#FFFFFF" stroke="#50575F" stroke-width="1.9"/>
+<text x="279" y="914" text-anchor="start" font-family="Segoe UI,Arial,sans-serif" font-size="32" font-weight="600" fill="#15191E">M5</text>
+<text x="349" y="914" text-anchor="start" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="33" font-weight="700" fill="#15191E">独立验收与交付</text>
+<path d="M278 935L946 935" stroke="#B1B6BC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<text x="945" y="912" text-anchor="end" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="400" fill="#333941">出具验收报告</text>
+<text x="397" y="982" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="24" font-weight="400" fill="#1D2227">独立验收</text>
+<text x="397" y="1015" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="21" font-weight="600" fill="#4E555D">AcceptanceManager</text>
+<text x="827" y="982" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="24" font-weight="400" fill="#1D2227">交付管理</text>
+<text x="827" y="1015" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="21" font-weight="600" fill="#4E555D">DeliveryManager</text>
+<text x="612" y="978" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="700" fill="#1D2227">人审 2</text>
+<path d="M519 991L693 991" stroke="#333941" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M703 991l-15 -8v16Z" stroke="#333941" stroke-width="0.5" stroke-linecap="round" stroke-linejoin="round" fill="#333941" />
+<text x="612" y="1021" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="21" font-weight="400" fill="#1D2227">批准采用</text>
+</g>
+<path d="M612 568H79V955H242" stroke="#333941" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<rect x="363" y="548" width="232" height="39" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<text x="584" y="576" text-anchor="end" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="23" font-weight="700" fill="#15191E">人审 1   审题并锁版</text>
+<path d="M225 955L241 955" stroke="#333941" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M251 955l-15 -8v16Z" stroke="#333941" stroke-width="0.5" stroke-linecap="round" stroke-linejoin="round" fill="#333941" />
+<rect x="55" y="648" width="160" height="130" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<text x="56" y="680" text-anchor="start" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="23" font-weight="700" fill="#1D2227">锁版契约</text>
+<text x="56" y="717" text-anchor="start" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="23" font-weight="700" fill="#1D2227">留出集</text>
+<text x="56" y="756" text-anchor="start" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="21" font-weight="400" fill="#4E555D">仅供独立终验</text>
+<g id="M3">
+<rect x="1320" y="270" width="540" height="773" rx="0" fill="#FFFFFF" stroke="#50575F" stroke-width="1.9"/>
+<text x="1349" y="317" text-anchor="start" font-family="Segoe UI,Arial,sans-serif" font-size="32" font-weight="600" fill="#15191E">M3</text>
+<text x="1419" y="317" text-anchor="start" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="33" font-weight="700" fill="#15191E">评测执行与评价</text>
+<path d="M1349 339L1831 339" stroke="#B1B6BC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<text x="1350" y="390" text-anchor="start" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="25" font-weight="700" fill="#15191E">评测执行</text>
+<text x="1830" y="390" text-anchor="end" font-family="Segoe UI,Arial,sans-serif" font-size="22" font-weight="600" fill="#4E555D">TrialRunner</text>
+<text x="1350" y="432" text-anchor="start" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="400" fill="#333941">运行任务，保存提交、轨迹和用量。</text>
+<text x="1350" y="510" text-anchor="start" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="25" font-weight="700" fill="#15191E">独立判卷</text>
+<text x="1830" y="510" text-anchor="end" font-family="Segoe UI,Arial,sans-serif" font-size="22" font-weight="600" fill="#4E555D">Grader</text>
+<text x="1350" y="552" text-anchor="start" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="400" fill="#333941">依据检查项和执行证据逐项判定。</text>
+<text x="1350" y="630" text-anchor="start" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="25" font-weight="700" fill="#15191E">独立校准</text>
+<text x="1830" y="630" text-anchor="end" font-family="Segoe UI,Arial,sans-serif" font-size="22" font-weight="600" fill="#4E555D">Calibrator</text>
+<text x="1350" y="672" text-anchor="start" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="400" fill="#333941">用对照样本检验判据能否识别错误。</text>
+<text x="1350" y="750" text-anchor="start" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="25" font-weight="700" fill="#15191E">指标计量</text>
+<text x="1830" y="750" text-anchor="end" font-family="Segoe UI,Arial,sans-serif" font-size="22" font-weight="600" fill="#4E555D">MetricsEngine</text>
+<text x="1350" y="792" text-anchor="start" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="400" fill="#333941">汇总单个版本的能力表现与执行开销。</text>
+<text x="1350" y="870" text-anchor="start" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="25" font-weight="700" fill="#15191E">版本比较</text>
+<text x="1830" y="870" text-anchor="end" font-family="Segoe UI,Arial,sans-serif" font-size="22" font-weight="600" fill="#4E555D">VersionComparator</text>
+<text x="1350" y="912" text-anchor="start" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="400" fill="#333941">按锁定规则比较两个版本的能力与开销。</text>
+<path d="M1349 962L1831 962" stroke="#B1B6BC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<text x="1590" y="1011" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="23" font-weight="700" fill="#1D2227">开发集与留出集隔离</text>
+</g>
+<text x="1145" y="331" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="24" font-weight="700" fill="#15191E">题目校准</text>
+<text x="1145" y="380" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="400" fill="#333941">评测任务与判据</text>
+<path d="M970 395L1306 395" stroke="#333941" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M1316 395l-15 -8v16Z" stroke="#333941" stroke-width="0.5" stroke-linecap="round" stroke-linejoin="round" fill="#333941" />
+<path d="M981 451L1320 451" stroke="#333941" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M974 451l15 -8v16Z" stroke="#333941" stroke-width="0.5" stroke-linecap="round" stroke-linejoin="round" fill="#333941" />
+<text x="1145" y="436" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="400" fill="#333941">校准结果与覆盖缺口</text>
+<text x="1145" y="631" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="24" font-weight="700" fill="#15191E">建立基线与开发复测</text>
+<text x="1145" y="680" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="400" fill="#333941">原版与候选版本</text>
+<path d="M970 695L1306 695" stroke="#333941" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M1316 695l-15 -8v16Z" stroke="#333941" stroke-width="0.5" stroke-linecap="round" stroke-linejoin="round" fill="#333941" />
+<path d="M981 751L1320 751" stroke="#333941" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M974 751l15 -8v16Z" stroke="#333941" stroke-width="0.5" stroke-linecap="round" stroke-linejoin="round" fill="#333941" />
+<text x="1145" y="736" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="400" fill="#333941">各版本表现与开销差异</text>
+<text x="1145" y="892" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="24" font-weight="700" fill="#15191E">独立终验</text>
+<text x="1145" y="941" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="400" fill="#333941">原版与冻结候选</text>
+<path d="M970 956L1306 956" stroke="#333941" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M1316 956l-15 -8v16Z" stroke="#333941" stroke-width="0.5" stroke-linecap="round" stroke-linejoin="round" fill="#333941" />
+<path d="M981 1012L1320 1012" stroke="#333941" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M974 1012l15 -8v16Z" stroke="#333941" stroke-width="0.5" stroke-linecap="round" stroke-linejoin="round" fill="#333941" />
+<text x="1145" y="997" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="400" fill="#333941">留出集评测与比较结果</text>
+</svg>

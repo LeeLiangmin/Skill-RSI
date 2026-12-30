@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="698" viewBox="0 0 1240 698" font-family="'Microsoft YaHei','Noto Sans CJK SC',sans-serif" role="img" aria-labelledby="title desc">
+<title id="title">Loop A 开发优化循环</title>
+<desc id="desc">06 建立基线，07 诊断，08 改写，09 比较，10 决定迭代或停止，11 冻结合格版本或保留原版。终验结果不返回开发。</desc>
+<defs><marker id="end" markerWidth="7" markerHeight="7" refX="8" refY="5" viewBox="0 0 10 10" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#326d82"/></marker></defs>
+<rect width="1240" height="698" fill="#f4f7fb"/><rect width="1240" height="86" fill="#132f46"/>
+<text x="40" y="55" font-size="30" fill="#fff" font-weight="700">04    Loop A  开发优化循环</text>
+<text x="893" y="53" font-size="20" fill="#a6e3dc" font-weight="500">开发集内验证  ·  留出集封存</text>
+<rect x="42" y="123" width="341" height="132" rx="14" fill="#e6effe"/>
+<text x="62" y="160" font-size="23" fill="#2259a6" font-weight="700">06  建立基线</text>
+<text x="62" y="201" font-size="19" fill="#17374b" font-weight="500">原版执行开发集，每题 3 次</text>
+<text x="62" y="232" font-size="18" fill="#415b71" font-weight="500">A4   任务表现、轨迹与实际开销</text>
+<rect x="450" y="123" width="341" height="132" rx="14" fill="#e6effe"/>
+<text x="470" y="160" font-size="23" fill="#2259a6" font-weight="700">07  诊断与假设</text>
+<text x="470" y="201" font-size="19" fill="#17374b" font-weight="500">从开发证据定位可影响的开销</text>
+<text x="470" y="232" font-size="18" fill="#415b71" font-weight="500">A5   修改假设、预期收益与风险</text>
+<rect x="858" y="123" width="341" height="132" rx="14" fill="#e6effe"/>
+<text x="878" y="160" font-size="23" fill="#2259a6" font-weight="700">08  生成候选</text>
+<text x="878" y="201" font-size="19" fill="#17374b" font-weight="500">在父版副本重放局部补丁</text>
+<text x="878" y="232" font-size="18" fill="#415b71" font-weight="500">A5   核对授权与候选摘要</text>
+<rect x="858" y="361" width="341" height="132" rx="14" fill="#dff3ee"/>
+<text x="878" y="398" font-size="23" fill="#07685e" font-weight="700">09  评测与比较</text>
+<text x="878" y="439" font-size="19" fill="#17374b" font-weight="500">局部筛选后进行完整开发复核</text>
+<text x="878" y="470" font-size="18" fill="#415b71" font-weight="500">A4、A6   比较父版与原版</text>
+<rect x="450" y="361" width="341" height="132" rx="14" fill="#dff3ee"/>
+<text x="470" y="398" font-size="23" fill="#07685e" font-weight="700">10  反思与迭代</text>
+<text x="470" y="439" font-size="19" fill="#17374b" font-weight="500">记录实际效果、退化与未决问题</text>
+<text x="470" y="470" font-size="18" fill="#415b71" font-weight="500">依据预算和新假设决定是否继续</text>
+<rect x="42" y="361" width="341" height="132" rx="14" fill="#dff3ee"/>
+<text x="62" y="398" font-size="23" fill="#07685e" font-weight="700">11  停止与选版</text>
+<text x="62" y="439" font-size="19" fill="#17374b" font-weight="500">仅从完整开发复核合格者中选择</text>
+<text x="62" y="470" font-size="18" fill="#415b71" font-weight="500">核对累计补丁、契约与开发比较</text>
+<path d="M385 189H445" fill="none" stroke="#326d82" stroke-width="2.6"  marker-end="url(#end)"/>
+<path d="M793 189H853" fill="none" stroke="#326d82" stroke-width="2.6"  marker-end="url(#end)"/>
+<path d="M1028 257V355" fill="none" stroke="#326d82" stroke-width="2.6"  marker-end="url(#end)"/>
+<path d="M856 427H796" fill="none" stroke="#326d82" stroke-width="2.6"  marker-end="url(#end)"/>
+<path d="M448 427H388" fill="none" stroke="#326d82" stroke-width="2.6"  marker-end="url(#end)"/>
+<path d="M620 359V260" fill="none" stroke="#326d82" stroke-width="2.6" stroke-dasharray="8 6" marker-end="url(#end)"/>
+<text x="640" y="315" font-size="18" fill="#07685e" font-weight="500">继续或回退后换假设</text>
+<text x="1044" y="315" font-size="17" fill="#17374b" font-weight="500">重放通过</text>
+<text x="397" y="411" font-size="16" fill="#17374b" font-weight="500">停止</text>
+<path d="M451 239H415V306H213V355" fill="none" stroke="#326d82" stroke-width="2.6" stroke-dasharray="8 6" marker-end="url(#end)"/>
+<text x="230" y="295" font-size="17" fill="#17374b" font-weight="500">无可验证假设</text>
+<path d="M212 495V555" fill="none" stroke="#326d82" stroke-width="2.6"  marker-end="url(#end)"/>
+<path d="M358 495V526H810V555" fill="none" stroke="#326d82" stroke-width="2.6"  marker-end="url(#end)"/>
+<rect x="42" y="560" width="561" height="104" rx="14" fill="#132f46"/>
+<text x="62" y="600" font-size="22" fill="#fff" font-weight="700">有合格版本   →   冻结一个候选</text>
+<text x="62" y="638" font-size="18" fill="#deedf6" font-weight="500">交给步骤 12 独立终验，禁止按留出成绩重新选版。</text>
+<rect x="638" y="560" width="561" height="104" rx="14" fill="#384e62"/>
+<text x="658" y="600" font-size="22" fill="#fff" font-weight="700">无合格版本   →   保留原版</text>
+<text x="658" y="638" font-size="18" fill="#deedf6" font-weight="500">记录停止原因和已用预算，不启用留出集。</text>
+</svg>

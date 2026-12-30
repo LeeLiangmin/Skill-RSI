@@ -1,0 +1,25 @@
+{
+  "contract_ref": "K1",
+  "parent_ref": "855c23c422751cb75dad5432fc62fe3ba2f5f19809f7f3fffab84436bb497c76",
+  "evidence": [
+    "D0/d0-1",
+    "D0/d0-2",
+    "D0/d0-3"
+  ],
+  "hypothesis": "合并重复阅读指令可减少全文回读，同时保持定点修改能力。",
+  "changes": [
+    {
+      "target": "SKILL.md#body",
+      "action": "合并两次全文读取，保留修改范围检查。"
+    }
+  ],
+  "expected_benefit": [
+    "减少一次工具调用",
+    "降低输入 Token"
+  ],
+  "risks": [
+    "相同原值可能引发越界替换"
+  ],
+  "patch_ref": "P1",
+  "candidate_ref": "c4b2a4a94f27834cb2328f4784633e9b4e61f7c9267c20f1930896ba279aa3b6"
+}

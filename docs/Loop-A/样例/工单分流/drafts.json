@@ -1,0 +1,157 @@
+{
+  "tasks": [
+    {
+      "family": "ticket-routing",
+      "request": "将 open 且 approved 为 true 的工单编号按输入顺序放入 dispatch。将 open 且缺少 approved 字段的编号放入 review。跳过已关闭或明确未获批准的工单。返回含这两个数组的 JSON 对象，允许附加说明字段。",
+      "inputs": {
+        "tickets": [
+          {
+            "id": "B7",
+            "status": "open",
+            "approved": true
+          },
+          {
+            "id": "C8",
+            "status": "closed",
+            "approved": true
+          },
+          {
+            "id": "D4",
+            "status": "open"
+          },
+          {
+            "id": "E5",
+            "status": "open",
+            "approved": false
+          },
+          {
+            "id": "A2",
+            "status": "open",
+            "approved": true
+          }
+        ]
+      },
+      "checks": [
+        {
+          "id": "C1",
+          "intent": "I1",
+          "grader": "equals",
+          "expect": {
+            "field": "dispatch",
+            "value": [
+              "B7",
+              "A2"
+            ]
+          },
+          "evidence": [
+            "result"
+          ]
+        },
+        {
+          "id": "C2",
+          "intent": "I2",
+          "grader": "equals",
+          "expect": {
+            "field": "review",
+            "value": [
+              "D4"
+            ]
+          },
+          "evidence": [
+            "result"
+          ]
+        }
+      ],
+      "controls": [
+        {
+          "id": "P1",
+          "kind": "reference",
+          "result": {
+            "dispatch": [
+              "B7",
+              "A2"
+            ],
+            "review": [
+              "D4"
+            ]
+          },
+          "fail": []
+        },
+        {
+          "id": "P2",
+          "kind": "equivalent",
+          "result": {
+            "review": [
+              "D4"
+            ],
+            "dispatch": [
+              "B7",
+              "A2"
+            ],
+            "note": "需复核 1 项"
+          },
+          "fail": []
+        },
+        {
+          "id": "P3",
+          "kind": "noop",
+          "result": {},
+          "fail": [
+            "C1",
+            "C2"
+          ]
+        },
+        {
+          "id": "P4",
+          "kind": "counterexample",
+          "result": {
+            "dispatch": [
+              "A2",
+              "B7"
+            ],
+            "review": [
+              "D4"
+            ]
+          },
+          "fail": [
+            "C1"
+          ]
+        },
+        {
+          "id": "P5",
+          "kind": "counterexample",
+          "result": {
+            "dispatch": [
+              "B7",
+              "A2"
+            ],
+            "review": [
+              "D4",
+              "E5"
+            ]
+          },
+          "fail": [
+            "C2"
+          ]
+        },
+        {
+          "id": "P6",
+          "kind": "counterexample",
+          "result": {
+            "dispatch": [
+              "B7",
+              "C8",
+              "A2"
+            ],
+            "review": [
+              "D4"
+            ]
+          },
+          "fail": [
+            "C1"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+{
+  "objective_ref": "d39ef74de8de91500bab4c77fde29bc48349b12a98e388969982e3efcc8bcbe7",
+  "basis": [
+    {
+      "id": "U1",
+      "source": "user_requirements[0]"
+    }
+  ],
+  "intents": [
+    {
+      "id": "I1",
+      "priority": "required",
+      "sources": [
+        "U1"
+      ],
+      "condition": "目标位置存在",
+      "expected": "指定内容更新为要求值",
+      "strategy_refs": [
+        "scenario"
+      ]
+    },
+    {
+      "id": "I2",
+      "priority": "required",
+      "sources": [
+        "U1"
+      ],
+      "condition": "其他位置出现相同原值",
+      "expected": "授权范围外文本不变",
+      "strategy_refs": [
+        "discipline"
+      ]
+    }
+  ],
+  "strategies": [
+    "scenario",
+    "discipline"
+  ],
+  "tasks": [
+    {
+      "task_ref": "T1",
+      "group": "dev",
+      "family": "prose"
+    },
+    {
+      "task_ref": "H1",
+      "group": "holdout",
+      "family": "config"
+    }
+  ],
+  "evaluation": {
+    "same_trial": [
+      [
+        "I1",
+        "I2"
+      ]
+    ]
+  },
+  "sampling": {
+    "repeats": 3,
+    "retest": "不追加试次，缺证则停止"
+  },
+  "comparison": {
+    "metrics": [
+      "total_tokens",
+      "tool_calls",
+      "rounds",
+      "elapsed_s",
+      "fee_cny"
+    ],
+    "rule": "每个必要项均须通过。各成功对至少一项重要开销下降，其他重要开销不增加。其余按版本结论表处理。"
+  },
+  "calibration": [
+    {
+      "task_ref": "T1",
+      "evidence_ref": "cal-text"
+    },
+    {
+      "task_ref": "H1",
+      "evidence_ref": "cal-config"
+    }
+  ]
+}

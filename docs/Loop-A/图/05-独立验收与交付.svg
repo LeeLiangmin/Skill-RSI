@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="658" viewBox="0 0 1240 658" font-family="'Microsoft YaHei','Noto Sans CJK SC',sans-serif" role="img" aria-labelledby="title desc">
+<title id="title">独立验收与交付</title>
+<desc id="desc">只验冻结版本。原版与候选分别在隔离环境中运行，按同题同序号比较。等待人工决定，只有合格、获批且重放一致才能交付。</desc>
+<defs><marker id="end" markerWidth="7" markerHeight="7" refX="8" refY="5" viewBox="0 0 10 10" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#326d82"/></marker></defs>
+<rect width="1240" height="658" fill="#f4f7fb"/><rect width="1240" height="86" fill="#132f46"/>
+<text x="40" y="55" font-size="30" fill="#fff" font-weight="700">05    Loop A  独立验收与交付</text>
+<text x="860" y="53" font-size="20" fill="#a6e3dc" font-weight="500">仅验冻结候选  ·  留出结果隔离</text>
+<rect x="38" y="186" width="246" height="96" rx="13" fill="#e6effe"/>
+<text x="56" y="223" font-size="22" fill="#2259a6" font-weight="700">12   核对锁版与冻结</text>
+<text x="56" y="259" font-size="18" fill="#17374b" font-weight="500">原版、候选、契约、环境</text>
+<rect x="349" y="119" width="268" height="96" rx="13" fill="#e6effe"/>
+<text x="367" y="156" font-size="22" fill="#2259a6" font-weight="700">原版  ·  留出集</text>
+<text x="367" y="192" font-size="18" fill="#17374b" font-weight="500">每题 3 次 → 独立 A4</text>
+<rect x="349" y="253" width="268" height="96" rx="13" fill="#e6effe"/>
+<text x="367" y="290" font-size="22" fill="#2259a6" font-weight="700">冻结候选  ·  留出集</text>
+<text x="367" y="326" font-size="18" fill="#17374b" font-weight="500">每题 3 次 → 独立 A4</text>
+<rect x="682" y="186" width="234" height="96" rx="13" fill="#dff3ee"/>
+<text x="700" y="223" font-size="22" fill="#07685e" font-weight="700">A6   配对比较</text>
+<text x="700" y="259" font-size="18" fill="#17374b" font-weight="500">先核能力，再看开销</text>
+<rect x="964" y="186" width="238" height="96" rx="13" fill="#dff3ee"/>
+<text x="982" y="223" font-size="22" fill="#07685e" font-weight="700">A7   验收报告</text>
+<text x="982" y="259" font-size="18" fill="#17374b" font-weight="500">结论、代价与局限</text>
+<path d="M285 234H316V167H344" fill="none" stroke="#326d82" stroke-width="2.6" stroke-linejoin="round"  marker-end="url(#end)"/>
+<path d="M316 234V301H344" fill="none" stroke="#326d82" stroke-width="2.6" stroke-linejoin="round"  marker-end="url(#end)"/>
+<path d="M619 167H649V234H677" fill="none" stroke="#326d82" stroke-width="2.6" stroke-linejoin="round"  marker-end="url(#end)"/>
+<path d="M619 301H649V234" fill="none" stroke="#326d82" stroke-width="2.6" stroke-linejoin="round"  marker-end="url(#end)"/>
+<path d="M918 234H960" fill="none" stroke="#326d82" stroke-width="2.6" stroke-linejoin="round"  marker-end="url(#end)"/>
+<path d="M1083 284V389" fill="none" stroke="#326d82" stroke-width="2.6" stroke-linejoin="round"  marker-end="url(#end)"/>
+<rect x="964" y="394" width="238" height="96" rx="13" fill="#fff1cf"/>
+<text x="982" y="431" font-size="22" fill="#995409" font-weight="700">13   等待人审②</text>
+<text x="982" y="467" font-size="18" fill="#17374b" font-weight="500">核对报告和冻结版本</text>
+<rect x="498" y="394" width="335" height="96" rx="13" fill="#dff3ee"/>
+<text x="516" y="431" font-size="22" fill="#07685e" font-weight="700">14   原版副本重放累计补丁</text>
+<text x="516" y="467" font-size="18" fill="#17374b" font-weight="500">核对授权范围与冻结摘要</text>
+<rect x="38" y="394" width="331" height="96" rx="13" fill="#dff3ee"/>
+<text x="56" y="431" font-size="22" fill="#07685e" font-weight="700">交付补丁与清单</text>
+<text x="56" y="467" font-size="18" fill="#17374b" font-weight="500">上游保持只读</text>
+<path d="M962 442H838" fill="none" stroke="#326d82" stroke-width="2.6" stroke-linejoin="round"  marker-end="url(#end)"/>
+<text x="851" y="425" font-size="18" fill="#17374b" font-weight="500">合格获批</text>
+<path d="M496 442H374" fill="none" stroke="#326d82" stroke-width="2.6" stroke-linejoin="round"  marker-end="url(#end)"/>
+<text x="395" y="425" font-size="18" fill="#17374b" font-weight="500">重放一致</text>
+<rect x="38" y="532" width="331" height="96" rx="13" fill="#e5ecf3"/>
+<text x="56" y="569" font-size="22" fill="#435d75" font-weight="700">停止终验</text>
+<text x="56" y="605" font-size="18" fill="#17374b" font-weight="500">版本不符或隔离失效时封存记录</text>
+<rect x="498" y="532" width="335" height="96" rx="13" fill="#e5ecf3"/>
+<text x="516" y="569" font-size="22" fill="#435d75" font-weight="700">阻止交付</text>
+<text x="516" y="605" font-size="18" fill="#17374b" font-weight="500">只允许重试原批准对象</text>
+<rect x="872" y="532" width="330" height="96" rx="13" fill="#e5ecf3"/>
+<text x="890" y="569" font-size="22" fill="#435d75" font-weight="700">保留原版</text>
+<text x="890" y="605" font-size="18" fill="#17374b" font-weight="500">不合格、证据不足或人工拒绝</text>
+<path d="M39 234H17V580H34" fill="none" stroke="#326d82" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="8 6" marker-end="url(#end)"/>
+<path d="M665 492V528" fill="none" stroke="#326d82" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="8 6" marker-end="url(#end)"/>
+<path d="M1083 492V528" fill="none" stroke="#326d82" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="8 6" marker-end="url(#end)"/>
+</svg>

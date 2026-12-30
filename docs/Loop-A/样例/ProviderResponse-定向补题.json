@@ -1,0 +1,14 @@
+{
+  "version": "1.0",
+  "resources": [],
+  "gaps": [
+    {
+      "target_id": "b3-main",
+      "reason": "当前环境无法复现主依赖树失败且辅助命令成功的状态，本次未生成可用任务。"
+    }
+  ],
+  "usage": {
+    "model_requests": 0,
+    "total_tokens": 0
+  }
+}

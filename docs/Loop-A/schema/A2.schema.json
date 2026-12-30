@@ -1,0 +1,254 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "objective_ref",
+    "basis",
+    "intents",
+    "strategies",
+    "tasks",
+    "evaluation",
+    "sampling",
+    "comparison",
+    "calibration"
+  ],
+  "properties": {
+    "objective_ref": {
+      "$ref": "#/$defs/Text"
+    },
+    "basis": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "source"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/Id"
+          },
+          "source": {
+            "$ref": "#/$defs/Text"
+          }
+        }
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "intents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "priority",
+          "sources",
+          "condition",
+          "expected",
+          "strategy_refs"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/Id"
+          },
+          "priority": {
+            "enum": [
+              "required",
+              "exploratory"
+            ]
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Id"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "condition": {
+            "$ref": "#/$defs/Text"
+          },
+          "expected": {
+            "$ref": "#/$defs/Text"
+          },
+          "strategy_refs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Text"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          }
+        }
+      },
+      "minItems": 1,
+      "uniqueItems": true,
+      "contains": {
+        "properties": {
+          "priority": {
+            "const": "required"
+          }
+        }
+      }
+    },
+    "strategies": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Text"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "tasks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "task_ref",
+          "group",
+          "family"
+        ],
+        "properties": {
+          "task_ref": {
+            "$ref": "#/$defs/Text"
+          },
+          "group": {
+            "enum": [
+              "dev",
+              "holdout"
+            ]
+          },
+          "family": {
+            "$ref": "#/$defs/Text"
+          }
+        }
+      },
+      "minItems": 2,
+      "uniqueItems": true,
+      "allOf": [
+        {
+          "contains": {
+            "properties": {
+              "group": {
+                "const": "dev"
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "properties": {
+              "group": {
+                "const": "holdout"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "evaluation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "same_trial"
+      ],
+      "properties": {
+        "same_trial": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Id"
+            },
+            "minItems": 2,
+            "uniqueItems": true
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        }
+      }
+    },
+    "sampling": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "repeats",
+        "retest"
+      ],
+      "properties": {
+        "repeats": {
+          "const": 3
+        },
+        "retest": {
+          "$ref": "#/$defs/Text"
+        }
+      }
+    },
+    "comparison": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "metrics",
+        "rule"
+      ],
+      "properties": {
+        "metrics": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "input_tokens",
+              "output_tokens",
+              "total_tokens",
+              "model_requests",
+              "tool_calls",
+              "rounds",
+              "elapsed_s",
+              "fee_cny"
+            ]
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "rule": {
+          "$ref": "#/$defs/Text"
+        }
+      }
+    },
+    "calibration": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "task_ref",
+          "evidence_ref"
+        ],
+        "properties": {
+          "task_ref": {
+            "$ref": "#/$defs/Text"
+          },
+          "evidence_ref": {
+            "$ref": "#/$defs/Text"
+          }
+        }
+      },
+      "minItems": 2,
+      "uniqueItems": true
+    }
+  },
+  "$defs": {
+    "Text": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "Id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+    }
+  }
+}

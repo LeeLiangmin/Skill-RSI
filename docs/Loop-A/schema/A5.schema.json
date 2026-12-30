@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_ref",
+    "parent_ref",
+    "evidence",
+    "hypothesis",
+    "changes",
+    "expected_benefit",
+    "risks",
+    "patch_ref",
+    "candidate_ref"
+  ],
+  "properties": {
+    "contract_ref": {
+      "$ref": "#/$defs/Text"
+    },
+    "parent_ref": {
+      "$ref": "#/$defs/Text"
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Text"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "hypothesis": {
+      "$ref": "#/$defs/Text"
+    },
+    "changes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "target",
+          "action"
+        ],
+        "properties": {
+          "target": {
+            "$ref": "#/$defs/Text"
+          },
+          "action": {
+            "$ref": "#/$defs/Text"
+          }
+        }
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "expected_benefit": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Text"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "risks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Text"
+      },
+      "minItems": 0
+    },
+    "patch_ref": {
+      "$ref": "#/$defs/Text"
+    },
+    "candidate_ref": {
+      "$ref": "#/$defs/Text"
+    }
+  },
+  "$defs": {
+    "Text": {
+      "type": "string",
+      "pattern": "\\S"
+    }
+  }
+}

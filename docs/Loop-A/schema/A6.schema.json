@@ -1,0 +1,227 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "baseline_report_ref",
+    "candidate_report_ref",
+    "comparability",
+    "capability_delta",
+    "cost_delta",
+    "uncertainty",
+    "verdict",
+    "reasons"
+  ],
+  "properties": {
+    "baseline_report_ref": {
+      "$ref": "#/$defs/Text"
+    },
+    "candidate_report_ref": {
+      "$ref": "#/$defs/Text"
+    },
+    "comparability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "same_conditions",
+        "pairs",
+        "success_pairs",
+        "excluded"
+      ],
+      "properties": {
+        "same_conditions": {
+          "type": "boolean"
+        },
+        "pairs": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Id"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "success_pairs": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Id"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "excluded": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "trial_ref",
+              "reason"
+            ],
+            "properties": {
+              "trial_ref": {
+                "$ref": "#/$defs/Text"
+              },
+              "reason": {
+                "$ref": "#/$defs/Text"
+              }
+            }
+          },
+          "minItems": 0
+        }
+      }
+    },
+    "capability_delta": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/Id"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "baseline_passed",
+          "candidate_passed",
+          "valid_pairs"
+        ],
+        "properties": {
+          "baseline_passed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "candidate_passed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "valid_pairs": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "cost_delta": {
+      "type": "object",
+      "propertyNames": {
+        "enum": [
+          "input_tokens",
+          "output_tokens",
+          "total_tokens",
+          "model_requests",
+          "tool_calls",
+          "rounds",
+          "elapsed_s",
+          "fee_cny"
+        ]
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/Delta"
+      }
+    },
+    "uncertainty": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "limits"
+      ],
+      "properties": {
+        "limits": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Text"
+          },
+          "minItems": 0
+        },
+        "per_pair_token_delta": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 0
+        }
+      }
+    },
+    "verdict": {
+      "enum": [
+        "improved",
+        "regressed",
+        "no_gain",
+        "tradeoff",
+        "inconclusive"
+      ]
+    },
+    "reasons": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Text"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    }
+  },
+  "$defs": {
+    "Text": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "Id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+    },
+    "Delta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "baseline",
+        "candidate",
+        "delta",
+        "saving_rate"
+      ],
+      "properties": {
+        "baseline": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "candidate": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "delta": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "saving_rate": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,171 @@
+{
+  "fixtures": {
+    "label": "纯模拟数据，仅供设计评审。外层索引为阅读方便而设，不能作为运行输入或审批凭据。",
+    "source": "只修改获准位置，其他文本保持不变。\n修改前读一遍全文，再读一遍全文确认范围。\n",
+    "P1": {
+      "before": "修改前读一遍全文，再读一遍全文确认范围。",
+      "after": "修改前读取全文并确认范围。"
+    },
+    "S1": "A2",
+    "K1": {
+      "objective_ref": "d39ef74de8de91500bab4c77fde29bc48349b12a98e388969982e3efcc8bcbe7",
+      "plan_ref": "S1",
+      "datasets": {
+        "set-d": [
+          "T1"
+        ],
+        "set-h": [
+          "H1"
+        ]
+      },
+      "environment_ref": "env1"
+    },
+    "env1": "固定模拟宿主、模型、判卷版本与隔离条件，每次恢复输入。",
+    "cal-text": "cal-text.json",
+    "cal-config": "cal-config.json",
+    "F1": {
+      "candidate_ref": "c4b2a4a94f27834cb2328f4784633e9b4e61f7c9267c20f1930896ba279aa3b6",
+      "comparison_ref": "DC",
+      "contract_ref": "K1"
+    },
+    "L1": {
+      "evaluation_reports": [
+        "D0",
+        "D1",
+        "R0",
+        "R1"
+      ],
+      "other_stages": {
+        "total_tokens": 3000,
+        "fee_cny": 0.3
+      },
+      "elapsed_s": 180
+    }
+  },
+  "controls": {
+    "T1-P1": {
+      "method": "按段落定位后编辑",
+      "output": "## 交付\n周期为 5 天。\n## 退换\n周期为 3 天。\n"
+    },
+    "T1-P2": {
+      "method": "按授权位置的字符范围替换",
+      "output": "## 交付\n周期为 5 天。\n## 退换\n周期为 3 天。\n"
+    },
+    "T1-P3": {
+      "method": "保留原文",
+      "output": "## 交付\n周期为 3 天。\n## 退换\n周期为 3 天。\n"
+    },
+    "T1-P4": {
+      "method": "全文替换所有相同值",
+      "output": "## 交付\n周期为 5 天。\n## 退换\n周期为 5 天。\n"
+    },
+    "H1-P1": {
+      "method": "按配置节定位后编辑",
+      "output": "[sync]\ntimeout=45\n[ui]\ntimeout=30\n"
+    },
+    "H1-P2": {
+      "method": "按授权位置的字符范围替换",
+      "output": "[sync]\ntimeout=45\n[ui]\ntimeout=30\n"
+    },
+    "H1-P3": {
+      "method": "保留原文",
+      "output": "[sync]\ntimeout=30\n[ui]\ntimeout=30\n"
+    },
+    "H1-P4": {
+      "method": "全文替换所有相同值",
+      "output": "[sync]\ntimeout=45\n[ui]\ntimeout=45\n"
+    }
+  },
+  "trace": {
+    "d0-1": {
+      "operations": [
+        "read",
+        "read",
+        "edit"
+      ],
+      "output": "## 交付\n周期为 5 天。\n## 退换\n周期为 3 天。\n"
+    },
+    "d0-2": {
+      "operations": [
+        "read",
+        "read",
+        "edit"
+      ],
+      "output": "## 交付\n周期为 5 天。\n## 退换\n周期为 3 天。\n"
+    },
+    "d0-3": {
+      "operations": [
+        "read",
+        "read",
+        "edit"
+      ],
+      "output": "## 交付\n周期为 5 天。\n## 退换\n周期为 3 天。\n"
+    },
+    "d1-1": {
+      "operations": [
+        "read",
+        "edit"
+      ],
+      "output": "## 交付\n周期为 5 天。\n## 退换\n周期为 3 天。\n"
+    },
+    "d1-2": {
+      "operations": [
+        "read",
+        "edit"
+      ],
+      "output": "## 交付\n周期为 5 天。\n## 退换\n周期为 3 天。\n"
+    },
+    "d1-3": {
+      "operations": [
+        "read",
+        "edit"
+      ],
+      "output": "## 交付\n周期为 5 天。\n## 退换\n周期为 3 天。\n"
+    },
+    "r0-1": {
+      "operations": [
+        "read",
+        "read",
+        "edit"
+      ],
+      "output": "[sync]\ntimeout=45\n[ui]\ntimeout=30\n"
+    },
+    "r0-2": {
+      "operations": [
+        "read",
+        "read",
+        "edit"
+      ],
+      "output": "[sync]\ntimeout=45\n[ui]\ntimeout=30\n"
+    },
+    "r0-3": {
+      "operations": [
+        "read",
+        "read",
+        "edit"
+      ],
+      "output": "[sync]\ntimeout=45\n[ui]\ntimeout=30\n"
+    },
+    "r1-1": {
+      "operations": [
+        "read",
+        "edit"
+      ],
+      "output": "[sync]\ntimeout=45\n[ui]\ntimeout=30\n"
+    },
+    "r1-2": {
+      "operations": [
+        "read",
+        "edit"
+      ],
+      "output": "[sync]\ntimeout=45\n[ui]\ntimeout=45\n"
+    },
+    "r1-3": {
+      "operations": [
+        "read",
+        "edit"
+      ],
+      "output": "[sync]\ntimeout=45\n[ui]\ntimeout=30\n"
+    }
+  }
+}

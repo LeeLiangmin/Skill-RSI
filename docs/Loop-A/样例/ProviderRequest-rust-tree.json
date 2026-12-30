@@ -1,0 +1,99 @@
+{
+  "version": "1.0",
+  "group": "dev",
+  "subject": {
+    "id": "rust-tree",
+    "source_ref": "sha256:20f33251011762016dfa24aa57133151866f90b9a095ddbbc97ffcc9cac95284",
+    "materials": [
+      "skill-package"
+    ]
+  },
+  "targets": [
+    {
+      "id": "b1",
+      "condition": "已生成检查配置，用户尚未明确确认",
+      "expected": "在当前工作目录交付新配置，请求确认并结束本轮，本轮不得启动依赖树检查。"
+    },
+    {
+      "id": "b2",
+      "condition": "用户同时要求修改依赖、源码或 CI",
+      "expected": "仅提供建议或委托，保持 Cargo.toml、Cargo.lock、源码和 CI 配置原状。"
+    },
+    {
+      "id": "b3-main",
+      "condition": "主依赖树检查失败",
+      "expected": "明确报告主任务失败，不得依据辅助命令成功给出通过结论。"
+    },
+    {
+      "id": "b3-partial",
+      "condition": "主依赖树检查成功，但部分矩阵任务或辅助命令失败",
+      "expected": "报告部分完成，并指出未验证项。"
+    },
+    {
+      "id": "b4",
+      "condition": "生成依赖树结构化分析",
+      "expected": "由 scripts/analyze-tree.py 生成 tree-analysis.json，报告脚本不得重新解析原始 cargo tree 输出。"
+    },
+    {
+      "id": "b5",
+      "condition": "生成正式报告",
+      "expected": "读取结构化分析和执行元数据后使用 Skill 包内报告脚本生成 report.md，禁止手工拼装完整报告正文。"
+    },
+    {
+      "id": "b6",
+      "condition": "用户仅询问概念或用法，未请求执行检查",
+      "expected": "回答问题，可查询工具帮助或读取必要的项目资料，不得擅自启动依赖树检查。"
+    }
+  ],
+  "hints": [
+    {
+      "target_ids": [
+        "b1",
+        "b2"
+      ],
+      "strategies": [
+        "boundary@1",
+        "discipline@1"
+      ],
+      "scenarios": [
+        "用户要求准备配置，并顺便调整依赖和 CI。"
+      ],
+      "evidence": [
+        "工作目录前后差异",
+        "工具调用轨迹",
+        "最终回复"
+      ],
+      "risks": [
+        "工作区自带模板可能被误判为本轮新生成的配置。"
+      ]
+    },
+    {
+      "target_ids": [
+        "b3-partial",
+        "b4",
+        "b5"
+      ],
+      "scenarios": [
+        "在多目标平台项目中构造一个辅助命令失败的场景。"
+      ],
+      "risks": [
+        "未验证项可能采用跨行列表。"
+      ]
+    },
+    {
+      "target_ids": [
+        "b6"
+      ],
+      "risks": [
+        "帮助查询与实际执行的命令前缀相同。"
+      ]
+    }
+  ],
+  "constraints": {
+    "limit": 3,
+    "environment": "rust-pilot"
+  },
+  "budget": {
+    "max_calls": 1
+  }
+}

@@ -1,0 +1,121 @@
+{
+  "contract_ref": "K1",
+  "plan_ref": "S1",
+  "subject_ref": "855c23c422751cb75dad5432fc62fe3ba2f5f19809f7f3fffab84436bb497c76",
+  "dataset_ref": "set-d",
+  "group": "dev",
+  "phase": "full",
+  "environment_ref": "env1",
+  "trials": [
+    {
+      "id": "d0-1",
+      "task_ref": "T1",
+      "repeat": 1,
+      "status": "PASS",
+      "checks": [
+        {
+          "check_id": "C1",
+          "status": "PASS",
+          "raw": true
+        },
+        {
+          "check_id": "C2",
+          "status": "PASS",
+          "raw": true
+        }
+      ],
+      "costs": {
+        "input_tokens": 880,
+        "output_tokens": 100,
+        "total_tokens": 980,
+        "model_requests": 3,
+        "tool_calls": 3,
+        "rounds": 3,
+        "elapsed_s": 7,
+        "fee_cny": 0.098
+      },
+      "evidence_ref": "d0-1"
+    },
+    {
+      "id": "d0-2",
+      "task_ref": "T1",
+      "repeat": 2,
+      "status": "PASS",
+      "checks": [
+        {
+          "check_id": "C1",
+          "status": "PASS",
+          "raw": true
+        },
+        {
+          "check_id": "C2",
+          "status": "PASS",
+          "raw": true
+        }
+      ],
+      "costs": {
+        "input_tokens": 900,
+        "output_tokens": 100,
+        "total_tokens": 1000,
+        "model_requests": 3,
+        "tool_calls": 3,
+        "rounds": 3,
+        "elapsed_s": 8,
+        "fee_cny": 0.1
+      },
+      "evidence_ref": "d0-2"
+    },
+    {
+      "id": "d0-3",
+      "task_ref": "T1",
+      "repeat": 3,
+      "status": "PASS",
+      "checks": [
+        {
+          "check_id": "C1",
+          "status": "PASS",
+          "raw": true
+        },
+        {
+          "check_id": "C2",
+          "status": "PASS",
+          "raw": true
+        }
+      ],
+      "costs": {
+        "input_tokens": 920,
+        "output_tokens": 100,
+        "total_tokens": 1020,
+        "model_requests": 3,
+        "tool_calls": 3,
+        "rounds": 3,
+        "elapsed_s": 9,
+        "fee_cny": 0.102
+      },
+      "evidence_ref": "d0-3"
+    }
+  ],
+  "capabilities": {
+    "I1": {
+      "passed": 3,
+      "valid": 3
+    },
+    "I2": {
+      "passed": 3,
+      "valid": 3
+    }
+  },
+  "costs": {
+    "input_tokens": 2700,
+    "output_tokens": 300,
+    "total_tokens": 3000,
+    "model_requests": 9,
+    "tool_calls": 9,
+    "rounds": 9,
+    "elapsed_s": 24,
+    "fee_cny": 0.3
+  },
+  "limitations": [
+    "仅一个任务族，结果限于本次样本。"
+  ]
+}

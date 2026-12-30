@@ -1,0 +1,15 @@
+{
+  "version": "1.0",
+  "resources": [
+    {
+      "id": "dev-exec-01-config-gate-and-no-edit",
+      "format": "harbor",
+      "artifact_ref": "execution/dev-exec-01-config-gate-and-no-edit"
+    }
+  ],
+  "gaps": [],
+  "usage": {
+    "model_requests": 0,
+    "total_tokens": 0
+  }
+}

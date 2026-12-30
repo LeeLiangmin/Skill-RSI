@@ -1,0 +1,18 @@
+{
+  "version": "1.0",
+  "group": "dev",
+  "subject": {
+    "id": "rust-tree",
+    "source_ref": "sha256:20f33251011762016dfa24aa57133151866f90b9a095ddbbc97ffcc9cac95284",
+    "materials": [
+      "skill-package"
+    ]
+  },
+  "constraints": {
+    "limit": 3,
+    "environment": "rust-pilot"
+  },
+  "budget": {
+    "max_calls": 1
+  }
+}

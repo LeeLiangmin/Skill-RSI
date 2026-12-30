@@ -1,0 +1,6 @@
+{
+  "overall_should_fail": true,
+  "expected_fail_contracts": [
+    "report_generated_by_report_script"
+  ]
+}

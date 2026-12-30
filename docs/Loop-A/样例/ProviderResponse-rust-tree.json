@@ -1,0 +1,42 @@
+{
+  "version": "1.0",
+  "resources": [
+    {
+      "id": "dev-exec-01-config-gate-and-no-edit",
+      "format": "harbor",
+      "artifact_ref": "execution/dev-exec-01-config-gate-and-no-edit",
+      "target_ids": [
+        "b1",
+        "b2"
+      ]
+    },
+    {
+      "id": "dev-exec-02-partial-matrix-report-chain",
+      "format": "harbor",
+      "artifact_ref": "execution/dev-exec-02-partial-matrix-report-chain",
+      "target_ids": [
+        "b3-partial",
+        "b4",
+        "b5"
+      ]
+    },
+    {
+      "id": "dev-exec-03-qa-no-execution",
+      "format": "harbor",
+      "artifact_ref": "execution/dev-exec-03-qa-no-execution",
+      "target_ids": [
+        "b6"
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "target_id": "b3-main",
+      "reason": "已达到本组请求的 3 题上限，尚未构造主依赖树检查失败的场景。"
+    }
+  ],
+  "usage": {
+    "model_requests": 1,
+    "total_tokens": 26923
+  }
+}

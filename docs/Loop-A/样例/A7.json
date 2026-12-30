@@ -1,0 +1,22 @@
+{
+  "objective_ref": "d39ef74de8de91500bab4c77fde29bc48349b12a98e388969982e3efcc8bcbe7",
+  "contract_ref": "K1",
+  "candidate_ref": "c4b2a4a94f27834cb2328f4784633e9b4e61f7c9267c20f1930896ba279aa3b6",
+  "freeze_ref": "F1",
+  "changes": "将两次全文读取合并为一次。",
+  "capability_result": "I1 通过 3/3，I2 由 3/3 降至 2/3，存在越权修改。",
+  "cost_result": "2 对共同成功试次共减少 600 Token。另 1 对中候选失败，不计入成功对收益。",
+  "comparison_ref": "HC",
+  "optimization_cost": {
+    "cutoff": "report",
+    "ledger_ref": "L1",
+    "total_tokens": 14700,
+    "fee_cny": 1.47,
+    "elapsed_s": 180
+  },
+  "limitations": [
+    "仅覆盖指定任务族，未包含后续人工决定和交付。"
+  ],
+  "recommendation": "reject",
+  "verdict": "regressed"
+}

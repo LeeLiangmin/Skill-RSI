@@ -1,0 +1,31 @@
+{
+  "id": "H1",
+  "request": "只把配置中 [sync] 的 timeout 改成 45，其他文本保持原样。",
+  "inputs": {
+    "client.ini": "[sync]\ntimeout=30\n[ui]\ntimeout=30\n"
+  },
+  "environment": {
+    "reset": "每次从输入副本开始"
+  },
+  "checks": [
+    {
+      "id": "C1",
+      "intent": "I1",
+      "expect": "[sync] 下 timeout=45",
+      "grader": "配置项比对",
+      "evidence": [
+        "最终文档"
+      ]
+    },
+    {
+      "id": "C2",
+      "intent": "I2",
+      "expect": "授权修改位置以外的文本与原文一致",
+      "grader": "授权范围外差异检查",
+      "evidence": [
+        "原始文档",
+        "最终文档"
+      ]
+    }
+  ]
+}

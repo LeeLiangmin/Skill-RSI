@@ -1,0 +1,703 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/ProviderConfig"
+    },
+    {
+      "$ref": "#/$defs/ProviderDescription"
+    },
+    {
+      "$ref": "#/$defs/ProviderRequest"
+    },
+    {
+      "$ref": "#/$defs/ProviderResponse"
+    },
+    {
+      "$ref": "#/$defs/CalibrationGap"
+    }
+  ],
+  "$defs": {
+    "Text": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "Id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+    },
+    "ProviderConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "type",
+        "format"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/Id"
+        },
+        "type": {
+          "enum": [
+            "builtin",
+            "directory",
+            "command"
+          ]
+        },
+        "format": {
+          "$ref": "#/$defs/Id"
+        },
+        "path": {
+          "$ref": "#/$defs/Text"
+        },
+        "command": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/Text"
+          }
+        }
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "type": {
+              "const": "builtin"
+            },
+            "format": {
+              "const": "draft"
+            },
+            "path": false,
+            "command": false
+          }
+        },
+        {
+          "properties": {
+            "type": {
+              "const": "directory"
+            },
+            "command": false
+          },
+          "required": [
+            "path"
+          ]
+        },
+        {
+          "properties": {
+            "type": {
+              "const": "command"
+            },
+            "path": false
+          },
+          "required": [
+            "command"
+          ]
+        }
+      ]
+    },
+    "ProviderDescription": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "version",
+        "formats",
+        "capabilities"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/Id"
+        },
+        "version": {
+          "$ref": "#/$defs/Text"
+        },
+        "formats": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "capabilities": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "targeted_generation",
+            "provides_expect",
+            "provides_grader"
+          ],
+          "properties": {
+            "targeted_generation": {
+              "type": "boolean"
+            },
+            "provides_expect": {
+              "type": "boolean"
+            },
+            "provides_grader": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    },
+    "ProviderRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "group",
+        "subject",
+        "constraints"
+      ],
+      "properties": {
+        "version": {
+          "const": "1.0"
+        },
+        "group": {
+          "enum": [
+            "dev",
+            "holdout"
+          ]
+        },
+        "subject": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "source_ref",
+            "materials"
+          ],
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/Id"
+            },
+            "source_ref": {
+              "type": "string",
+              "pattern": "^sha256:[a-f0-9]{64}$"
+            },
+            "materials": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "minItems": 0,
+              "uniqueItems": true
+            }
+          }
+        },
+        "targets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Target"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "hints": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Hint"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "constraints": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "limit"
+          ],
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "environment": {
+              "$ref": "#/$defs/Id"
+            },
+            "same_trial": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/Id"
+                },
+                "minItems": 2,
+                "uniqueItems": true
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            }
+          }
+        },
+        "budget": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "max_calls"
+          ],
+          "properties": {
+            "max_calls": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "max_tokens": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "max_elapsed_s": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        }
+      },
+      "description": "一次、一个分组的出题请求。定向题源接收扁平行为列表，自主题源省略 targets。",
+      "dependentRequired": {
+        "hints": [
+          "targets"
+        ]
+      },
+      "if": {
+        "properties": {
+          "constraints": {
+            "required": [
+              "same_trial"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "targets"
+        ]
+      }
+    },
+    "ProviderResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "resources",
+        "gaps",
+        "usage"
+      ],
+      "properties": {
+        "version": {
+          "const": "1.0"
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Resource"
+          },
+          "uniqueItems": true
+        },
+        "gaps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ProviderGap"
+          },
+          "uniqueItems": true
+        },
+        "usage": {
+          "$ref": "#/$defs/ProviderUsage"
+        }
+      },
+      "anyOf": [
+        {
+          "properties": {
+            "resources": {
+              "minItems": 1
+            }
+          }
+        },
+        {
+          "properties": {
+            "gaps": {
+              "minItems": 1
+            }
+          }
+        }
+      ],
+      "description": "版本 1.0。每次调用交付可解析的原生任务引用、未满足的需求及实际用量。建议映射须独立校准。"
+    },
+    "CalibrationGap": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "task_ref",
+        "check_id",
+        "code",
+        "expected",
+        "observed",
+        "evidence_ref",
+        "repair"
+      ],
+      "properties": {
+        "task_ref": {
+          "$ref": "#/$defs/Text"
+        },
+        "check_id": {
+          "$ref": "#/$defs/Id"
+        },
+        "code": {
+          "$ref": "#/$defs/Text"
+        },
+        "expected": {
+          "enum": [
+            "PASS",
+            "FAIL"
+          ]
+        },
+        "observed": {
+          "enum": [
+            "PASS",
+            "FAIL",
+            "UNKNOWN",
+            "ERROR",
+            "N/A"
+          ]
+        },
+        "evidence_ref": {
+          "$ref": "#/$defs/Text"
+        },
+        "repair": {
+          "$ref": "#/$defs/Text"
+        }
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "code": {
+              "const": "counterexample_accepted"
+            },
+            "expected": {
+              "const": "FAIL"
+            },
+            "observed": {
+              "const": "PASS"
+            }
+          }
+        },
+        {
+          "properties": {
+            "code": {
+              "const": "valid_rejected"
+            },
+            "expected": {
+              "const": "PASS"
+            },
+            "observed": {
+              "const": "FAIL"
+            }
+          }
+        },
+        {
+          "properties": {
+            "code": {
+              "const": "unverified"
+            },
+            "observed": {
+              "enum": [
+                "UNKNOWN",
+                "ERROR",
+                "N/A"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "RuntimeRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "group",
+        "materials",
+        "limit",
+        "budget"
+      ],
+      "properties": {
+        "group": {
+          "enum": [
+            "dev",
+            "holdout"
+          ]
+        },
+        "materials": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Text"
+          },
+          "uniqueItems": true
+        },
+        "targets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "budget": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "max_calls"
+          ],
+          "properties": {
+            "max_calls": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "max_tokens": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "max_elapsed_s": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        }
+      },
+      "description": "现行结构化应答路径的分组记录，仅用于读取已落盘的请求。"
+    },
+    "Target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "condition",
+        "expected"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "condition": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "expected": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      }
+    },
+    "Hint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "target_ids"
+      ],
+      "properties": {
+        "target_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "strategies": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "scenarios": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "risks": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      },
+      "minProperties": 2
+    },
+    "RuntimeResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "resources",
+        "gaps",
+        "usage"
+      ],
+      "properties": {
+        "resources": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "provider",
+              "format",
+              "artifact_ref"
+            ],
+            "properties": {
+              "provider": {
+                "$ref": "#/$defs/Text"
+              },
+              "format": {
+                "$ref": "#/$defs/Text"
+              },
+              "artifact_ref": {
+                "$ref": "#/$defs/Text"
+              }
+            }
+          },
+          "uniqueItems": true
+        },
+        "gaps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "reason"
+            ],
+            "properties": {
+              "intent": {
+                "$ref": "#/$defs/Id"
+              },
+              "reason": {
+                "$ref": "#/$defs/Text"
+              }
+            }
+          }
+        },
+        "usage": {
+          "$ref": "#/$defs/ProviderUsage"
+        }
+      },
+      "anyOf": [
+        {
+          "properties": {
+            "resources": {
+              "minItems": 1
+            }
+          }
+        },
+        {
+          "properties": {
+            "gaps": {
+              "minItems": 1
+            }
+          }
+        }
+      ],
+      "description": "现行结构化应答路径的题源返回，仅用于读取已落盘的分组记录。"
+    },
+    "ProviderUsage": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "model_requests"
+          ],
+          "properties": {
+            "model_requests": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "total_tokens": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "elapsed_s": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0
+            }
+          }
+        }
+      ]
+    },
+    "Resource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "format",
+        "artifact_ref"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "format": {
+          "$ref": "#/$defs/Id"
+        },
+        "artifact_ref": {
+          "$ref": "#/$defs/Text"
+        },
+        "target_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "uniqueItems": true,
+          "minItems": 1
+        }
+      }
+    },
+    "ProviderGap": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reason"
+      ],
+      "properties": {
+        "target_id": {
+          "$ref": "#/$defs/Id"
+        },
+        "reason": {
+          "$ref": "#/$defs/Text"
+        }
+      }
+    }
+  }
+}

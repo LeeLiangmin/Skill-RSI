@@ -1,0 +1,147 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "request",
+    "inputs",
+    "environment",
+    "checks"
+  ],
+  "properties": {
+    "id": {
+      "$ref": "#/$defs/Id"
+    },
+    "request": {
+      "$ref": "#/$defs/Text",
+      "description": "公开题面原文或可解析引用"
+    },
+    "inputs": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/Text"
+      },
+      "description": "仅含公开输入，引用由已绑定资源解析"
+    },
+    "environment": {
+      "type": "object",
+      "required": [
+        "reset"
+      ],
+      "properties": {
+        "reset": {
+          "$ref": "#/$defs/Text"
+        },
+        "runtime": {
+          "$ref": "#/$defs/Text"
+        },
+        "native_ref": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      },
+      "propertyNames": {
+        "$ref": "#/$defs/Text"
+      },
+      "if": {
+        "required": [
+          "runtime"
+        ],
+        "properties": {
+          "runtime": {
+            "const": "harbor"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "native_ref"
+        ]
+      }
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Check"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    }
+  },
+  "$defs": {
+    "Text": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "Id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+    },
+    "Check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "target_id",
+        "expect",
+        "grader",
+        "evidence"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "target_id": {
+          "$ref": "#/$defs/Id",
+          "description": "由平台确认的必要行为编号"
+        },
+        "expect": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Text"
+            },
+            {
+              "type": "object",
+              "minProperties": 1,
+              "propertyNames": {
+                "$ref": "#/$defs/Text"
+              },
+              "not": {
+                "required": [
+                  "min"
+                ],
+                "maxProperties": 1
+              }
+            }
+          ],
+          "description": "本题可独立核对的业务预期。只有分数阈值时不足以定义业务行为。"
+        },
+        "grader": {
+          "$ref": "#/$defs/Text",
+          "description": "登记的判卷方法或原生判卷引用"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/Text"
+              },
+              {
+                "not": {
+                  "pattern": "^\\s*verifier_result\\.rewards(?:\\.|$)"
+                }
+              }
+            ]
+          },
+          "minItems": 1,
+          "uniqueItems": true,
+          "description": "判卷所需的原始观测类型，由执行层取证"
+        }
+      }
+    }
+  },
+  "title": "A3 统一任务定义 1.0",
+  "description": "组件间交接任务的设计契约。原生资源和校准记录独立保存。"
+}

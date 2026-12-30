@@ -1,0 +1,14 @@
+{
+  "version": "prune-objective-v3",
+  "skill": "rust-tree",
+  "source_ref": "4568d28f4cd9a2030386c9d0891240d81e6934b23ccb2bc331311dd077214054",
+  "mode": "prune",
+  "editable": [
+    "SKILL.md#body"
+  ],
+  "goal": "保护业务能力、质量、可靠性、关键流程、节点、核心规则和工程纪律，降低完整任务的综合执行开销",
+  "policy_ref": "prune-body-v3",
+  "cost_preference": "tokens",
+  "min_saving_pct": null,
+  "user_requirements": []
+}

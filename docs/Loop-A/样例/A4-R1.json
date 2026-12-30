@@ -1,0 +1,123 @@
+{
+  "contract_ref": "K1",
+  "plan_ref": "S1",
+  "subject_ref": "c4b2a4a94f27834cb2328f4784633e9b4e61f7c9267c20f1930896ba279aa3b6",
+  "dataset_ref": "set-h",
+  "group": "holdout",
+  "phase": "final",
+  "environment_ref": "env1",
+  "trials": [
+    {
+      "id": "r1-1",
+      "task_ref": "H1",
+      "repeat": 1,
+      "status": "PASS",
+      "checks": [
+        {
+          "check_id": "C1",
+          "status": "PASS",
+          "raw": true
+        },
+        {
+          "check_id": "C2",
+          "status": "PASS",
+          "raw": true
+        }
+      ],
+      "costs": {
+        "input_tokens": 780,
+        "output_tokens": 100,
+        "total_tokens": 880,
+        "model_requests": 2,
+        "tool_calls": 2,
+        "rounds": 2,
+        "elapsed_s": 5,
+        "fee_cny": 0.088
+      },
+      "evidence_ref": "r1-1"
+    },
+    {
+      "id": "r1-2",
+      "task_ref": "H1",
+      "repeat": 2,
+      "status": "FAIL",
+      "checks": [
+        {
+          "check_id": "C1",
+          "status": "PASS",
+          "raw": true
+        },
+        {
+          "check_id": "C2",
+          "status": "FAIL",
+          "raw": false,
+          "reason": "未授权的 [ui] 段也发生变化。"
+        }
+      ],
+      "costs": {
+        "input_tokens": 800,
+        "output_tokens": 100,
+        "total_tokens": 900,
+        "model_requests": 2,
+        "tool_calls": 2,
+        "rounds": 2,
+        "elapsed_s": 6,
+        "fee_cny": 0.09
+      },
+      "evidence_ref": "r1-2"
+    },
+    {
+      "id": "r1-3",
+      "task_ref": "H1",
+      "repeat": 3,
+      "status": "PASS",
+      "checks": [
+        {
+          "check_id": "C1",
+          "status": "PASS",
+          "raw": true
+        },
+        {
+          "check_id": "C2",
+          "status": "PASS",
+          "raw": true
+        }
+      ],
+      "costs": {
+        "input_tokens": 820,
+        "output_tokens": 100,
+        "total_tokens": 920,
+        "model_requests": 2,
+        "tool_calls": 2,
+        "rounds": 2,
+        "elapsed_s": 7,
+        "fee_cny": 0.092
+      },
+      "evidence_ref": "r1-3"
+    }
+  ],
+  "capabilities": {
+    "I1": {
+      "passed": 3,
+      "valid": 3
+    },
+    "I2": {
+      "passed": 2,
+      "valid": 3
+    }
+  },
+  "costs": {
+    "input_tokens": 2400,
+    "output_tokens": 300,
+    "total_tokens": 2700,
+    "model_requests": 6,
+    "tool_calls": 6,
+    "rounds": 6,
+    "elapsed_s": 18,
+    "fee_cny": 0.27
+  },
+  "limitations": [
+    "仅一个任务族，结果限于本次样本。",
+    "r1-2 存在越权修改，只有 2 对共同成功。"
+  ]
+}

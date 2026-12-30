@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "source",
+    "items"
+  ],
+  "properties": {
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "description",
+        "request",
+        "response"
+      ],
+      "properties": {
+        "description": {
+          "$ref": "TaskProvider.schema.json#/$defs/ProviderDescription"
+        },
+        "request": {
+          "$ref": "TaskProvider.schema.json#/$defs/RuntimeRequest"
+        },
+        "response": {
+          "$ref": "TaskProvider.schema.json#/$defs/RuntimeResponse"
+        },
+        "supplement": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "description",
+            "request",
+            "response"
+          ],
+          "properties": {
+            "description": {
+              "$ref": "TaskProvider.schema.json#/$defs/ProviderDescription"
+            },
+            "request": {
+              "$ref": "TaskProvider.schema.json#/$defs/RuntimeRequest"
+            },
+            "response": {
+              "$ref": "TaskProvider.schema.json#/$defs/RuntimeResponse"
+            }
+          }
+        },
+        "alignment": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "target",
+              "method",
+              "reason",
+              "definition"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+              },
+              "target": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+              },
+              "method": {
+                "enum": [
+                  "exact",
+                  "model"
+                ]
+              },
+              "reason": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "definition": {
+                "$ref": "bank-intents.schema.json#/$defs/Definition"
+              }
+            }
+          }
+        }
+      }
+    },
+    "items": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "family",
+          "task",
+          "controls"
+        ],
+        "properties": {
+          "family": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "task": {
+            "$ref": "A3.schema.json"
+          },
+          "controls": {
+            "$ref": "drafts.schema.json#/$defs/Controls"
+          }
+        }
+      }
+    }
+  }
+}

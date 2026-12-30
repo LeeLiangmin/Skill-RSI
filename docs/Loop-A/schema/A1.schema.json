@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "skill",
+    "source_ref",
+    "mode",
+    "editable",
+    "goal",
+    "policy_ref",
+    "cost_preference",
+    "min_saving_pct",
+    "user_requirements"
+  ],
+  "properties": {
+    "version": {
+      "const": "prune-objective-v3"
+    },
+    "skill": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "source_ref": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "mode": {
+      "const": "prune"
+    },
+    "editable": {
+      "const": [
+        "SKILL.md#body"
+      ]
+    },
+    "goal": {
+      "const": "保护业务能力、质量、可靠性、关键流程、节点、核心规则和工程纪律，降低完整任务的综合执行开销"
+    },
+    "policy_ref": {
+      "const": "prune-body-v3"
+    },
+    "cost_preference": {
+      "enum": [
+        "balanced",
+        "cost",
+        "latency",
+        "tokens",
+        "custom"
+      ]
+    },
+    "min_saving_pct": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 100
+    },
+    "user_requirements": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    }
+  },
+  "if": {
+    "properties": {
+      "cost_preference": {
+        "const": "custom"
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "user_requirements": {
+        "minItems": 1
+      }
+    }
+  }
+}

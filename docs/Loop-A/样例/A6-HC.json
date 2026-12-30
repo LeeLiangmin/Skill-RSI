@@ -1,0 +1,107 @@
+{
+  "baseline_report_ref": "R0",
+  "candidate_report_ref": "R1",
+  "comparability": {
+    "same_conditions": true,
+    "pairs": [
+      [
+        "r0-1",
+        "r1-1"
+      ],
+      [
+        "r0-2",
+        "r1-2"
+      ],
+      [
+        "r0-3",
+        "r1-3"
+      ]
+    ],
+    "success_pairs": [
+      [
+        "r0-1",
+        "r1-1"
+      ],
+      [
+        "r0-3",
+        "r1-3"
+      ]
+    ],
+    "excluded": []
+  },
+  "capability_delta": {
+    "I1": {
+      "baseline_passed": 3,
+      "candidate_passed": 3,
+      "valid_pairs": 3
+    },
+    "I2": {
+      "baseline_passed": 3,
+      "candidate_passed": 2,
+      "valid_pairs": 3
+    }
+  },
+  "cost_delta": {
+    "input_tokens": {
+      "baseline": 2200,
+      "candidate": 1600,
+      "delta": -600,
+      "saving_rate": 0.272727
+    },
+    "output_tokens": {
+      "baseline": 200,
+      "candidate": 200,
+      "delta": 0,
+      "saving_rate": 0
+    },
+    "total_tokens": {
+      "baseline": 2400,
+      "candidate": 1800,
+      "delta": -600,
+      "saving_rate": 0.25
+    },
+    "model_requests": {
+      "baseline": 6,
+      "candidate": 4,
+      "delta": -2,
+      "saving_rate": 0.333333
+    },
+    "tool_calls": {
+      "baseline": 6,
+      "candidate": 4,
+      "delta": -2,
+      "saving_rate": 0.333333
+    },
+    "rounds": {
+      "baseline": 6,
+      "candidate": 4,
+      "delta": -2,
+      "saving_rate": 0.333333
+    },
+    "elapsed_s": {
+      "baseline": 16,
+      "candidate": 12,
+      "delta": -4,
+      "saving_rate": 0.25
+    },
+    "fee_cny": {
+      "baseline": 0.24,
+      "candidate": 0.18,
+      "delta": -0.06,
+      "saving_rate": 0.25
+    }
+  },
+  "uncertainty": {
+    "per_pair_token_delta": [
+      -300,
+      -300
+    ],
+    "limits": [
+      "每题 3 次，不能推断其他任务族的表现。"
+    ]
+  },
+  "verdict": "regressed",
+  "reasons": [
+    "r1-2 的 C2 失败，未授权的 [ui] 段也发生变化。"
+  ]
+}

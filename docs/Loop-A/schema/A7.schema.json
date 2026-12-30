@@ -1,0 +1,190 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "objective_ref",
+    "contract_ref",
+    "candidate_ref",
+    "freeze_ref",
+    "comparison_ref",
+    "verdict",
+    "changes",
+    "capability_result",
+    "cost_result",
+    "optimization_cost",
+    "limitations",
+    "recommendation"
+  ],
+  "properties": {
+    "objective_ref": {
+      "$ref": "#/$defs/Text"
+    },
+    "contract_ref": {
+      "$ref": "#/$defs/Text"
+    },
+    "candidate_ref": {
+      "$ref": "#/$defs/Text"
+    },
+    "freeze_ref": {
+      "$ref": "#/$defs/Text"
+    },
+    "comparison_ref": {
+      "$ref": "#/$defs/Text"
+    },
+    "verdict": {
+      "enum": [
+        "improved",
+        "regressed",
+        "no_gain",
+        "tradeoff",
+        "inconclusive"
+      ]
+    },
+    "changes": {
+      "$ref": "#/$defs/Text"
+    },
+    "capability_result": {
+      "$ref": "#/$defs/Text"
+    },
+    "cost_result": {
+      "$ref": "#/$defs/Text"
+    },
+    "optimization_cost": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cutoff",
+        "ledger_ref",
+        "total_tokens",
+        "fee_cny",
+        "elapsed_s"
+      ],
+      "properties": {
+        "cutoff": {
+          "$ref": "#/$defs/Text"
+        },
+        "ledger_ref": {
+          "$ref": "#/$defs/Text"
+        },
+        "total_tokens": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fee_cny": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "elapsed_s": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Text"
+      },
+      "minItems": 0
+    },
+    "recommendation": {
+      "enum": [
+        "adopt",
+        "review_tradeoff",
+        "reject",
+        "insufficient_evidence"
+      ]
+    }
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "verdict": {
+          "const": "improved"
+        },
+        "recommendation": {
+          "enum": [
+            "adopt"
+          ]
+        }
+      }
+    },
+    {
+      "properties": {
+        "verdict": {
+          "const": "tradeoff"
+        },
+        "recommendation": {
+          "enum": [
+            "review_tradeoff",
+            "reject"
+          ]
+        }
+      }
+    },
+    {
+      "properties": {
+        "verdict": {
+          "const": "regressed"
+        },
+        "recommendation": {
+          "enum": [
+            "reject"
+          ]
+        }
+      }
+    },
+    {
+      "properties": {
+        "verdict": {
+          "const": "no_gain"
+        },
+        "recommendation": {
+          "enum": [
+            "reject"
+          ]
+        }
+      }
+    },
+    {
+      "properties": {
+        "verdict": {
+          "const": "inconclusive"
+        },
+        "recommendation": {
+          "enum": [
+            "insufficient_evidence"
+          ]
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "Text": {
+      "type": "string",
+      "pattern": "\\S"
+    }
+  }
+}

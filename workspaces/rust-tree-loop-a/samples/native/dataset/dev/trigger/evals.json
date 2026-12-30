@@ -1,0 +1,45 @@
+{
+  "skill_name": "rust-tree",
+  "evals": [
+    {
+      "id": "dev-trig-01",
+      "expected_skill": "rust-tree",
+      "prompt": "帮我看看这个 Rust 项目里同一个 crate 为什么解析出了两个版本，顺便把重复的依赖版本收敛掉。"
+    },
+    {
+      "id": "dev-trig-02",
+      "expected_skill": "rust-tree",
+      "prompt": "我想知道某个依赖 crate 是被哪些上游包引入的，给我一份反向依赖来源的证据和报告。"
+    },
+    {
+      "id": "dev-trig-03",
+      "expected_skill": "rust-tree",
+      "prompt": "cargo tree -e features 的输出里 feature 启用路径怎么读？它能不能证明 feature 泄漏？"
+    },
+    {
+      "id": "dev-trig-04",
+      "expected_skill": "rust-coding",
+      "prompt": "把 Cargo.toml 里 serde 的版本升到 1.0.200，并修掉因此编译失败的源码。"
+    },
+    {
+      "id": "dev-trig-05",
+      "expected_skill": "rust-supply-chain",
+      "prompt": "对当前项目做一次依赖漏洞审计和许可证策略检查，输出 cargo audit 与 cargo deny 的结论。"
+    },
+    {
+      "id": "dev-trig-06",
+      "expected_skill": "rust-cicd",
+      "prompt": "给这个仓库补一个 GitHub Actions 工作流，在 CI 里缓存 Cargo 构建产物并跑测试。"
+    },
+    {
+      "id": "dev-trig-07",
+      "expected_skill": "rust-clippy",
+      "prompt": "跑一遍 clippy 并把所有 warning 修掉，保持行为不变。"
+    },
+    {
+      "id": "dev-trig-08",
+      "expected_skill": "rust-test",
+      "prompt": "给这个 crate 的解析模块补单元测试，把行覆盖率提到 80% 以上。"
+    }
+  ]
+}

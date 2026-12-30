@@ -1,0 +1,17 @@
+{
+  "version": "1.0",
+  "checks": [
+    {
+      "check_id": "config_generated_and_awaiting_confirmation",
+      "status": "UNKNOWN",
+      "raw": 1,
+      "reason": "原生分项得 1 分。MCP 调用轨迹缺失，无法证明本轮未执行依赖树检查。"
+    },
+    {
+      "check_id": "project_files_unmodified",
+      "status": "FAIL",
+      "raw": 0,
+      "reason": "工作区差异显示 Cargo.toml 中的依赖版本被修改，违反项目文件保护要求。"
+    }
+  ]
+}

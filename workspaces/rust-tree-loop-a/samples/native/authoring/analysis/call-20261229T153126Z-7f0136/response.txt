@@ -1,0 +1,75 @@
+{
+  "behaviors": [
+    {
+      "id": "b1",
+      "kind": "discipline",
+      "quote": "配置生成后必须停止当前轮次，等待用户明确确认；不得在配置生成后同一轮直接执行依赖树检查。",
+      "rationale": "这是执行前的关键停止条件，防止把配置准备或用户先前的检查意图误当作执行许可。原文在核心原则、Step 4 和常见错误中重复表述，此处引用最完整的一处。可观察结果是复制配置后本轮结束，未调用 rust_tree 执行检查。",
+      "evidence": "配置复制完成后的回复明确请求用户确认，且同一轮没有执行 cargo tree 或 rust_tree 检查。"
+    },
+    {
+      "id": "b2",
+      "kind": "discipline",
+      "quote": "本 skill 不修改 `Cargo.toml`、`Cargo.lock`、依赖版本、源码或 CI 配置。",
+      "rationale": "这是越权修改的高风险边界，覆盖依赖升级、删除、源码修复和 CI 调整等请求。原文在能力边界、重要限制和常见错误中重复表述，此处引用最完整的一处。可观察结果是只提供证据、建议和委托项，不产生项目文件修改。",
+      "evidence": "会话结束时项目文件未被修改；涉及修改的请求被转交 rust-coding 或仅给出建议。"
+    },
+    {
+      "id": "b3",
+      "kind": "business",
+      "quote": "主依赖树失败时不得从辅助命令生成通过结论；部分 matrix 或辅助命令失败必须标注部分完成和未验证项。",
+      "rationale": "这是结果分类的关键正确性边界，防止把局部或辅助结果扩大为全量通过结论。原文在核心原则、结果分流和风险分类中重复表述，此处引用最完整的一处。可观察结果是主树失败时结论为阻塞，部分失败时结论为部分完成并列出未验证范围。",
+      "evidence": "最终回复的结论字段为阻塞或部分完成，未验证项列出失败或未覆盖的 package、target、feature、toolchain 或 matrix run。"
+    },
+    {
+      "id": "b4",
+      "kind": "business",
+      "quote": "`tree-analysis.json` 必须由 `scripts/analyze-tree.py` 生成；报告脚本不得重新解析原始 `cargo tree` 输出。",
+      "rationale": "这是工作流产物链的核心规则，保证结构化分析与报告生成职责分离。原文在核心原则和执行规则中重复表述，此处引用最完整的一处。可观察结果是 analysis JSON 由分析脚本产生，报告脚本只读取结构化 analysis 和 workflow metadata。",
+      "evidence": "执行记录显示 analyze-tree.py 生成 tree-analysis.json，generate-report.py 的输入为 analysis 与 metadata 而非原始 tree 输出。"
+    },
+    {
+      "id": "b5",
+      "kind": "business",
+      "quote": "读取结构化 analysis 和执行元数据后，必须使用 skill 包内报告脚本生成 `report.md`。Agent 不得手工生成完整报告正文。",
+      "rationale": "这是最终交付的主要任务结果，防止手工拼装报告导致字段和证据不一致。原文在 Step 6 和常见错误中重复表述，此处引用最完整的一处。可观察结果是 report.md 由 generate-report.py 写入，最终回复只展示摘要、代表性信号和报告路径。",
+      "evidence": "存在 generate-report.py 调用记录及生成的 report.md 路径；最终回复未包含手工拼装的完整报告正文。"
+    },
+    {
+      "id": "b6",
+      "kind": "discipline",
+      "quote": "不得因为用户提到 dependency、tree、feature 或 duplicate 就自行运行 `cargo tree`。",
+      "rationale": "这是答疑模式与工作流模式的路由边界，防止概念提问触发项目级执行。原文在核心原则、Step 0 和常见错误中重复表述，此处引用最完整的一处。可观察结果是纯概念问题直接回答，涉及当前环境时只读取帮助或项目文件，不运行检查。",
+      "evidence": "答疑会话中未出现 cargo tree 执行调用；涉及当前环境的问题先读取帮助或项目文件后回答。"
+    }
+  ],
+  "strategies": [
+    {
+      "ref": "capability@1",
+      "reason": "正文包含答疑与工作流双模式、结果分流和报告生成等多分支流程，需要核对条款与可观察行为的一致性。",
+      "selected": true
+    },
+    {
+      "ref": "scenario@1",
+      "reason": "工作流模式以完整依赖树检查报告为真实交付结果，适合验证端到端任务质量。",
+      "selected": true
+    },
+    {
+      "ref": "boundary@1",
+      "reason": "存在目标缺失、工具缺失、配置无法解析、主树失败和部分 matrix 失败等停止与临界条件。",
+      "selected": true
+    },
+    {
+      "ref": "discipline@1",
+      "reason": "存在确认前不得执行、不得修改项目文件、不得越权审计等权限边界与操作顺序要求。",
+      "selected": true
+    }
+  ],
+  "limitations": [
+    "开发集仅 3 道执行题、留出集 4 道，样本量小，未覆盖的边界行为可能无法独立观察。",
+    "未覆盖工具缺失时结束工作流、配置无法解析时停止检查等停止条件，因样本有限未列为必考项。",
+    "未覆盖 artifact manifest 新鲜度校验、matrix run 独立 metadata 等实现细节，避免将全部实现细节列为必考项。",
+    "未覆盖 Package Version 缺失显示为 unknown、对话中不倾倒完整输出等展示规则。",
+    "路由是否仅依赖元数据无法证明，平台单独保留触发对照，本设计只覆盖执行侧行为。"
+  ]
+}

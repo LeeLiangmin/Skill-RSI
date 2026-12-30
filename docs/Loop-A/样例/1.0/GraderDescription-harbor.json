@@ -1,0 +1,14 @@
+{
+  "name": "harbor",
+  "version": "1.0",
+  "methods": [
+    "program",
+    "rule",
+    "trajectory"
+  ],
+  "evidence": [
+    "workspace_diff",
+    "tool_calls",
+    "final_response"
+  ]
+}

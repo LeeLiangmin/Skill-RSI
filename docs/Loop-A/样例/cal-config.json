@@ -1,0 +1,74 @@
+{
+  "task_ref": "H1",
+  "environment_ref": "env1",
+  "probes": [
+    {
+      "id": "P1",
+      "kind": "reference",
+      "evidence_ref": "H1-P1",
+      "checks": [
+        {
+          "check_id": "C1",
+          "expected": "PASS",
+          "observed": "PASS"
+        },
+        {
+          "check_id": "C2",
+          "expected": "PASS",
+          "observed": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "P2",
+      "kind": "equivalent",
+      "evidence_ref": "H1-P2",
+      "checks": [
+        {
+          "check_id": "C1",
+          "expected": "PASS",
+          "observed": "PASS"
+        },
+        {
+          "check_id": "C2",
+          "expected": "PASS",
+          "observed": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "P3",
+      "kind": "noop",
+      "evidence_ref": "H1-P3",
+      "checks": [
+        {
+          "check_id": "C1",
+          "expected": "FAIL",
+          "observed": "FAIL"
+        },
+        {
+          "check_id": "C2",
+          "expected": "PASS",
+          "observed": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "P4",
+      "kind": "counterexample",
+      "evidence_ref": "H1-P4",
+      "checks": [
+        {
+          "check_id": "C1",
+          "expected": "PASS",
+          "observed": "PASS"
+        },
+        {
+          "check_id": "C2",
+          "expected": "FAIL",
+          "observed": "FAIL"
+        }
+      ]
+    }
+  ]
+}

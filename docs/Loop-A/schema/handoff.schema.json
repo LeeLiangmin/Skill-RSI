@@ -1,0 +1,201 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/Contract"
+    },
+    {
+      "$ref": "#/$defs/Patch"
+    },
+    {
+      "$ref": "#/$defs/Freeze"
+    },
+    {
+      "$ref": "#/$defs/Decision"
+    },
+    {
+      "$ref": "#/$defs/Manifest"
+    }
+  ],
+  "$defs": {
+    "Digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "Contract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "objective",
+        "review"
+      ],
+      "properties": {
+        "version": {
+          "const": "optimization-contract-v3"
+        },
+        "objective": {
+          "$ref": "A1.schema.json"
+        },
+        "review": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "decision",
+            "reviewer",
+            "objective_ref",
+            "plan_ref",
+            "suite_ref",
+            "criteria_ref",
+            "calibration_ref",
+            "verified_ids"
+          ],
+          "properties": {
+            "decision": {
+              "const": "approved"
+            },
+            "reviewer": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "objective_ref": {
+              "$ref": "#/$defs/Digest"
+            },
+            "plan_ref": {
+              "$ref": "#/$defs/Digest"
+            },
+            "suite_ref": {
+              "$ref": "#/$defs/Digest"
+            },
+            "criteria_ref": {
+              "$ref": "#/$defs/Digest"
+            },
+            "calibration_ref": {
+              "$ref": "#/$defs/Digest"
+            },
+            "verified_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "uniqueItems": true,
+              "minItems": 1
+            }
+          }
+        }
+      }
+    },
+    "Patch": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "before",
+        "after"
+      ],
+      "properties": {
+        "before": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "after": {
+          "type": "string"
+        }
+      }
+    },
+    "Freeze": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract_ref",
+        "candidate_ref",
+        "comparison_ref",
+        "patch_ref",
+        "round"
+      ],
+      "properties": {
+        "contract_ref": {
+          "$ref": "#/$defs/Digest"
+        },
+        "candidate_ref": {
+          "$ref": "#/$defs/Digest"
+        },
+        "comparison_ref": {
+          "$ref": "#/$defs/Digest"
+        },
+        "patch_ref": {
+          "$ref": "#/$defs/Digest"
+        },
+        "round": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "Decision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reviewer",
+        "decision",
+        "reviewed_at",
+        "report_ref",
+        "candidate_ref"
+      ],
+      "properties": {
+        "reviewer": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "decision": {
+          "enum": [
+            "adopt",
+            "reject"
+          ]
+        },
+        "reviewed_at": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "report_ref": {
+          "$ref": "#/$defs/Digest"
+        },
+        "candidate_ref": {
+          "$ref": "#/$defs/Digest"
+        }
+      }
+    },
+    "Manifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_ref",
+        "candidate_ref",
+        "report_ref",
+        "decision_ref",
+        "patch_ref",
+        "replay_digest"
+      ],
+      "properties": {
+        "source_ref": {
+          "$ref": "#/$defs/Digest"
+        },
+        "candidate_ref": {
+          "$ref": "#/$defs/Digest"
+        },
+        "report_ref": {
+          "$ref": "#/$defs/Digest"
+        },
+        "decision_ref": {
+          "$ref": "#/$defs/Digest"
+        },
+        "patch_ref": {
+          "$ref": "#/$defs/Digest"
+        },
+        "replay_digest": {
+          "$ref": "#/$defs/Digest"
+        }
+      }
+    }
+  }
+}

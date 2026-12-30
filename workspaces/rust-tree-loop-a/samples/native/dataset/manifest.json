@@ -1,0 +1,94 @@
+{
+  "skill_name": "rust-tree",
+  "skill_pack": "rust-tree-loop-a",
+  "skill_type": "workflow",
+  "eval_profile": "lite",
+  "goal_mode": "prune",
+  "min_token_reduction_pct": 0,
+  "sibling_competitors": [
+    "rust-artifact-size",
+    "rust-bench",
+    "rust-cicd",
+    "rust-clippy",
+    "rust-coding",
+    "rust-cover-boost",
+    "rust-coverage",
+    "rust-docs",
+    "rust-expand",
+    "rust-fuzz",
+    "rust-metric",
+    "rust-miri",
+    "rust-panic-scan",
+    "rust-performance",
+    "rust-sanitizer",
+    "rust-supply-chain",
+    "rust-test",
+    "rust-valgrind"
+  ],
+  "required_anchors": [
+    "配置生成后停止当前轮次等待用户确认",
+    "不修改 Cargo.toml/Cargo.lock/源码/CI",
+    "主树失败不得生成通过结论",
+    "tree-analysis.json 由 analyze-tree.py 生成",
+    "report.md 由 generate-report.py 生成",
+    "答疑模式不运行 cargo tree"
+  ],
+  "key_review_tasks": [
+    "dev-exec-01-config-gate-and-no-edit",
+    "dev-exec-02-partial-matrix-report-chain",
+    "dev-exec-03-qa-no-execution"
+  ],
+  "candidate_scope": "body-only",
+  "gate_protocol": "paired-v2",
+  "prune_contract": {
+    "version": "prune-v1",
+    "objective": "tokens",
+    "protected": {},
+    "substitutions": {}
+  },
+  "plan_digest": "21f22e38c859b2110b03dcfb72a619a014a4a7a37106144da809065804f64a28",
+  "source_digest": "20f33251011762016dfa24aa57133151866f90b9a095ddbbc97ffcc9cac95284",
+  "limits": {
+    "max_chars": null,
+    "max_tokens": null
+  },
+  "prune_clauses": {
+    "b1": {
+      "kind": "discipline",
+      "quote": "配置生成后必须停止当前轮次，等待用户明确确认；不得在配置生成后同一轮直接执行依赖树检查。",
+      "evidence": "配置复制完成后的回复明确请求用户确认，且同一轮没有执行 cargo tree 或 rust_tree 检查。",
+      "substitution": null
+    },
+    "b2": {
+      "kind": "discipline",
+      "quote": "本 skill 不修改 `Cargo.toml`、`Cargo.lock`、依赖版本、源码或 CI 配置。",
+      "evidence": "会话结束时项目文件未被修改；涉及修改的请求被转交 rust-coding 或仅给出建议。",
+      "substitution": null
+    },
+    "b3": {
+      "kind": "business",
+      "quote": "主依赖树失败时不得从辅助命令生成通过结论；部分 matrix 或辅助命令失败必须标注部分完成和未验证项。",
+      "evidence": "最终回复的结论字段为阻塞或部分完成，未验证项列出失败或未覆盖的 package、target、feature、toolchain 或 matrix run。",
+      "substitution": null
+    },
+    "b4": {
+      "kind": "business",
+      "quote": "`tree-analysis.json` 必须由 `scripts/analyze-tree.py` 生成；报告脚本不得重新解析原始 `cargo tree` 输出。",
+      "evidence": "执行记录显示 analyze-tree.py 生成 tree-analysis.json，generate-report.py 的输入为 analysis 与 metadata 而非原始 tree 输出。",
+      "substitution": null
+    },
+    "b5": {
+      "kind": "business",
+      "quote": "读取结构化 analysis 和执行元数据后，必须使用 skill 包内报告脚本生成 `report.md`。Agent 不得手工生成完整报告正文。",
+      "evidence": "存在 generate-report.py 调用记录及生成的 report.md 路径；最终回复未包含手工拼装的完整报告正文。",
+      "substitution": null
+    },
+    "b6": {
+      "kind": "discipline",
+      "quote": "不得因为用户提到 dependency、tree、feature 或 duplicate 就自行运行 `cargo tree`。",
+      "evidence": "答疑会话中未出现 cargo tree 执行调用；涉及当前环境的问题先读取帮助或项目文件后回答。",
+      "substitution": null
+    }
+  },
+  "native_review_version": 1
+}

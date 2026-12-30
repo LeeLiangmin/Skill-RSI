@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="890" viewBox="0 0 1280 890" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',sans-serif" role="img" aria-labelledby="title">
+<title id="title">Loop A  端到端逻辑流程</title>
+<defs><marker id="arr526b80" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#526b80"/></marker><marker id="arr2259a6" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#2259a6"/></marker><marker id="arr067368" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#067368"/></marker><marker id="arr995409" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#995409"/></marker></defs>
+<rect x="0" y="0" width="1280" height="890" rx="0" fill="#f4f7fb" stroke="none"/>
+<rect x="0" y="0" width="1280" height="98" rx="0" fill="#132f46" stroke="none"/>
+<rect x="42" y="26" width="80" height="46" rx="10" fill="#214963" stroke="none"/>
+<text x="82" y="57" fill="#83ecd4" font-size="23" font-weight="700" text-anchor="middle">02</text>
+<text x="145" y="61" fill="#fff" font-size="31" font-weight="700" text-anchor="start">Loop A  端到端逻辑流程</text>
+<text x="1234" y="59" fill="#c5d9e7" font-size="19" font-weight="500" text-anchor="end">SKILL RSI     /     黄色节点等待人工决定</text>
+<text x="51" y="141" fill="#132f46" font-size="22" font-weight="700" text-anchor="start">评测准备</text>
+<text x="190" y="141" fill="#526b80" font-size="18" font-weight="500" text-anchor="start">通过校准后提交审题。退回时修正受影响的方案或任务。</text>
+<rect x="51" y="163" width="210" height="93" rx="12" fill="#e9f1ff" stroke="none"/>
+<text x="68" y="198" fill="#2259a6" font-size="18" font-weight="700" text-anchor="start">01</text>
+<text x="105" y="199" fill="#2259a6" font-size="21" font-weight="700" text-anchor="start">确定目标</text>
+<text x="68" y="234" fill="#132f46" font-size="17" font-weight="500" text-anchor="start">A1  原版与授权</text>
+<path d="M262 209h25" stroke="#526b80" stroke-width="2.6" stroke-linejoin="round" fill="none" marker-end="url(#arr526b80)"/>
+<rect x="291" y="163" width="210" height="93" rx="12" fill="#e9f1ff" stroke="none"/>
+<text x="308" y="198" fill="#2259a6" font-size="18" font-weight="700" text-anchor="start">02</text>
+<text x="345" y="199" fill="#2259a6" font-size="21" font-weight="700" text-anchor="start">规划评测</text>
+<text x="308" y="234" fill="#132f46" font-size="17" font-weight="500" text-anchor="start">A2  意图与策略</text>
+<path d="M502 209h25" stroke="#526b80" stroke-width="2.6" stroke-linejoin="round" fill="none" marker-end="url(#arr526b80)"/>
+<rect x="531" y="163" width="210" height="93" rx="12" fill="#e9f1ff" stroke="none"/>
+<text x="548" y="198" fill="#2259a6" font-size="18" font-weight="700" text-anchor="start">03</text>
+<text x="585" y="199" fill="#2259a6" font-size="21" font-weight="700" text-anchor="start">生成任务</text>
+<text x="548" y="234" fill="#132f46" font-size="17" font-weight="500" text-anchor="start">A3  题面与判据</text>
+<path d="M742 209h25" stroke="#526b80" stroke-width="2.6" stroke-linejoin="round" fill="none" marker-end="url(#arr526b80)"/>
+<rect x="771" y="163" width="210" height="93" rx="12" fill="#e9f1ff" stroke="none"/>
+<text x="788" y="198" fill="#2259a6" font-size="18" font-weight="700" text-anchor="start">04</text>
+<text x="825" y="199" fill="#2259a6" font-size="21" font-weight="700" text-anchor="start">试跑校准</text>
+<text x="788" y="234" fill="#132f46" font-size="17" font-weight="500" text-anchor="start">验证覆盖与区分度</text>
+<path d="M982 209h25" stroke="#526b80" stroke-width="2.6" stroke-linejoin="round" fill="none" marker-end="url(#arr526b80)"/>
+<rect x="1011" y="163" width="210" height="93" rx="12" fill="#fff1cf" stroke="none"/>
+<text x="1028" y="198" fill="#995409" font-size="18" font-weight="700" text-anchor="start">05</text>
+<text x="1065" y="199" fill="#995409" font-size="21" font-weight="700" text-anchor="start">审题锁版</text>
+<text x="1028" y="234" fill="#132f46" font-size="17" font-weight="500" text-anchor="start">人审①  批准或退回</text>
+<path d="M1116 257v30H396v-26" stroke="#995409" stroke-width="2.6" stroke-linejoin="round" fill="none" marker-end="url(#arr995409)" stroke-dasharray="7 6"/>
+<rect x="653" y="272" width="151" height="27" rx="0" fill="#f4f7fb" stroke="none"/>
+<text x="728" y="292" fill="#995409" font-size="17" font-weight="600" text-anchor="middle">退回 02 或 03</text>
+<path d="M1222 209h25v107H28v105h19" stroke="#067368" stroke-width="2.6" stroke-linejoin="round" fill="none" marker-end="url(#arr067368)"/>
+<rect x="153" y="301" width="158" height="28" rx="0" fill="#f4f7fb" stroke="none"/>
+<text x="232" y="322" fill="#067368" font-size="17" font-weight="700" text-anchor="middle">批准并锁版</text>
+<text x="51" y="355" fill="#132f46" font-size="22" font-weight="700" text-anchor="start">开发迭代</text>
+<text x="190" y="355" fill="#526b80" font-size="18" font-weight="500" text-anchor="start">仅使用开发证据。正式基线和完整复核每版每题 3 次。</text>
+<rect x="51" y="375" width="210" height="93" rx="12" fill="#e1f5ef" stroke="none"/>
+<text x="68" y="410" fill="#067368" font-size="18" font-weight="700" text-anchor="start">06</text>
+<text x="105" y="411" fill="#067368" font-size="21" font-weight="700" text-anchor="start">开发基线</text>
+<text x="68" y="446" fill="#132f46" font-size="17" font-weight="500" text-anchor="start">A4  原版表现</text>
+<path d="M262 421h25" stroke="#526b80" stroke-width="2.6" stroke-linejoin="round" fill="none" marker-end="url(#arr526b80)"/>
+<rect x="291" y="375" width="210" height="93" rx="12" fill="#e1f5ef" stroke="none"/>
+<text x="308" y="410" fill="#067368" font-size="18" font-weight="700" text-anchor="start">07</text>
+<text x="345" y="411" fill="#067368" font-size="21" font-weight="700" text-anchor="start">诊断与假设</text>
+<text x="308" y="446" fill="#132f46" font-size="17" font-weight="500" text-anchor="start">A5  依据与风险</text>
+<path d="M502 421h25" stroke="#526b80" stroke-width="2.6" stroke-linejoin="round" fill="none" marker-end="url(#arr526b80)"/>
+<rect x="531" y="375" width="210" height="93" rx="12" fill="#e1f5ef" stroke="none"/>
+<text x="548" y="410" fill="#067368" font-size="18" font-weight="700" text-anchor="start">08</text>
+<text x="585" y="411" fill="#067368" font-size="21" font-weight="700" text-anchor="start">生成候选</text>
+<text x="548" y="446" fill="#132f46" font-size="17" font-weight="500" text-anchor="start">A5  补丁与快照</text>
+<path d="M742 421h25" stroke="#526b80" stroke-width="2.6" stroke-linejoin="round" fill="none" marker-end="url(#arr526b80)"/>
+<rect x="771" y="375" width="210" height="93" rx="12" fill="#e1f5ef" stroke="none"/>
+<text x="788" y="410" fill="#067368" font-size="18" font-weight="700" text-anchor="start">09</text>
+<text x="825" y="411" fill="#067368" font-size="21" font-weight="700" text-anchor="start">评测与比较</text>
+<text x="788" y="446" fill="#132f46" font-size="17" font-weight="500" text-anchor="start">A4、A6  局部及全量</text>
+<path d="M982 421h25" stroke="#526b80" stroke-width="2.6" stroke-linejoin="round" fill="none" marker-end="url(#arr526b80)"/>
+<rect x="1011" y="375" width="210" height="93" rx="12" fill="#e1f5ef" stroke="none"/>
+<text x="1028" y="410" fill="#067368" font-size="18" font-weight="700" text-anchor="start">10</text>
+<text x="1065" y="411" fill="#067368" font-size="21" font-weight="700" text-anchor="start">反思与迭代</text>
+<text x="1028" y="446" fill="#132f46" font-size="17" font-weight="500" text-anchor="start">记录结果与停止原因</text>
+<path d="M1116 470v29H396v-26" stroke="#067368" stroke-width="2.6" stroke-linejoin="round" fill="none" marker-end="url(#arr067368)" stroke-dasharray="7 6"/>
+<rect x="640" y="484" width="218" height="28" rx="0" fill="#f4f7fb" stroke="none"/>
+<text x="749" y="505" fill="#067368" font-size="17" font-weight="600" text-anchor="middle">继续或回退后再诊断</text>
+<path d="M1222 421h25v111H28v113h19" stroke="#067368" stroke-width="2.6" stroke-linejoin="round" fill="none" marker-end="url(#arr067368)"/>
+<rect x="154" y="518" width="166" height="27" rx="0" fill="#f4f7fb" stroke="none"/>
+<text x="237" y="538" fill="#067368" font-size="17" font-weight="700" text-anchor="middle">停止开发实验</text>
+<text x="51" y="576" fill="#132f46" font-size="22" font-weight="700" text-anchor="start">独立验收</text>
+<text x="190" y="576" fill="#526b80" font-size="18" font-weight="500" text-anchor="start">仅冻结一个合格候选。独立终验结果不得回流选版。</text>
+<rect x="51" y="598" width="262" height="93" rx="12" fill="#e9f1ff" stroke="none"/>
+<text x="68" y="633" fill="#2259a6" font-size="18" font-weight="700" text-anchor="start">11</text>
+<text x="105" y="634" fill="#2259a6" font-size="21" font-weight="700" text-anchor="start">冻结候选</text>
+<text x="68" y="669" fill="#132f46" font-size="17" font-weight="500" text-anchor="start">绑定契约与完整开发比较</text>
+<path d="M314 644h36" stroke="#526b80" stroke-width="2.6" stroke-linejoin="round" fill="none" marker-end="url(#arr526b80)"/>
+<rect x="354" y="598" width="262" height="93" rx="12" fill="#e9f1ff" stroke="none"/>
+<text x="371" y="633" fill="#2259a6" font-size="18" font-weight="700" text-anchor="start">12</text>
+<text x="408" y="634" fill="#2259a6" font-size="21" font-weight="700" text-anchor="start">独立终验</text>
+<text x="371" y="669" fill="#132f46" font-size="17" font-weight="500" text-anchor="start">新 A4、A6 汇成 A7</text>
+<path d="M617 644h36" stroke="#526b80" stroke-width="2.6" stroke-linejoin="round" fill="none" marker-end="url(#arr526b80)"/>
+<rect x="657" y="598" width="262" height="93" rx="12" fill="#fff1cf" stroke="none"/>
+<text x="674" y="633" fill="#995409" font-size="18" font-weight="700" text-anchor="start">13</text>
+<text x="711" y="634" fill="#995409" font-size="21" font-weight="700" text-anchor="start">最终采用</text>
+<text x="674" y="669" fill="#132f46" font-size="17" font-weight="500" text-anchor="start">人审②  采用或拒绝</text>
+<path d="M920 644h36" stroke="#526b80" stroke-width="2.6" stroke-linejoin="round" fill="none" marker-end="url(#arr526b80)"/>
+<rect x="960" y="598" width="262" height="93" rx="12" fill="#e1f5ef" stroke="none"/>
+<text x="977" y="633" fill="#067368" font-size="18" font-weight="700" text-anchor="start">14</text>
+<text x="1014" y="634" fill="#067368" font-size="21" font-weight="700" text-anchor="start">核验交付</text>
+<text x="977" y="669" fill="#132f46" font-size="17" font-weight="500" text-anchor="start">重放累计补丁，核对摘要</text>
+<path d="M182 693v64" stroke="#526b80" stroke-width="2.6" stroke-linejoin="round" fill="none" marker-end="url(#arr526b80)" stroke-dasharray="7 6"/>
+<path d="M788 693v64" stroke="#995409" stroke-width="2.6" stroke-linejoin="round" fill="none" marker-end="url(#arr995409)" stroke-dasharray="7 6"/>
+<rect x="51" y="762" width="870" height="80" rx="12" fill="#fff" stroke="#dae4ec"/>
+<text x="78" y="796" fill="#132f46" font-size="21" font-weight="700" text-anchor="start">保留原版</text>
+<text x="78" y="824" fill="#526b80" font-size="18" font-weight="500" text-anchor="start">无合格候选时不启用留出集。终验不合格或人工拒绝时不交付候选。</text>
+<path d="M1091 693v64" stroke="#067368" stroke-width="2.6" stroke-linejoin="round" fill="none" marker-end="url(#arr067368)"/>
+<rect x="960" y="762" width="262" height="80" rx="14" fill="#e1f5ef" stroke="none"/>
+<text x="1091" y="795" fill="#067368" font-size="21" font-weight="700" text-anchor="middle">交付已批准版本</text>
+<text x="1091" y="824" fill="#132f46" font-size="18" font-weight="500" text-anchor="middle">上游保持只读</text>
+</svg>

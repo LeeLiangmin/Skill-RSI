@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="725" viewBox="0 0 1280 725" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',sans-serif" role="img" aria-labelledby="title">
+<title id="title">出题、判卷绑定与独立校准</title>
+<defs><marker id="arr526b80" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#526b80"/></marker><marker id="arr2259a6" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#2259a6"/></marker><marker id="arr067368" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#067368"/></marker><marker id="arr995409" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#995409"/></marker></defs>
+<rect x="0" y="0" width="1280" height="725" rx="0" fill="#f4f7fb" stroke="none"/>
+<rect x="0" y="0" width="1280" height="98" rx="0" fill="#132f46" stroke="none"/>
+<rect x="42" y="26" width="80" height="46" rx="10" fill="#214963" stroke="none"/>
+<text x="82" y="57" fill="#83ecd4" font-size="23" font-weight="700" text-anchor="middle">03</text>
+<text x="145" y="61" fill="#fff" font-size="31" font-weight="700" text-anchor="start">出题、判卷绑定与独立校准</text>
+<text x="1234" y="59" fill="#c5d9e7" font-size="19" font-weight="500" text-anchor="end">SKILL RSI     /     组件②与组件③的交接</text>
+<text x="45" y="146" fill="#2259a6" font-size="23" font-weight="700" text-anchor="start">L5  DatasetManager</text>
+<text x="319" y="146" fill="#132f46" font-size="19" font-weight="500" text-anchor="start">按开发集与留出集分别调度，隔离材料、上下文、预算和任务族。</text>
+<rect x="45" y="181" width="346" height="142" rx="14" fill="#fff" stroke="#d4e0eb"/>
+<rect x="46" y="196" width="5" height="110" rx="2" fill="#2259a6" stroke="none"/>
+<text x="70" y="220" fill="#2259a6" font-size="24" font-weight="700" text-anchor="start">规划评测项</text>
+<text x="70" y="259" fill="#526b80" font-size="18" font-weight="500" text-anchor="start">L4   AssessmentPlanner</text>
+<text x="70" y="298" fill="#132f46" font-size="18" font-weight="500" text-anchor="start">A1 → A2 草案，给出依据与方法</text>
+<rect x="467" y="181" width="346" height="142" rx="14" fill="#fff" stroke="#d4e0eb"/>
+<rect x="468" y="196" width="5" height="110" rx="2" fill="#2259a6" stroke="none"/>
+<text x="492" y="220" fill="#2259a6" font-size="24" font-weight="700" text-anchor="start">获取任务资源</text>
+<text x="492" y="259" fill="#526b80" font-size="18" font-weight="500" text-anchor="start">L4   TaskProvider</text>
+<text x="492" y="298" fill="#132f46" font-size="18" font-weight="500" text-anchor="start">内置生成、目录复用或命令接入</text>
+<rect x="889" y="181" width="346" height="142" rx="14" fill="#fff" stroke="#d4e0eb"/>
+<rect x="890" y="196" width="5" height="110" rx="2" fill="#2259a6" stroke="none"/>
+<text x="914" y="220" fill="#2259a6" font-size="24" font-weight="700" text-anchor="start">构建任务</text>
+<text x="914" y="259" fill="#526b80" font-size="18" font-weight="500" text-anchor="start">L4   TaskBuilder</text>
+<text x="914" y="298" fill="#132f46" font-size="18" font-weight="500" text-anchor="start">整理公开题面、输入与重置条件</text>
+<path d="M393 252h70" stroke="#526b80" stroke-width="2.6" stroke-linejoin="round" fill="none" marker-end="url(#arr526b80)"/>
+<path d="M815 252h70" stroke="#526b80" stroke-width="2.6" stroke-linejoin="round" fill="none" marker-end="url(#arr526b80)"/>
+<path d="M1062 325v65" stroke="#526b80" stroke-width="2.6" stroke-linejoin="round" fill="none" marker-end="url(#arr526b80)"/>
+<rect x="889" y="395" width="346" height="142" rx="14" fill="#fff" stroke="#d4e0eb"/>
+<rect x="890" y="410" width="5" height="110" rx="2" fill="#2259a6" stroke="none"/>
+<text x="914" y="434" fill="#2259a6" font-size="24" font-weight="700" text-anchor="start">绑定预期与判据</text>
+<text x="914" y="473" fill="#526b80" font-size="18" font-weight="500" text-anchor="start">L4   GraderBinder</text>
+<text x="914" y="512" fill="#132f46" font-size="18" font-weight="500" text-anchor="start">形成 A3，声明私有检查和证据</text>
+<rect x="467" y="395" width="346" height="142" rx="14" fill="#fff" stroke="#d4e0eb"/>
+<rect x="468" y="410" width="5" height="110" rx="2" fill="#067368" stroke="none"/>
+<text x="492" y="434" fill="#067368" font-size="24" font-weight="700" text-anchor="start">独立校准</text>
+<text x="492" y="473" fill="#526b80" font-size="18" font-weight="500" text-anchor="start">L3   Calibrator  ·  L2 / L1</text>
+<text x="492" y="512" fill="#132f46" font-size="18" font-weight="500" text-anchor="start">试跑正反例，确认同次联合覆盖</text>
+<rect x="45" y="395" width="346" height="142" rx="14" fill="#fff" stroke="#d4e0eb"/>
+<rect x="46" y="410" width="5" height="110" rx="2" fill="#995409" stroke="none"/>
+<text x="70" y="434" fill="#995409" font-size="24" font-weight="700" text-anchor="start">组卷与审题</text>
+<text x="70" y="473" fill="#526b80" font-size="18" font-weight="500" text-anchor="start">L5   DatasetManager</text>
+<text x="70" y="512" fill="#132f46" font-size="18" font-weight="500" text-anchor="start">两组均就绪后，暂停等待人审①</text>
+<path d="M887 466h-70" stroke="#526b80" stroke-width="2.6" stroke-linejoin="round" fill="none" marker-end="url(#arr526b80)"/>
+<path d="M465 466h-70" stroke="#526b80" stroke-width="2.6" stroke-linejoin="round" fill="none" marker-end="url(#arr526b80)"/>
+<path d="M640 394v-65" stroke="#067368" stroke-width="2.6" stroke-linejoin="round" fill="none" marker-end="url(#arr067368)" stroke-dasharray="7 6"/>
+<text x="614" y="364" fill="#067368" font-size="17" font-weight="600" text-anchor="end">缺口按原因退回</text>
+<rect x="45" y="581" width="1190" height="105" rx="14" fill="#132f46" stroke="none"/>
+<text x="72" y="623" fill="#80e1cd" font-size="22" font-weight="700" text-anchor="start">覆盖成立条件</text>
+<text x="271" y="623" fill="#fff" font-size="20" font-weight="600" text-anchor="start">条件可触发    +    证据可取得    +    正确解通过    +    指定反例被拒绝</text>
+<text x="72" y="659" fill="#deebf3" font-size="19" font-weight="500" text-anchor="start">缺少判据先补检查，缺少观测先补取证，缺少触发场景再补题。题源不能自行确认覆盖。</text>
+</svg>

@@ -1,0 +1,75 @@
+{
+  "review_id": "review-20261229T152522Z-6f369e",
+  "phase": "awaiting_dataset_review",
+  "objective_ref": "61eef463b9a97375a0c877fb974082855c279a5a26da37248ecdc2116b45c254",
+  "review_dir": "../.artifacts/runs/opencode__deepseek-compat-deepseek-flash/rust-tree/checkpoints/reviews/review-20261229T152522Z-6f369e",
+  "calls": [
+    {
+      "stage": "02-能力与策略",
+      "model": "deepseek-flash",
+      "request_ref": "e154a13ec024637bf9ff5f782a71a0e146429c4b980a77a9b026b274a78794ff",
+      "usage": {
+        "tokens": 9954,
+        "cost_usd": null
+      },
+      "trace": "../.artifacts/runs/opencode__deepseek-compat-deepseek-flash/rust-tree/checkpoints/reviews/review-20261229T152522Z-6f369e/authoring/analysis/call-20261229T153126Z-7f0136"
+    },
+    {
+      "stage": "03-评测规划",
+      "model": "deepseek-flash",
+      "request_ref": "e24ea64b7d286dee36fc5b04aa8f0cdae04a411540da07cb4ee4df2a3539ff9f",
+      "usage": {
+        "tokens": 3517,
+        "cost_usd": null
+      },
+      "trace": "../.artifacts/runs/opencode__deepseek-compat-deepseek-flash/rust-tree/checkpoints/reviews/review-20261229T152522Z-6f369e/authoring/design/call-20261229T153136Z-d170c0"
+    },
+    {
+      "stage": "04-开发题",
+      "model": "deepseek-flash",
+      "request_ref": "adc1b9240535f629fa27a0f43fa07facc05757942b0dd83840c7d18614916220",
+      "usage": {
+        "tokens": 26923,
+        "cost_usd": null
+      },
+      "trace": "../.artifacts/runs/opencode__deepseek-compat-deepseek-flash/rust-tree/checkpoints/reviews/review-20261229T152522Z-6f369e/authoring/dev/call-20261229T153504Z-a5bec2"
+    }
+  ],
+  "authoring_attempts": {
+    "analysis": {
+      "receipts": 3,
+      "reported_tokens": 44147
+    },
+    "design": {
+      "receipts": 4,
+      "reported_tokens": 23905
+    },
+    "dev": {
+      "receipts": 4,
+      "reported_tokens": 156433
+    },
+    "holdout": {
+      "receipts": 1,
+      "reported_tokens": 27208
+    }
+  },
+  "plan_ref": "21f22e38c859b2110b03dcfb72a619a014a4a7a37106144da809065804f64a28",
+  "review_ready": false,
+  "dataset_ref": "06db1abe8967f50da39d1c7628ac67444a0d904cc76d23f7a761ddcfb985c53d",
+  "review_ref": "14da1102729b329e0967dd924548536a00b4496b62017fa2aab97a4d3366c926",
+  "calibration": {
+    "dev": {
+      "execution_tasks": 3,
+      "passed": 1,
+      "probe_runs": 15,
+      "trigger_tasks": 8
+    },
+    "holdout": {
+      "execution_tasks": 4,
+      "passed": 2,
+      "probe_runs": 21,
+      "trigger_tasks": 6
+    }
+  },
+  "native_sha256": "7a23b0f20c39e27a58e3982876ab4961f55265acd7397831122c52d860d7619f"
+}

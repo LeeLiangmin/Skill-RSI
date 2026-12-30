@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "tasks"
+  ],
+  "properties": {
+    "tasks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "family",
+          "request",
+          "inputs",
+          "checks",
+          "controls"
+        ],
+        "properties": {
+          "family": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "request": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "inputs": {
+            "type": "object"
+          },
+          "checks": {
+            "$ref": "A3.schema.json#/properties/checks"
+          },
+          "controls": {
+            "$ref": "#/$defs/Controls"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "Controls": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "result",
+          "fail"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "A3.schema.json#/$defs/Id"
+          },
+          "kind": {
+            "enum": [
+              "reference",
+              "noop",
+              "counterexample",
+              "equivalent"
+            ]
+          },
+          "result": {
+            "type": "object"
+          },
+          "fail": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "$ref": "A3.schema.json#/$defs/Id"
+            }
+          }
+        }
+      }
+    }
+  }
+}

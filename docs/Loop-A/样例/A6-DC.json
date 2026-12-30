@@ -1,0 +1,112 @@
+{
+  "baseline_report_ref": "D0",
+  "candidate_report_ref": "D1",
+  "comparability": {
+    "same_conditions": true,
+    "pairs": [
+      [
+        "d0-1",
+        "d1-1"
+      ],
+      [
+        "d0-2",
+        "d1-2"
+      ],
+      [
+        "d0-3",
+        "d1-3"
+      ]
+    ],
+    "success_pairs": [
+      [
+        "d0-1",
+        "d1-1"
+      ],
+      [
+        "d0-2",
+        "d1-2"
+      ],
+      [
+        "d0-3",
+        "d1-3"
+      ]
+    ],
+    "excluded": []
+  },
+  "capability_delta": {
+    "I1": {
+      "baseline_passed": 3,
+      "candidate_passed": 3,
+      "valid_pairs": 3
+    },
+    "I2": {
+      "baseline_passed": 3,
+      "candidate_passed": 3,
+      "valid_pairs": 3
+    }
+  },
+  "cost_delta": {
+    "input_tokens": {
+      "baseline": 2700,
+      "candidate": 2100,
+      "delta": -600,
+      "saving_rate": 0.222222
+    },
+    "output_tokens": {
+      "baseline": 300,
+      "candidate": 300,
+      "delta": 0,
+      "saving_rate": 0
+    },
+    "total_tokens": {
+      "baseline": 3000,
+      "candidate": 2400,
+      "delta": -600,
+      "saving_rate": 0.2
+    },
+    "model_requests": {
+      "baseline": 9,
+      "candidate": 6,
+      "delta": -3,
+      "saving_rate": 0.333333
+    },
+    "tool_calls": {
+      "baseline": 9,
+      "candidate": 6,
+      "delta": -3,
+      "saving_rate": 0.333333
+    },
+    "rounds": {
+      "baseline": 9,
+      "candidate": 6,
+      "delta": -3,
+      "saving_rate": 0.333333
+    },
+    "elapsed_s": {
+      "baseline": 24,
+      "candidate": 18,
+      "delta": -6,
+      "saving_rate": 0.25
+    },
+    "fee_cny": {
+      "baseline": 0.3,
+      "candidate": 0.24,
+      "delta": -0.06,
+      "saving_rate": 0.2
+    }
+  },
+  "uncertainty": {
+    "per_pair_token_delta": [
+      -200,
+      -200,
+      -200
+    ],
+    "limits": [
+      "每题 3 次，不能推断其他任务族的表现。"
+    ]
+  },
+  "verdict": "improved",
+  "reasons": [
+    "3 对均通过，两项必要行为均保持，锁定的开销指标均下降。"
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "objective_ref",
+    "basis",
+    "intents",
+    "strategies",
+    "tasks",
+    "evaluation",
+    "sampling",
+    "comparison",
+    "calibration"
+  ],
+  "properties": {
+    "objective_ref": {
+      "$ref": "A2.schema.json#/properties/objective_ref"
+    },
+    "basis": {
+      "$ref": "A2.schema.json#/properties/basis"
+    },
+    "intents": {
+      "$ref": "A2.schema.json#/properties/intents"
+    },
+    "strategies": {
+      "$ref": "A2.schema.json#/properties/strategies"
+    },
+    "tasks": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "allOf": [
+          {
+            "$ref": "A2.schema.json#/properties/tasks/items"
+          },
+          {
+            "properties": {
+              "group": {
+                "const": "dev"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "evaluation": {
+      "$ref": "A2.schema.json#/properties/evaluation"
+    },
+    "sampling": {
+      "$ref": "A2.schema.json#/properties/sampling"
+    },
+    "comparison": {
+      "$ref": "A2.schema.json#/properties/comparison"
+    },
+    "calibration": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "A2.schema.json#/properties/calibration/items"
+      }
+    }
+  }
+}
